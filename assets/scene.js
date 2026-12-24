@@ -1,8 +1,8 @@
-// The world behind the wheel: a real-time 3D landscape built entirely in code.
-// Style homage to Dan McPharlin: airbrushed skies, coloured shadows, banded rock, striped spacecraft.
+// The world behind the wheel: a real-time 3D landscape. Models come from Blender (models/build.py).
+// Style homage to Dan McPharlin: airbrushed skies, coloured shadows, vast quiet forms in haze.
 // Exposes window.World = {cast(sun, moon, fresh) -> Promise}, or leaves it undefined without WebGL.
 (()=>{
-if(!window.THREE)return;
+if(!window.THREE||!window.MODELS)return document.body.classList.add("no3d");
 const canvas=document.getElementById("world");
 let gl;
 try{gl=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){document.body.classList.add("no3d");return}
@@ -14,14 +14,14 @@ gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;
 
 // sky runs zenith to horizon; css colours drive the page around the scene
 const P={
-  idle: {sky:["#173f52","#3f8288","#f0a987","#fbd9ab"],ground:"#d9744f",rock:"#b5523f",key:"#ffd9a8",shade:"#6a5a9a",planet:"#e8785a",band:"#f6c592",stars:.35,css:["#f3e3cf","#33203a","#a63a24"]},
-  Fire: {sky:["#4a1838","#b03345","#f0813f","#ffd680"],ground:"#b93a35",rock:"#7d2740",key:"#ffc27a",shade:"#7b3f86",planet:"#ffb04f",band:"#e8553c",stars:.3,css:["#ffe2b8","#3b1230","#a82a2c"]},
-  Earth:{sky:["#234a45","#6b9a80","#d9c98a","#f6e6b4"],ground:"#c98f3f",rock:"#96603a",key:"#fff0bf",shade:"#4f6f74",planet:"#4f8f86",band:"#e9d9a0",stars:.12,css:["#efe6c0","#26352c","#8a4a16"]},
-  Air:  {sky:["#2b55a0","#7db4d8","#f2c3cd","#ffe6da"],ground:"#e09aa2",rock:"#a8688f",key:"#fff1dc",shade:"#6f7fd0",planet:"#f4efe2",band:"#ef8f8f",stars:.12,css:["#fbe6e4","#27305c","#a33352"]},
-  Water:{sky:["#0c1838","#17496e","#3f9a9c","#b9e4c4"],ground:"#2a6a7c",rock:"#234a70",key:"#d6f5e0",shade:"#3a4a9c",planet:"#dfe9d2",band:"#6fb7ac",stars:.95,css:["#d8ecdd","#10263f","#0f6070"]}
+  idle: {sky:["#0e1c25","#2b464c","#86776c","#bda084"],ground:"#7d5b4d",rock:"#6e5049",key:"#e6c49a",shade:"#59607c",planet:"#8c6455",band:"#b3967c",stars:.5,css:["#1b2125","#ddd0bb","#cf9f72"]},
+  Fire: {sky:["#190f17","#4a2831","#98604b","#c49a70"],ground:"#74443d",rock:"#5e3839",key:"#e6b384",shade:"#5f4c6c",planet:"#94684a",band:"#74433b",stars:.45,css:["#23171a","#e2cfb9","#d98f68"]},
+  Earth:{sky:["#121d1c","#384c44","#878365","#b5aa84"],ground:"#7c6746",rock:"#665541",key:"#e6d8ae",shade:"#4f6468",planet:"#4c665f",band:"#8c8868",stars:.35,css:["#191f1c","#dbd4ba","#bfa268"]},
+  Air:  {sky:["#1c2639","#4e6074","#9d9095","#c3b3a9"],ground:"#8a7378",rock:"#6f6070",key:"#eaded0",shade:"#5d6890",planet:"#a49f93",band:"#8d767a",stars:.4,css:["#1c212c","#dcd5d1","#c79ca4"]},
+  Water:{sky:["#060b15","#132b37","#385b60","#7b9a8f"],ground:"#33505a",rock:"#2e4350",key:"#bfd6ca",shade:"#3a4a72",planet:"#8f9d90",band:"#567570",stars:.95,css:["#0e181e","#cad8d0","#80b2ab"]}
 };
-const ELEMENTS=["Fire","Earth","Air","Water"], TINT=["#e2572f","#c79a3b","#7fb3cf","#2c7a86"];
-const BONE="#efe4cf", INK="#2c2140", RUST="#d9512c", OCHRE="#eda63a", TEAL="#2f8f93";
+const ELEMENTS=["Fire","Earth","Air","Water"], TINT=["#b4573c","#a5853f","#7f9db0","#3f7f80"];
+const BONE="#a89c8a", INK="#17171d";
 const keys=["ground","rock","key","shade","planet","band"];
 const live={sky:P.idle.sky.map(c=>new T.Color(c)),stars:{value:P.idle.stars}};
 keys.forEach(k=>live[k]=new T.Color(P.idle[k]));
@@ -36,28 +36,34 @@ function palette(name){
 
 /* ---------- helpers ---------- */
 
+const rad=x=>x*Math.PI/180;
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,1,2000);
 scene.fog=new T.Fog(live.sky[3],70,520);
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const mat=(c,o)=>new T.MeshStandardMaterial({color:c,roughness:1,metalness:0,...o});
 function mesh(geo,m,parent=scene,shadow=true){const x=new T.Mesh(geo,typeof m==="string"?mat(m):m);x.castShadow=x.receiveShadow=shadow;parent.add(x);return x}
-function shape(points){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s}
-const slab=(pts,depth,bevel=.08)=>{const g=new T.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2});g.translate(0,0,-depth/2);return g};
-function arc(r0,r1,a0,a1,depth,bevel=.06){
-  const s=new T.Shape();s.absarc(0,0,r1,a0,a1,false);
-  if(a1-a0>6.28){const h=new T.Path();h.absarc(0,0,r0,0,Math.PI*2,true);s.holes.push(h)}else{s.absarc(0,0,r0,a1,a0,true);s.closePath()}
-  return new T.ExtrudeGeometry(s,{depth,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:a1-a0>1?96:14});
+// models are packed as whole numbers; `size` restores their scale, `c` carries baked shade
+const geos={};
+function model(name){
+  if(geos[name])return geos[name];
+  const d=MODELS[name],bytes=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer;
+  let g=new T.BufferGeometry();
+  g.setAttribute("position",new T.BufferAttribute(Float32Array.from(new Int16Array(bytes(d.p)),v=>v/32767*d.size),3));
+  g.setAttribute("color",new T.BufferAttribute(Float32Array.from(new Uint8Array(bytes(d.c)),v=>v/200),3));
+  g.setIndex(new T.BufferAttribute(d.wide?new Uint32Array(bytes(d.i)):new Uint16Array(bytes(d.i)),1));
+  if(d.flat)g=g.toNonIndexed();
+  g.computeVertexNormals();return geos[name]=g;
 }
+const stone=(c,o)=>mat(c,{vertexColors:true,...o});
 function paint(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 
 /* ---------- light, sky, planet ---------- */
 
-const hemi=new T.HemisphereLight(live.shade,live.ground,2.3);scene.add(hemi);
-const key=new T.DirectionalLight(live.key,3.3);key.position.set(-46,34,40);key.target.position.set(4,6,0);
-key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=2.5;key.shadow.bias=-.0006;key.shadow.normalBias=.06;
-Object.assign(key.shadow.camera,{left:-60,right:60,top:45,bottom:-45,near:1,far:190});
+const hemi=new T.HemisphereLight(live.shade,live.ground,1.9);scene.add(hemi);
+const key=new T.DirectionalLight(live.key,3.4);key.position.set(-140,62,78);key.target.position.set(0,5,0);
+key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.radius=2.5;key.shadow.bias=-.0006;key.shadow.normalBias=.06;
+Object.assign(key.shadow.camera,{left:-115,right:90,top:75,bottom:-75,near:1,far:420});
 scene.add(key,key.target);
-const sunDir=key.position.clone().normalize();
 
 const glslOut="\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.028;";
 const sky=new T.Mesh(new T.SphereGeometry(1500,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{c:{value:live.sky}},
@@ -81,168 +87,136 @@ sky.renderOrder=-10;scene.add(sky);
 function planet(r,x,y,z,squash,main,second){
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:main},b:{value:second},l:{value:new T.Vector3(-.72,.5,.42).normalize()}},
     vertexShader:"varying vec3 n;varying vec3 p;void main(){n=normalize(mat3(modelMatrix)*normal);p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:`uniform vec3 a,b,l;varying vec3 n,p;void main(){float lit=smoothstep(-.25,.85,dot(normalize(n),l));
+    fragmentShader:`uniform vec3 a,b,l;varying vec3 n,p;void main(){float lit=smoothstep(-.12,.95,dot(normalize(n),l));
       float y=p.y+sin(p.x*3.+p.y*9.)*.012;float w=smoothstep(.0,.02,sin(y*19.)-.35)*.55+smoothstep(.0,.03,sin(y*43.+1.)-.6)*.3;
-      vec3 k=mix(a,b,w*${squash.toFixed(2)});gl_FragColor=vec4(k*(.72+.36*lit),lit);${glslOut}}`});
+      vec3 k=mix(a,b,w*${squash.toFixed(2)});gl_FragColor=vec4(k*(.5+.5*lit),smoothstep(0.,.55,lit)*.94);${glslOut}}`});
   const o=new T.Mesh(new T.SphereGeometry(r,96,64),m);o.position.set(x,y,z);o.rotation.z=-.36;o.renderOrder=-8;scene.add(o);return o;
 }
-const giant=planet(118,120,196,-700,1,live.planet,live.band);
-planet(17,-88,262,-690,0,live.band,live.band);
-{ // ring system, drawn as two halves so the planet sits inside it
-  const make=(t0,order)=>{const g=new T.RingGeometry(150,216,160,1,t0,Math.PI);
-    const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{a:{value:live.band},b:{value:live.planet}},
-      vertexShader:"varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader:`uniform vec3 a,b;varying vec2 p;void main(){float r=(length(p)-150.)/66.;float g=smoothstep(.0,.03,r)*smoothstep(1.,.96,r)*smoothstep(.025,.04,abs(r-.56));
-        gl_FragColor=vec4(mix(a,b,smoothstep(.2,.9,r)*.6),g*mix(.92,.45,r));${glslOut}}`});
-    const o=new T.Mesh(g,m);o.position.copy(giant.position);o.rotation.set(-1.2,.26,0,"ZXY");o.rotation.z=.0;o.renderOrder=order;scene.add(o)};
-  make(0,-8.5);make(Math.PI,-7);
+const GR=80,GP=new T.Vector3(128,128,-700),LIGHT=new T.Vector3(-.72,.5,.42).normalize();
+planet(GR,GP.x,GP.y,GP.z,.7,live.planet,live.band);
+planet(9,-60,232,-690,0,live.band,live.band);
+{ // The rings are one flat disc. Each pixel asks whether the planet stands between it and the viewer (hidden)
+  // or between it and the sun (in shadow), so they pass behind the globe exactly where they should.
+  const g=new T.RingGeometry(GR*1.34,GR*2.05,220,1);
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{a:{value:live.band},b:{value:live.planet},c:{value:GP},l:{value:LIGHT}},
+    vertexShader:"varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}",
+    fragmentShader:`uniform vec3 a,b,c,l;varying vec3 w;const float R=${GR.toFixed(1)};void main(){
+      vec3 d=normalize(w-cameraPosition),o=c-cameraPosition;float t=dot(o,d),miss=length(o-d*t);
+      float front=t-sqrt(max(0.,R*R-miss*miss));
+      float seen=length(w-cameraPosition)>front?smoothstep(R-.3,R+.5,miss):1.;
+      vec3 k=c-w;float s=dot(k,l);float sun=s>0.?smoothstep(R*.94,R*1.03,length(k-l*s)):1.;
+      float r=(length(k)/R-1.34)/.71;
+      float g=smoothstep(0.,.05,r)*smoothstep(1.,.9,r)*smoothstep(.02,.035,abs(r-.58))*(.72+.28*sin(r*46.)*sin(r*17.+1.));
+      gl_FragColor=vec4(mix(a,b,.25+.5*r)*mix(.25,1.,sun),seen*g*mix(.62,.3,r)*mix(.35,1.,sun));${glslOut}}`});
+  const o=new T.Mesh(g,m);o.position.copy(GP);o.rotation.set(-1.27,0,-.32,"ZXY");o.renderOrder=-7;o.frustumCulled=false;scene.add(o);
 }
 
 /* ---------- land ---------- */
 
-const groundMat=mat("#fff",{vertexColors:true}),rockMat=mat("#fff",{vertexColors:true}),farMat=mat("#fff",{vertexColors:true});
-groundMat.color=live.ground;rockMat.color=live.rock;farMat.color=live.rock;
-{
-  const g=new T.PlaneGeometry(1600,900,200,150);g.rotateX(-Math.PI/2);g.translate(0,0,-330);
-  const p=g.attributes.position,c=[];
+const groundMat=mat("#fff",{vertexColors:true});groundMat.color=live.ground;
+const rockMat=stone("#fff");rockMat.color=live.rock;
+const wave=(x,z)=>Math.sin(x*.021+z*.012)*Math.sin(z*.034+1.3)+Math.sin(x*.05-z*.03)*.35;
+// a shallow dig: spoil heaped round the rim, sand still lying against the ring
+function height(x,z){
+  const r=Math.hypot(x,z*1.15),a=Math.atan2(z,x),far=Math.min(1,Math.max(0,(r-34)/90));
+  const rim=Math.exp(-(((r-25-2.5*Math.sin(a*3+1))/4.5)**2))*(1.25+.6*Math.sin(a*5+2)+.3*Math.sin(a*11))*(z>4?.45:1);
+  const drift=2.3*Math.exp(-(((x-9.5)/5)**2)-((z+1.5)/4)**2)+1.7*Math.exp(-(((x+10)/4)**2)-((z-.5)/3.2)**2);
+  const ripple=.07*Math.sin(z*2.1+Math.sin(x*.35)*1.6+x*.3)*(.5+.5*Math.sin(x*.13+z*.09));
+  return wave(x,z)*4.4*far-1.2*far+rim+drift+ripple*(1-far)+.18*Math.sin(x*.31+1)*Math.sin(z*.27);
+}
+{ // finer near the wheel, coarser toward the horizon
+  const g=new T.PlaneGeometry(2,1,300,260),p=g.attributes.position,c=[];
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z),far=Math.min(1,Math.max(0,(r-42)/90));
-    const h=(Math.sin(x*.021+z*.012)*Math.sin(z*.034+1.3)+Math.sin(x*.05-z*.03)*.35)*4.2*far;
-    p.setY(i,h-1.2*far);
-    const v=.94+.1*Math.sin(z*.16+Math.sin(x*.03)*2.2)*far+(h>0?h*.012:0);c.push(v,v,v);
+    const u=p.getX(i),v=.5-p.getY(i),x=850*(.1*u+.9*u**3),t0=1-1.5*v,z=-880*(.1*t0+.9*t0**3);
+    const h=height(x,z);p.setXYZ(i,x,h,z);
+    const t=.92+.08*Math.sin(z*.16+Math.sin(x*.03)*2.2)+.05*Math.sin(x*.7+z*.4);c.push(t,t,t);
   }
-  g.setAttribute("color",new T.Float32BufferAttribute(c,3));g.computeVertexNormals();
-  const o=mesh(g,groundMat);o.castShadow=false;
+  g.setAttribute("color",new T.Float32BufferAttribute(c,3));
+  g.computeVertexNormals();mesh(g,groundMat).castShadow=false;
 }
-// wind-turned rock: a lathe with strata, each band a flat tone
-function rock(x,z,r,h,lip,m=rockMat){
-  const pts=[],rows=64;
-  for(let i=0;i<=rows;i++){const t=i/rows;
-    const foot=Math.exp(-t*7)*.9, cap=lip*Math.exp(-(((t-.86)/.09)**2)), wear=.028*Math.sin(t*26+x)+.012*Math.sin(t*70);
-    const top=t>.93?Math.sqrt(Math.max(0,1-((t-.93)/.07)**2)):1;
-    pts.push(new T.Vector2(Math.max(.001,r*(.62+foot+cap+wear)*top),t*h))}
-  const g=new T.LatheGeometry(pts,56),p=g.attributes.position,c=[],a=rnd()*6;
-  for(let i=0;i<p.count;i++){
-    const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),th=Math.atan2(Z,X),q=1+.13*Math.sin(th*2+a)+.06*Math.sin(th*5+Y*.12+a);
-    p.setX(i,X*q);p.setZ(i,Z*q*.85);
-    const b=Math.floor(i%(rows+1)/rows*19),v=[1,1.25,.72,1.1,1.75,.85,1.3][(b*5+Math.floor(a))%7];c.push(v,v>1.7?2.6:v,v>1.7?2.3:v*.94);
-  }
-  g.setAttribute("color",new T.Float32BufferAttribute(c,3));g.computeVertexNormals();
-  const o=mesh(g,m);o.position.set(x,-1.5,z);o.rotation.y=a;return o;
-}
-rock(-44,-62,7,33,.5);rock(-31,-74,4.4,21,.7);rock(-60,-88,9,47,.32);rock(52,-70,6,26,.62);rock(66,-92,10,41,.4);
-[[-150,-250,24,64],[-104,-290,17,88],[-215,-300,34,52],[120,-260,20,58],[182,-310,30,96],[260,-330,42,60],[-20,-340,26,40],[40,-360,15,54],[-300,-360,40,90]].forEach(([x,z,r,h],i)=>rock(x,z,r,h,.2+(i%4)*.14,farMat));
-[[-23,14,1.3],[-19.6,17,.6],[24,11,.9],[30,-9,2.1],[-29,-14,2.4]].forEach(([x,z,r])=>{const o=mesh(new T.SphereGeometry(r,24,16),rockMat);o.geometry.setAttribute("color",new T.Float32BufferAttribute(new Array(o.geometry.attributes.position.count*3).fill(1.15),3));o.scale.y=.72;o.position.set(x,r*.35,z)});
+function put(name,m,x,z,k=1,turn=0,sink=0,tilt=0){const o=mesh(model(name),m);o.position.set(x,height(x,z)-sink,z);o.scale.setScalar(k);o.rotation.set(tilt*.6,turn,tilt);return o}
+// rock carved by wind
+[["spire",-46,-66,.95,.4],["stack",-33,-84,.9,2],["butte",-74,-112,1.15,1],["stack",50,-78,1,4.2],["spire",69,-104,1.1,3],
+ ["butte",-150,-250,1.9,2.2],["spire",-112,-290,2.1,5],["butte",118,-270,1.8,.3],["spire",182,-320,2.4,1.2],["stack",30,-330,2.2,2],["butte",265,-350,2.3,4],["butte",-310,-370,2.8,5.4],["spire",-28,-360,1.5,.8]
+].forEach(([n,x,z,k,t])=>put(n,rockMat,x,z,k,t,2.5*k));
 
-// older structures on the plain: something was here first
-{
-  const dome=mesh(new T.SphereGeometry(13,64,40),BONE);dome.position.set(-92,3,-135);
-  const belt=mesh(new T.CylinderGeometry(13.15,13.15,2.2,64,1,true),mat(RUST,{side:T.DoubleSide}));belt.position.set(-92,6,-135);belt.scale.set(.975,1,.975);
-  [[84,-150,46],[94,-156,34],[101,-161,22]].forEach(([x,z,h],i)=>{const o=mesh(new T.BoxGeometry(5.5,h,5.5),i?BONE:INK);o.position.set(x,h/2-1,z);o.rotation.y=.5;
-    const s=mesh(new T.BoxGeometry(5.6,1.8,5.6),[RUST,OCHRE,TEAL][i]);s.position.set(x,h-5,z);s.rotation.y=.5});
-}
+/* ---------- what was found here ---------- */
 
-/* ---------- the wheel ---------- */
+const old=stone("#8d857b"),older=stone("#6b6a6e");
+put("relic",old,31,-60,.82,-.75,2.2,.16);
+[[62,-150,4.6,.5,.03],[74,-157,3.4,.62,-.05],[86,-150,2.1,.35,.2],[-19,-46,1.5,.5,-.09],[47,-44,1.2,-.35,.16]].forEach(([x,z,k,t,l])=>put("mono",older,x,z,k,t,k*1.1,l));
+{const o=put("mono",old,15.5,8.5,.42,.9,-.2);o.rotation.set(1.46,.3,.9)}                     // a fallen piece
 
-const HUB=13.2, wheel=new T.Group();wheel.position.y=HUB;wheel.rotation.y=.3;scene.add(wheel);
-mesh(arc(7.5,10,0,Math.PI*2,1.7,.14),BONE,wheel).position.z=-.85;
-mesh(new T.CylinderGeometry(10.2,10.2,.5,128,1,true),mat(RUST,{side:T.DoubleSide}),wheel).rotation.x=Math.PI/2;
+const HUB=10.6, wheel=new T.Group();wheel.position.y=HUB;wheel.rotation.set(-.035,.34,.0);scene.add(wheel);
+mesh(model("ring"),stone("#9b9186"),wheel);
 const at=(d,r)=>{const a=(180+d)*Math.PI/180;return [r*Math.cos(a),r*Math.sin(a)]};
 const GLYPH="♈♉♊♋♌♍♎♏♐♑♒♓";
 const plates=[],glyphs=[];
-for(let i=0;i<12;i++){
-  const a0=(180+i*30+1.1)*Math.PI/180,a1=(180+i*30+28.9)*Math.PI/180;
-  plates.push(mesh(arc(8.25,9.75,a0,a1,.12,.03),mat(TINT[i%4]),wheel));plates[i].position.z=.98;
-  const g=mesh(new T.PlaneGeometry(1.35,1.35),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,128,(c)=>{c.fillStyle=i%4===1||i%4===2?INK:"#fff3dc";c.font='100px "Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans","Segoe UI Symbol",sans-serif';c.textAlign="center";c.textBaseline="middle";c.fillText(GLYPH[i]+"\uFE0E",64,70)})}),wheel,false);
-  const [x,y]=at(i*30+15,9);g.position.set(x,y,1.17);glyphs.push(g);
+for(let i=0;i<12;i++){ // worn inlay at the bottom of each carved cell
+  const s=new T.Shape(),a0=rad(180+i*30+1.9),a1=rad(180+i*30+28.1);s.absarc(0,0,9.62,a0,a1,false);s.absarc(0,0,8.32,a1,a0,true);
+  const pl=mesh(new T.ShapeGeometry(s,24),mat(new T.Color(TINT[i%4]).lerp(new T.Color("#4a4744"),.45),{roughness:.8}),wheel);pl.castShadow=false;pl.position.z=.88;plates.push(pl);
+  const g=mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,128,c=>{c.fillStyle="#fff";c.font='92px "Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans","Segoe UI Symbol",sans-serif';c.textAlign="center";c.textBaseline="middle";c.fillText(GLYPH[i]+"\uFE0E",64,70)})}),wheel,false);
+  const [x,y]=at(i*30+15,8.97);g.position.set(x,y,.92);glyphs.push(g);
 }
-{ // 64 ticks, one per hexagram, starting from the December solstice
-  const t=new T.InstancedMesh(new T.BoxGeometry(.36,.07,.1),mat(INK),64),m=new T.Object3D();
-  for(let i=0;i<64;i++){const d=270+i*5.625,[x,y]=at(d,7.86);m.position.set(x,y,1);m.rotation.z=(180+d)*Math.PI/180;m.scale.set(i%8?1:1.6,i%8?1:2.2,1);m.updateMatrix();t.setMatrixAt(i,m.matrix)}
+{ // 64 scored marks, one per hexagram, starting from the December solstice
+  const t=new T.InstancedMesh(new T.BoxGeometry(.3,.05,.05),mat(INK),64),m=new T.Object3D();
+  for(let i=0;i<64;i++){const d=270+i*5.625,[x,y]=at(d,7.86);m.position.set(x,y,1.12);m.rotation.z=rad(180+d);m.scale.set(i%8?1:1.5,i%8?1:2,1);m.updateMatrix();t.setMatrixAt(i,m.matrix)}
   wheel.add(t);
 }
-// cradle and stepped plinth
-const rad=x=>x*Math.PI/180;
-mesh(arc(10.45,12.1,rad(228),rad(312),3.4,.12),BONE,wheel).position.z=-1.7;
-mesh(arc(10.9,11.5,rad(229),rad(311),3.7,.02),RUST,wheel).position.z=-1.85;
-[[13,.55],[11,.55],[9,.7]].forEach(([r,h],i)=>{const o=mesh(new T.CylinderGeometry(r,r+.25,h,96),i===1?OCHRE:BONE);o.position.y=.27+i*.55});
-[[17,18,.9],[21,21.5,.9]].forEach(([a,b,v])=>{const o=mesh(new T.RingGeometry(a,b,128),mat(BONE,{transparent:true,opacity:v}));o.rotation.x=-Math.PI/2;o.position.y=.04;o.castShadow=false});
-// hub
-const hub=mesh(new T.SphereGeometry(.85,40,28),INK,wheel);
-mesh(new T.TorusGeometry(1.35,.09,12,64),OCHRE,wheel);
+const hub=mesh(new T.SphereGeometry(.62,40,28),mat("#0b0b10",{roughness:.22}),wheel);
 
-const halo=c=>{const s=new T.Sprite(new T.SpriteMaterial({depthWrite:false,transparent:true,fog:false,blending:T.AdditiveBlending,map:paint(256,256,(x)=>{const g=x.createRadialGradient(128,128,20,128,128,128);g.addColorStop(0,c+"cc");g.addColorStop(.35,c+"44");g.addColorStop(1,c+"00");x.fillStyle=g;x.fillRect(0,0,256,256)})}));return s};
+const halo=c=>{const s=new T.Sprite(new T.SpriteMaterial({depthWrite:false,transparent:true,fog:false,blending:T.AdditiveBlending,map:paint(256,256,(x)=>{const g=x.createRadialGradient(128,128,20,128,128,128);g.addColorStop(0,c+"88");g.addColorStop(.3,c+"2c");g.addColorStop(1,c+"00");x.fillStyle=g;x.fillRect(0,0,256,256)})}));return s};
 function marker(ball,c,size,glow){
   const g=new T.Group();wheel.add(g);g.visible=false;
+  const lamp=new T.PointLight(c,0,15,1.6);g.add(lamp);lamp.position.z=1.4;
   const b=mesh(new T.SphereGeometry(size,48,32),ball,g,false);b.castShadow=true;
   const h=halo(c);h.scale.setScalar(glow);g.add(h);
-  const spoke=mesh(new T.CylinderGeometry(.07,.07,1,10),new T.MeshBasicMaterial({color:c,fog:false}),wheel,false);spoke.visible=false;
-  return {g,spoke,d:0,ball:b};
+  const spoke=mesh(new T.CylinderGeometry(.025,.025,1,8),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.7,fog:false}),wheel,false);spoke.visible=false;
+  return {g,spoke,d:0,ball:b,lamp};
 }
-const S=marker(new T.MeshBasicMaterial({color:"#ffcf5a",fog:false}),"#ffb03a",1.18,7);
-const M=marker(mat("#eef2f0",{emissive:"#8fb4c8",emissiveIntensity:.45}),"#a9d8ea",.92,4.6);
-const beam=mesh(new T.CylinderGeometry(.05,.05,1,8),new T.MeshBasicMaterial({color:"#fff6df",transparent:true,opacity:.85,fog:false}),wheel,false);beam.visible=false;
+const S=marker(new T.MeshBasicMaterial({color:"#f3dcb0",fog:false}),"#e0a566",.86,8);
+const M=marker(mat("#c9cdcb",{emissive:"#7f98a4",emissiveIntensity:.35}),"#9fc0cc",.68,5);
+const beam=mesh(new T.CylinderGeometry(.018,.018,1,6),new T.MeshBasicMaterial({color:"#e9ddc6",transparent:true,opacity:.6,fog:false}),wheel,false);beam.visible=false;
 const up=new T.Vector3(0,1,0);
 function stretch(o,a,b){const v=b.clone().sub(a),l=v.length();o.position.copy(a).addScaledVector(v,.5);o.scale.set(1,Math.max(l,.001),1);o.quaternion.setFromUnitVectors(up,v.normalize())}
-function place(k,d){k.d=d;const [x,y]=at(d,6.1);k.g.position.set(x,y,.9);k.g.visible=k.spoke.visible=true;stretch(k.spoke,new T.Vector3(0,0,.3),k.g.position)}
+function place(k,d){k.d=d;const [x,y]=at(d,6.1);k.g.position.set(x,y,.9);k.g.visible=k.spoke.visible=true;k.lamp.intensity=k===S?95:45;stretch(k.spoke,new T.Vector3(0,0,.3),k.g.position)}
 function join(){beam.visible=S.g.visible&&M.g.visible;if(beam.visible)stretch(beam,S.g.position,M.g.position)}
 
-/* ---------- spacecraft ---------- */
+/* ---------- vessels, travellers, mist ---------- */
 
-// hull paint: u runs round the body, v from tail to nose
-function livery(a,b,c){return paint(1024,1024,(x,w,h)=>{
-  const row=(y0,y1,col)=>{x.fillStyle=col;x.fillRect(0,h*(1-y1),w,h*(y1-y0))};
-  row(0,1,BONE);row(0,.1,INK);row(.17,.3,a);row(.31,.335,a);row(.35,.36,a);row(.62,.66,b);row(.67,.71,c);row(.72,.76,a);row(.93,1,a);
-  for(let i=0;i<32;i++)if(i%2){x.fillStyle=INK;x.fillRect(i*w/32,h*.56,w/32,h*.02);x.fillRect((i-1)*w/32,h*.54,w/32,h*.02)}
-  x.strokeStyle="#2c214055";x.lineWidth=2;
-  [.42,.5,.81,.88].forEach(y=>{x.beginPath();x.moveTo(0,h*(1-y));x.lineTo(w,h*(1-y));x.stroke()});
-  for(let i=0;i<8;i++){x.beginPath();x.moveTo(i*w/8,h*.09);x.lineTo(i*w/8,h*.63);x.stroke()}
-  x.fillStyle=INK;for(let i=0;i<26;i++)x.fillRect(w*(i/26),h*.165,14,9);
-})}
-function ship(a,b,c,kind){
-  const g=new T.Group();
-  const prof=kind==="hauler"
-    ?[[0,-7],[1.25,-7],[1.5,-6.6],[1.5,-5.6],[2.05,-5],[2.25,-2],[2.2,1.5],[1.9,3.6],[1.35,5.4],[.75,6.6],[.3,7.05],[0,7.15]]
-    :[[0,-4],[1,-4],[1.7,-3.2],[1.95,-1.6],[1.8,.4],[1.35,2.2],[.7,3.7],[.22,4.4],[0,4.5]];
-  const curve=new T.SplineCurve(prof.slice(1,-1).map(p=>new T.Vector2(...p))).getPoints(60);
-  const y0=prof[0][1],y1=prof[prof.length-1][1],pts=[new T.Vector2(.001,y0),...curve,new T.Vector2(.001,y1)];
-  const geo=new T.LatheGeometry(pts,64),uv=geo.attributes.uv,p=geo.attributes.position;
-  for(let i=0;i<uv.count;i++)uv.setY(i,(p.getY(i)-y0)/(y1-y0));
-  geo.rotateZ(-Math.PI/2);geo.scale(1,.82,1.06);
-  mesh(geo,mat("#fff",{map:livery(a,b,c),roughness:.75}),g);
-  const L=kind==="hauler"?1:.68;
-  // canopy, dorsal fin, stub wings, belly tanks, engines
-  const can=mesh(new T.SphereGeometry(1,32,20),mat("#1c2b45",{roughness:.25,metalness:.1}),g);can.scale.set(1.7*L,.62*L,.8*L);can.position.set(3.4*L,1.28*L,0);
-  const fin=mesh(slab([[-6.8,.9],[-3,1.2],[-4.9,4.4],[-6.6,4.4]],.22),a,g);fin.scale.set(L,L,1);
-  const tip=mesh(slab([[-6.6,3.5],[-4.36,3.5],[-4.9,4.42],[-6.62,4.42]],.27),INK,g);tip.scale.set(L,L,1);
-  for(const s of [-1,1]){
-    const wing=mesh(slab([[-5.6,1.2],[.6,1.5],[-2.3,5.6],[-5.2,5.6]],.2),BONE,g);wing.rotation.x=s*Math.PI/2+(s>0?.12:-.12);wing.scale.set(L,L,1);wing.position.y=-.2;
-    const mark=mesh(slab([[-5.35,4.1],[-1.3,4.1],[-1.95,5],[-5.28,5]],.26),b,g);mark.rotation.copy(wing.rotation);mark.scale.copy(wing.scale);mark.position.y=-.2;
-    const pod=mesh(new T.CapsuleGeometry(.55*L,3.6*L,8,24),c,g);pod.rotation.z=Math.PI/2;pod.position.set(-2.8*L,-1.05*L,s*1.7*L);
-    const jet=mesh(new T.CylinderGeometry(.62*L,.82*L,1.6*L,32,1,true),mat(INK,{side:T.DoubleSide}),g);jet.rotation.z=-Math.PI/2;jet.position.set(-6.9*L,-.1,s*1.05*L);
-    const hot=mesh(new T.CircleGeometry(.6*L,24),new T.MeshBasicMaterial({color:"#ffd58a",fog:false}),g,false);hot.rotation.y=-Math.PI/2;hot.position.set(-7.2*L,-.1,s*1.05*L);
-  }
-  scene.add(g);return g;
+const hullMat=stone("#8f8a82",{roughness:.85});
+const vessel=mesh(model("vessel"),hullMat);vessel.scale.setScalar(1.25);
+{ // a few lit ports, the only sign that anyone is aboard
+  const pos=[];for(let i=0;i<46;i++){const x=-14+rnd()*22,t=Math.max(0,(x+4)/19);pos.push(x,(rnd()-.4)*.9+.4*t,2.95-1.35*t+.15)}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+  vessel.add(new T.Points(g,new T.PointsMaterial({color:"#ffdca6",size:1.6,sizeAttenuation:false,transparent:true,opacity:.75,fog:false})));
 }
-const hero=ship(RUST,OCHRE,TEAL,"hauler");hero.scale.setScalar(1.15);
-const landed=ship(TEAL,RUST,OCHRE,"shuttle");landed.scale.setScalar(.8);landed.position.set(-18.5,3.1,-13);landed.rotation.y=-.45;
-for(const [x,z] of [[2,0],[-2,1.5],[-2,-1.5]]){const l=mesh(new T.CylinderGeometry(.09,.13,2.7,10),INK,landed);l.position.set(x,-2.35,z);const f=mesh(new T.CylinderGeometry(.5,.6,.16,20),INK,landed);f.position.set(x,-3.72,z)}
-// a convoy far off, each with a vapour trail
-const convoy=new T.Group();scene.add(convoy);
-[[0,0,0],[-26,-6,8],[-44,7,-6]].forEach(([x,y,z],i)=>{const s=ship([OCHRE,RUST,TEAL][i],TEAL,RUST,"hauler");convoy.add(s);s.scale.setScalar(.9);s.position.set(x,y,z);
-  const t=new T.Mesh(new T.PlaneGeometry(120,1.1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,color:"#fff3dd",map:paint(256,8,(c)=>{const g=c.createLinearGradient(0,0,256,0);g.addColorStop(0,"#fff0");g.addColorStop(1,"#fffb");c.fillStyle=g;c.fillRect(0,0,256,8)})}));t.position.set(x-68,y,z);convoy.add(t)});
+const lander=put("lander",hullMat,-17.5,-7,.72,-.5);
+const lampGlow=halo("#ffd9a0");lampGlow.scale.setScalar(1.7);lampGlow.position.set(2.1,3.1,0);lander.add(lampGlow);
+const lampLight=new T.PointLight("#ffcf94",14,14,1.6);lampLight.position.set(5,2,1);lander.add(lampLight);
 
-// two travellers, for scale
-[[-5.6,13,RUST],[-4.2,13.6,OCHRE]].forEach(([x,z,c],i)=>{const g=new T.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=2.6+i*.4;
-  mesh(new T.CapsuleGeometry(.24,.5,6,16),c,g).position.y=1.12;mesh(new T.SphereGeometry(.25,20,16),BONE,g).position.y=1.78;
-  const v=mesh(new T.SphereGeometry(.17,16,12),INK,g);v.position.set(0,1.79,.13);
-  mesh(new T.BoxGeometry(.4,.55,.24),BONE,g).position.set(0,1.2,-.3);
-  for(const s of [-1,1])mesh(new T.CapsuleGeometry(.1,.55,4,10),c,g).position.set(s*.13,.4,0)});
+// survey stakes, each with a small light, mark out the dig
+for(let i=0;i<9;i++){const a=.32+i*.335,x=Math.cos(a)*(16.5+i%2),z=Math.sin(a)*13,y=height(x,z);
+  mesh(new T.CylinderGeometry(.025,.025,1.5,6),INK).position.set(x,y+.7,z);const h=halo("#ffc98a");h.scale.setScalar(.75);h.position.set(x,y+1.5,z);scene.add(h)}
+
+// two travellers, small enough to show how large it is
+[[-4.6,9.6,.1],[-3.7,10.1,-.25]].forEach(([x,z,turn])=>{const g=new T.Group(),suit="#6d675f";scene.add(g);g.position.set(x,height(x,z),z);g.rotation.y=Math.PI+turn;g.scale.setScalar(.62);
+  mesh(new T.CapsuleGeometry(.2,.55,6,16),suit,g).position.y=1.12;mesh(new T.SphereGeometry(.18,20,16),"#8d867a",g).position.y=1.72;
+  mesh(new T.BoxGeometry(.34,.6,.2),"#3d3b3c",g).position.set(0,1.2,-.24);
+  for(const s of [-1,1])mesh(new T.CapsuleGeometry(.075,.6,4,10),suit,g).position.set(s*.11,.4,0)});
+
+// low mist, drifting between the layers of the land
+const fogTex=paint(1024,256,(c,w,h)=>{for(let i=0;i<150;i++){const x=rnd()*w,y=h*(.45+.4*rnd()),r=30+rnd()*85;for(const o of [-w,0,w]){const g=c.createRadialGradient(x+o,y,0,x+o,y,r);g.addColorStop(0,"#ffffff18");g.addColorStop(1,"#ffffff00");c.fillStyle=g;c.fillRect(x+o-r,y-r,r*2,r*2)}}
+  c.globalCompositeOperation="destination-in";const g=c.createLinearGradient(0,0,0,h);g.addColorStop(.05,"#0000");g.addColorStop(.6,"#000");g.addColorStop(.98,"#0000");c.fillStyle=g;c.fillRect(0,0,w,h)});
+const mists=[[-16,9,.3],[-52,17,.6],[-95,26,.75],[-170,44,.8]].map(([z,h,o],i)=>{
+  const t=fogTex.clone();t.wrapS=T.RepeatWrapping;t.repeat.x=1.4;t.offset.x=i*.37;t.needsUpdate=true;
+  const m=new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:o,fog:false});m.color=live.sky[3];
+  const x=new T.Mesh(new T.PlaneGeometry(420-z*2,h),m);x.position.set(0,h*.3,z);x.renderOrder=5+i*-1;scene.add(x);return t});
 
 /* ---------- framing ---------- */
 
 // keeps the camera level so verticals stay upright, and slides the view to sit in the free part of the page
-const EYE=5.2,view={x:0,y:0,d:60},goal={...view};let W=1,H=1;
+const EYE=3.6,view={x:0,y:0,d:60},goal={...view};let W=1,H=1;
 function frame(snap){
   W=innerWidth;H=innerHeight;gl.setSize(W,H,false);camera.aspect=W/H;
   const f=H/2/Math.tan(rad(16)),wide=W>=900,read=document.body.classList.contains("read");
@@ -261,7 +235,7 @@ function aim(){
   const f=H/2/Math.tan(rad(16)),yaw=mouse.x*.16,h=EYE-mouse.y*2.2;
   camera.position.set(Math.sin(yaw)*view.d,h,Math.cos(yaw)*view.d);camera.lookAt(0,h,0);
   camera.setViewOffset(W,H,W/2-view.x,H/2-(HUB-h)/view.d*f-view.y,W,H);
-  scene.fog.near=view.d+15;scene.fog.far=view.d+430;
+  scene.fog.near=view.d-8;scene.fog.far=view.d+620;
 }
 
 /* ---------- motion ---------- */
@@ -269,7 +243,10 @@ function aim(){
 let run=null;                     // the cast in progress
 const ease=t=>1-(1-t)**4, soft=t=>t*t*(3-2*t);
 function settle(sun,moon){place(S,sun);if(moon!=null)place(M,moon);join();glow()}
-function glow(){plates.forEach((p,i)=>{const on=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i);p.position.z=on?1.3:.98;glyphs[i].position.z=on?1.5:1.17;p.material.emissive.set(TINT[i%4]);p.material.emissiveIntensity=on?.55:.12;p.scale.setScalar(on?1.035:1)})}
+function glow(){plates.forEach((p,i)=>{
+  const on=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i);
+  p.material.emissive.set(TINT[i%4]);p.material.emissiveIntensity=on?.85:.03;
+  glyphs[i].material.color.set(on?"#fff0d2":"#b9ac98");glyphs[i].material.opacity=on?1:.78})}
 window.World={cast(sun,moon,fresh){
   if(run)run.end();
   if(fresh){M.g.visible=M.spoke.visible=false;beam.visible=false}
@@ -289,10 +266,10 @@ tint();glow();
 
 const clock={last:0,t:0};
 function craft(t){
-  const p=(t*.006+.34)%1;                                    // one slow crossing every few minutes
-  hero.position.set(-92+p*200,16.6+Math.sin(t*.35)*.4+p*5,-34-p*10);hero.rotation.set(Math.sin(t*.27)*.05+.22,.2,.06);
-  convoy.position.set(230-((t*3.2+150)%560),96,-260);convoy.rotation.y=Math.PI;
-  hub.rotation.y=t*.3;S.ball.scale.setScalar(1+Math.sin(t*1.6)*.025);
+  // the vessel hangs behind the wheel and barely moves
+  vessel.position.set(-37+Math.sin(t*.017)*9,27+Math.sin(t*.11)*.5,-105);vessel.rotation.set(.1,.24,.035+Math.sin(t*.07)*.008);
+  mists.forEach((m,i)=>m.offset.x=i*.37+t*(.0011-.0002*i));
+  const breath=.85+.15*Math.sin(t*.9);lampGlow.material.opacity=breath;S.ball.scale.setScalar(1+Math.sin(t*1.1)*.015);
 }
 function step(dt){
   clock.t+=dt;craft(clock.t);
