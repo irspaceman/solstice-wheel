@@ -5,14 +5,12 @@ const ORDER=["ground","plain","asteroid"],root=document.documentElement,eye=docu
 const SCENE={ground:"A weathered stone ring carved with the twelve signs stands half buried on an alien plain.",
   plain:"A stone ring carved with the twelve signs floats over a rust-coloured plain, before a dark planet with a star at its edge.",
   asteroid:"A stone ring carved with the twelve signs floats beyond the edge of an asteroid, with its belt trailing away behind."};
-const engines={};let view=null,casting=false,turning=false,cast=[null,null];
+let world=null,view=null,casting=false,turning=false,cast=[null,null];
 VIEWS.eye=(x,y,r)=>{const s=Math.max(44,r*2.6);eye.style.cssText=`width:${s}px;height:${s}px;transform:translate(${x-s/2}px,${y-s/2}px)`};
 function open(name){
-  const kind=name==="ground"?"ground":"space",canvas=document.getElementById(kind);
-  engines[kind]??=VIEWS[kind](canvas);                                // each world is only built when first visited
-  for(const k in engines)if(k!==kind)engines[k].hide();
-  root.dataset.view=name;root.dataset.sky=kind;canvas.setAttribute("aria-label",SCENE[name]);view=name;
-  engines[kind].show(cast[0],cast[1],name);
+  const canvas=document.getElementById("world");
+  root.dataset.view=name;root.dataset.sky="space";canvas.setAttribute("aria-label",SCENE[name]);view=name;
+  world??=VIEWS.build(canvas);world.show(cast[0],cast[1],name);        // each place is only built when first visited
   try{localStorage.setItem("wheelView",name)}catch(e){}
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -27,7 +25,7 @@ try{
   let was=null;try{was=localStorage.getItem("wheelView")}catch(e){}
   const named=location.hash.slice(1),pool=ORDER.filter(n=>n!==was);   // random, but never the same place twice running
   open(ORDER.includes(named)?named:pool[Math.random()*pool.length|0]);
-  window.World={async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await engines[root.dataset.sky].cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}}};
+  window.World={async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}}};
   eye.onclick=travel;
-}catch(e){console.warn("3D view unavailable",e);delete root.dataset.view;root.dataset.sky="ground";document.body.classList.add("no3d")}
+}catch(e){console.warn("3D view unavailable",e);delete root.dataset.view;delete root.dataset.sky;document.body.classList.add("no3d")}
 })();

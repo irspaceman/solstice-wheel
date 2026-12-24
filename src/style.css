@@ -2,10 +2,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:17px/1.55 Jost,Futura,"Century Gothic",system-ui,sans-serif;
   background:linear-gradient(#0e1c25,#2b464c 30%,#86776c 58%,#bda084 66%,#7d5b4d 66.2%) fixed;overflow-x:clip}
-#ground,#space,#grain,#film{position:fixed;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);pointer-events:none}
-/* darker toward the corners */
-#grain{box-shadow:inset 0 0 24vmin #0007}
-.no3d :is(#ground,#space,#eye),[data-sky=space] :is(#ground,#grain),[data-sky=ground] :is(#space,#film){display:none}
+#world,#film{position:fixed;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);pointer-events:none}
+.no3d :is(#world,#eye,#film){display:none}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:5}
 #fade.dark{opacity:1}
 /* the way through: nothing shows until the pointer finds it */
@@ -100,7 +98,7 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* the two views from space */
+/* with the 3D world running */
 [data-sky=space] body{background:#000}
 [data-sky=space] #sheet{background:color-mix(in srgb,var(--panel) 90%,transparent)}
 @media(min-width:900px){

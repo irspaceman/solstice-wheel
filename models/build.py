@@ -38,44 +38,6 @@ def grid(cols, rows, fn, wrap_v=False):
 
 # ---------------------------------------------------------------- stone
 
-def ring():
-    R0, R1, Z = 7.45, 10.05, 1.15
-    w, d = R1 - R0, 2 * Z
-    per = 2 * (w + d)
-    def fn(u, v):
-        a, s = u * tau, v * per
-        if s < w: r, z, side = R0 + s, Z, "front"
-        elif s < w + d: r, z, side = R1, Z - (s - w), "rim"
-        elif s < 2 * w + d: r, z, side = R1 - (s - w - d), -Z, "back"
-        else: r, z, side = R0, -Z + (s - 2 * w - d), "bore"
-        X, Y = math.cos(a), math.sin(a)
-        n = fbm(X * r * .55, Y * r * .55, z * .55)
-        tone = .82 + .3 * n
-        # edges are worn, and bitten where the noise runs high
-        edge = min(abs(r - R0), abs(R1 - r)) + (0 if side in ("front", "back") else abs(Z - abs(z)))
-        if side in ("rim", "bore"): edge = Z - abs(z)
-        bite = max(0, fbm(X * r * .42 + 9, Y * r * .42, z * .3, 3) - .12) * 2.1 * (1 - step(0, .75, edge))
-        round_ = .16 * (1 - step(0, .22, edge))
-        cut = 0
-        if side == "front":                       # one face of stone, scored with fine worn lines
-            deg = math.degrees(a) % 30
-            across = min(deg, 30 - deg) * math.pi / 180 * r
-            band = step(8.0, 8.12, r) * (1 - step(9.74, 9.86, r))
-            line = max((1 - step(.03, .13, across)) * band, 1 - step(.03, .13, abs(r - 8.06)), 1 - step(.03, .13, abs(r - 9.8)))
-            line *= .55 + .45 * step(-.3, .15, fbm(X * r * .5 + 20, Y * r * .5, 2, 2))
-            cut = .13 * line
-            tone *= 1 - .22 * line
-            n *= 1 - .5 * band
-        crack = max(0, ridge(X * r * .3 + 4, Y * r * .3, z * .3) - .88) * 1.9 * (side != "front")
-        depth = cut + bite + round_ + crack * .8 - n * .07
-        if side == "front": z -= depth; r += (bite + round_) * (.5 if r < 8.7 else -.5)
-        elif side == "back": z += depth
-        elif side == "rim": r -= depth; z -= round_ * (1 if z > 0 else -1)
-        else: r += depth; z -= round_ * (1 if z > 0 else -1)
-        tone *= 1 - .5 * min(1, crack * 4)
-        return (X * r, Y * r, z), (tone, tone * .985, tone * .96)
-    return grid(640, 84, fn, True)
-
 def rock(seed, R, H, waist, lean):
     def fn(u, v):
         a, X, Y = u * tau, math.cos(u * tau), math.sin(u * tau)
@@ -153,7 +115,7 @@ def occlusion(pts, faces, reach, rays=36):
     return out
 
 KINDS = {  # name: (builder, how far shading reaches, faceted)
-    "ring": (ring, 2.2, False), "relic": (relic, 6, False), "mono": (mono, 1, False),
+    "relic": (relic, 6, False), "mono": (mono, 1, False),
     "spire": (lambda: rock(3.7, 5, 44, .5, .03), 6, False), "butte": (lambda: rock(8.2, 11, 34, .74, 0), 7, False), "stack": (lambda: rock(14.9, 6, 27, .4, -.05), 5, False),
 }
 
@@ -172,7 +134,7 @@ def make(name):
     tri = array("H" if len(pts) < 65536 else "I", (i for f in faces for k in range(1, len(f) - 1) for i in (f[0], f[k], f[k + 1])))
     b = lambda x: base64.b64encode(bytes(x)).decode()
     PARTS.mkdir(exist_ok=True)
-    (PARTS / f"{name}.json").write_text(json.dumps({**({"face": [640, 7.45, 9.8 / 84]} if name == "ring" else {}), "size": size, "flat": faceted, "wide": tri.typecode == "I", "p": b(pos.tobytes()), "c": b(col), "i": b(tri.tobytes())}))
+    (PARTS / f"{name}.json").write_text(json.dumps({"size": size, "flat": faceted, "wide": tri.typecode == "I", "p": b(pos.tobytes()), "c": b(col), "i": b(tri.tobytes())}))
     print("built", name, len(pts), "vertices")
 
 def pack():
