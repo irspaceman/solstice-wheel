@@ -20,6 +20,14 @@
 <main>
 <div id="console">
   <p>Hold your question in mind. Cast the Sun for the situation, then the Moon for your response to it.</p>
+  <details name="console" id="chart"><summary>Your birth chart (optional)<small id="chartis"></small></summary>
+    <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
+    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
+    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
+    <button id="fill" type="button">Fill planets</button>
+    <div class="grid" id="natal"></div>
+    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
+  </details>
   <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
   <div class="keys">
     <button id="bs" type="button"><i class="disc sun"></i>Cast Sun</button>
@@ -54,13 +62,6 @@
       <button id="explore">Explore this reading</button>
       <p id="bringerr" role="alert"></p>
     </form>
-  </details>
-  <details name="console"><summary>Your birth chart (optional)</summary>
-    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
-    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
-    <button id="fill" type="button">Fill planets</button>
-    <div class="grid" id="natal"></div>
-    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
   </details>
 </div>
 

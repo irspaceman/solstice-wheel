@@ -61,6 +61,9 @@ button:disabled{opacity:.5;cursor:default}
 .disc{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;background:radial-gradient(circle at 34% 30%,#f3dcb0,var(--sun) 62%,#6b3f22)}
 .disc.moon,.moon .disc{background:radial-gradient(circle at 34% 30%,#dfe3e0,#97a9ae 50%,#3b4d57)}
 #console details{border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+#console #chart{border-top:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);margin-bottom:.8rem}
+#chart summary{padding-top:.3rem}
+#chartis{display:block;font:400 .9rem/1.4 Jost,sans-serif;opacity:.85;margin:.2rem 0 0 1.05rem}
 #console details[open]{padding-bottom:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:0 .7rem}
 #handerr,#bringerr{color:var(--accent);font-weight:600;margin:.4rem 0 0}
@@ -157,6 +160,14 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 <main>
 <div id="console">
   <p>Hold your question in mind. Cast the Sun for the situation, then the Moon for your response to it.</p>
+  <details name="console" id="chart"><summary>Your birth chart (optional)<small id="chartis"></small></summary>
+    <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
+    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
+    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
+    <button id="fill" type="button">Fill planets</button>
+    <div class="grid" id="natal"></div>
+    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
+  </details>
   <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
   <div class="keys">
     <button id="bs" type="button"><i class="disc sun"></i>Cast Sun</button>
@@ -191,13 +202,6 @@ dd{margin:0;font-variant-numeric:tabular-nums}
       <button id="explore">Explore this reading</button>
       <p id="bringerr" role="alert"></p>
     </form>
-  </details>
-  <details name="console"><summary>Your birth chart (optional)</summary>
-    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
-    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
-    <button id="fill" type="button">Fill planets</button>
-    <div class="grid" id="natal"></div>
-    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
   </details>
 </div>
 
@@ -5639,8 +5643,13 @@ function flatWheel(a,b){
 
 $("natal").innerHTML=points.map(n=>`<label>${n}<input data-p="${n}" autocomplete="off"></label>`).join("");
 const fields=[...document.querySelectorAll("[data-p]")];
-const saveChart=()=>remember("wheelChart",JSON.stringify([...fields.map(f=>f.value),$("orb").value]));
+const saveChart=()=>{remember("wheelChart",JSON.stringify([...fields.map(f=>f.value),$("orb").value]));chartState()};
+function chartState(){
+  const n=fields.filter(f=>parse(f.value)!=null).length, bad=fields.filter(f=>f.value&&parse(f.value)==null).length;
+  $("chartis").textContent=bad?`${bad} could not be read`:n?`${n} of ${fields.length} placements added`:"Not added yet";
+}
 try{const v=JSON.parse(recall("wheelChart"));if(v){fields.forEach((f,i)=>f.value=v[i]||"");$("orb").value=v[12]||5}}catch(e){}
+chartState();
 $("fill").onclick=()=>{
   if(!$("born").value)return $("born").focus();
   const k=sky(new Date($("born").value+"Z"));

@@ -44,6 +44,9 @@ button:disabled{opacity:.5;cursor:default}
 .disc{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;background:radial-gradient(circle at 34% 30%,#f3dcb0,var(--sun) 62%,#6b3f22)}
 .disc.moon,.moon .disc{background:radial-gradient(circle at 34% 30%,#dfe3e0,#97a9ae 50%,#3b4d57)}
 #console details{border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+#console #chart{border-top:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);margin-bottom:.8rem}
+#chart summary{padding-top:.3rem}
+#chartis{display:block;font:400 .9rem/1.4 Jost,sans-serif;opacity:.85;margin:.2rem 0 0 1.05rem}
 #console details[open]{padding-bottom:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:0 .7rem}
 #handerr,#bringerr{color:var(--accent);font-weight:600;margin:.4rem 0 0}

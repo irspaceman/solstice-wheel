@@ -65,8 +65,13 @@ function flatWheel(a,b){
 
 $("natal").innerHTML=points.map(n=>`<label>${n}<input data-p="${n}" autocomplete="off"></label>`).join("");
 const fields=[...document.querySelectorAll("[data-p]")];
-const saveChart=()=>remember("wheelChart",JSON.stringify([...fields.map(f=>f.value),$("orb").value]));
+const saveChart=()=>{remember("wheelChart",JSON.stringify([...fields.map(f=>f.value),$("orb").value]));chartState()};
+function chartState(){
+  const n=fields.filter(f=>parse(f.value)!=null).length, bad=fields.filter(f=>f.value&&parse(f.value)==null).length;
+  $("chartis").textContent=bad?`${bad} could not be read`:n?`${n} of ${fields.length} placements added`:"Not added yet";
+}
 try{const v=JSON.parse(recall("wheelChart"));if(v){fields.forEach((f,i)=>f.value=v[i]||"");$("orb").value=v[12]||5}}catch(e){}
+chartState();
 $("fill").onclick=()=>{
   if(!$("born").value)return $("born").focus();
   const k=sky(new Date($("born").value+"Z"));
