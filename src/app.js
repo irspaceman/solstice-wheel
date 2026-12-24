@@ -37,13 +37,13 @@ function dialogue(s,m){
   <p>${compared(a,b)}</p>
   ${s.next||m.next?`<button id="later" type="button" class="quiet">${later?"Compare the hexagrams as cast":"Compare what they become"}</button>`:""}
   <p class="wonder">${wondering(a,b)}</p>
-  ${midpoint?middle(s.d,m.d):'<button id="mid" type="button" class="quiet">Calculate midpoint</button>'}`;
+  ${midpoint?middlePart(s,m):'<button id="mid" type="button" class="quiet">Calculate midpoint</button>'}`;
 }
-function middle(a,b){
-  const all=midpoints(a,b);
-  return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>Derived from your two casts rather than cast, so it has no moving lines.${all.length>1?" The casts are exactly opposite, so there are two.":""}</p>${all.map(derived).map(r=>`
+function middlePart(s,m){
+  const all=middle(s,m), small=t=>`<small class="change">${t}</small>`;
+  return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>${MIDDLE}${all.length>1?" The casts are exactly opposite, so there are two midpoints.":""}</p>${all.map(r=>`
   <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
-  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram",r.now,[],`<small>${r.now.tri}</small>`)}</ul>`).join("")}</div>`;
+  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?r.why:[MIDDLE_STILL]).map(small).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}</ul>`).join("")}</div>`;
 }
 $("out").onclick=e=>{
   const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;

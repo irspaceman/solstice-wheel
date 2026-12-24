@@ -190,8 +190,19 @@ function wondering(a,b){
   return `${s.length>1?`Lines ${join(s)} stay`:`Only line ${s[0]} stays`} the same. What holds steady while the rest changes?`;
 }
 
-/* Points worked out from the casts rather than cast. They have no moving lines, because no planet is asked about them. */
+/* Points worked out from the casts rather than cast. No planet is asked about them. */
 const derived=d=>reading(d,{});
+const lineOf=(h,line)=>h.v>>(6-line)&1?"yang":"yin";
+// The lines on which both casts hold one energy throughout: all yin or all yang, as cast and as they become.
+// A cast with no moving lines becomes itself. Lines that turn over together, or do not match, are left out.
+const steady=(s,m)=>[1,2,3,4,5,6].filter(line=>new Set([s.now,m.now,s.next||s.now,m.next||m.now].map(h=>lineOf(h,line))).size===1);
+// The midpoint reading or readings of two casts. Its moving lines are the steady ones, not lines touched by planets.
+function middle(s,m){
+  const lines=steady(s,m), why=lines.map(l=>`Line ${l} moves: ${lineOf(s.now,l)} in both casts, before and after`);
+  return midpoints(s.d,m.d).map(derived).map(r=>({...r,lines,why,next:lines.length?hex(lines.reduce((v,l)=>v^(1<<(6-l)),r.now.v)):null}));
+}
+const MIDDLE="Derived from the two casts rather than cast. A line moves here where both casts hold the same energy, before and after their own changes.";
+const MIDDLE_STILL="Still. The casts share no line that stays the same throughout, so no line moves here.";
 // halfway along the shorter arc; exactly opposite degrees have two such points
 function midpoints(a,b){
   const span=mod(b-a), at=x=>Math.round(mod(x)*1e7)/1e7%360, m=at(a+span/2);

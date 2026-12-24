@@ -42,9 +42,9 @@ function half(who,d,r){
 }
 // c: {id, castAt, question, sun, moon or null, sky, natal, transits, both, midpoint (true if asked for), journal, hindsight}
 function writeNote(c){
-  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon), mid=M&&c.midpoint?midpoints(c.sun,c.moon):null;
+  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon), mid=M&&c.midpoint?middle(S,M):null;
   const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,...half("sun",c.sun,S),...half("moon",M?c.moon:null,M),
-    sun_moon_aspect:meet?meet.name:null,...(mid?{midpoint_longitude:mid.length>1?mid:mid[0]}:{}),line_rule:"sky",tags:NOTE_TAGS};
+    sun_moon_aspect:meet?meet.name:null,...(mid?{midpoint_longitude:mid.length>1?mid.map(r=>r.d):mid[0].d,midpoint_changing_lines:mid[0].lines,midpoint_resulting_hexagram:mid[0].next?mid[0].next.n:null}:{}),line_rule:"sky",tags:NOTE_TAGS};
   const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}\n  - ${zh[h.n-1][1]}`;
   const part=(d,r)=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${figure(r.next)}\n`:""}- Shadow: ${figure(r.shadow)}`;
   const list=a=>a.map(t=>"- "+t).join("\n");
@@ -54,7 +54,8 @@ function writeNote(c){
     const pair=(a,b)=>`${a.n}, ${names[a.n-1]} and ${b.n}, ${names[b.n-1]}. ${compared(a,b)}`;
     parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(S.s,M.s).text}`,`Hexagrams: ${pair(S.now,M.now)}`,
       ...(S.next||M.next?[`Resulting hexagrams: ${pair(S.next||S.now,M.next||M.now)}`]:[]),...c.both||[]])+`\n\n*${wondering(S.now,M.now)}*`);
-    if(mid)parts.push(`### Midpoint\n\nDerived from the two casts rather than cast, so it has no moving lines.${mid.length>1?" The casts are exactly opposite, so there are two.":""}\n\n`+list(mid.map(derived).map(r=>`${signs[r.s]} ${Math.floor(r.inSign)+1}° (wheel degree ${Math.floor(r.d)+1}): ${r.card} (decan of ${r.ruler}), ${r.major}, hexagram ${r.now.n}, ${names[r.now.n-1]} ${zh[r.now.n-1][0]}`)));
+    if(mid)parts.push(`### Midpoint\n\n${MIDDLE}${mid.length>1?" The casts are exactly opposite, so there are two midpoints.":""}`,
+      ...mid.map(r=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?r.why.map(t=>"\n  - "+t).join(""):" none. "+MIDDLE_STILL}${r.next?`\n- Becoming: ${figure(r.next)}`:""}`));
   }
   parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}Planets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
   if(c.natal?.length)parts.push(`## Natal contacts\n\n${list(c.natal)}`);
