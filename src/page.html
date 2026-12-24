@@ -36,6 +36,25 @@
       <p id="handerr" role="alert"></p>
     </form>
   </details>
+  <details name="console"><summary>Bring your own reading</summary>
+    <form id="bring" novalidate>
+      <p>Have a card, hexagram or degree from somewhere else? See where it sits on the wheel. Nothing new is cast.</p>
+      <label>What did you receive?<select id="kind">
+        <option value="tarot">A tarot card</option>
+        <option value="hexagram">A Yijing hexagram</option>
+        <option value="degree">A zodiac degree</option>
+      </select></label>
+      <div data-for="tarot"><label>Card<select id="card"></select></label>
+        <label id="otherbox" hidden>Name of the card<input id="other" autocomplete="off"></label></div>
+      <div data-for="hexagram" hidden><label>Hexagram<select id="gua"></select></label>
+        <fieldset id="given"><legend>Changing lines, if it had any</legend></fieldset></div>
+      <div data-for="degree" hidden><label>Degree, like <b>15 Leo 30</b><input id="spot" autocomplete="off"></label></div>
+      <label>When you received it<input id="when" type="datetime-local" min="1800-01-01T00:00" max="2050-12-31T23:59"><small>Leave empty for now.</small></label>
+      <label>Notes from the original reading<textarea id="words" rows="2"></textarea></label>
+      <button id="explore">Explore this reading</button>
+      <p id="bringerr" role="alert"></p>
+    </form>
+  </details>
   <details name="console"><summary>Your birth chart (optional)</summary>
     <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
     <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
@@ -95,7 +114,9 @@
 <script src="views.js"></script>
 <script src="yaml.min.js"></script>
 <script src="core.js"></script>
+<script src="deck.js"></script>
 <script src="note.js"></script>
+<script src="bring.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

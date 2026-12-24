@@ -1,5 +1,5 @@
 // The saved note: its name, its folder, its properties and its text, and how to read one back.
-// Needs core.js and yaml.min.js. The format is described in README.md.
+// Needs core.js, deck.js and yaml.min.js. The format is described in README.md.
 const MONTHS="January,February,March,April,May,June,July,August,September,October,November,December".split(",");
 const two=n=>String(n).padStart(2,"0");
 // 2026-12-23T23:27:00-08:00, in the time zone of whoever is casting
@@ -23,9 +23,10 @@ function shortQuestion(q){
   if(out!==clean&&clean[out.length]!==" "&&out.lastIndexOf(" ")>20)out=out.slice(0,out.lastIndexOf(" "));
   return out.replace(/[. ]+$/,"");
 }
-function noteName({castAt,question,sun}){
+// title: used when there is no question, instead of the Sun degree
+function noteName({castAt,question,sun,title}){
   const time=castAt.length>10?` ${castAt.slice(11,13)}${castAt.slice(14,16)}`:"";
-  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||`Sun ${place(sun)}`}.md`;
+  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||shortQuestion(title||"")||`Sun ${place(sun)}`}.md`;
 }
 function noteFolders(castAt,style="name"){
   const [y,m]=castAt.split("-"), name=MONTHS[m-1];
@@ -65,6 +66,39 @@ function writeNote(c){
   return yaml(props)+"\n"+parts.join("\n\n")+"\n";
 }
 
+// A reading brought from elsewhere, explored on the wheel.
+// b: {id, castAt (when it was given), question, kind, original, words, lines, place, chosen, sky, natal, chart, orb, hexagram, journal, hindsight}
+function writeExpansion(b){
+  const x=explore(b.place,b.sky,b), h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null, next=h&&b.lines.length?turned(h,b.lines):null;
+  const props={type:"divination-expansion",schema_version:1,id:b.id,read_at:b.castAt,question:b.question,original_reading:b.original,original_kind:b.kind,
+    ...(h?{original_hexagram:h.n,original_changing_lines:b.lines,original_resulting_hexagram:next?next.n:null}:{}),
+    wheel_spans:x.spans.map(s=>`${s.from} to ${mod(s.from+s.len)}`),wheel_degree:x.point??null,chosen_longitude:b.chosen??null,tags:NOTE_TAGS};
+  const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}`, list=a=>a.map(t=>"- "+t).join("\n"), parts=[`# ${b.question||b.original}`];
+  // quoted, so nothing written here can be mistaken for one of the note's own headings
+  parts.push(`## Original reading\n\n**${b.original}**${h?`\n\n- Yijing: ${figure(h)}\n- Changing lines, as given: ${b.lines.join(", ")||"none"}${next?`\n- Becoming: ${figure(next)}`:""}`:""}${b.words?"\n\n"+b.words.split("\n").map(l=>("> "+l).trimEnd()).join("\n"):""}`);
+  if(x.point!=null){
+    const r=derived(x.point);
+    parts.push(`## On the wheel\n\n${b.place.why?b.place.why+"\n\n":""}**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}`);
+  }else if(x.spans.length)parts.push(`## On the wheel\n\n${b.place.why}\n\n${list(x.spans.map(spanWords))}\n\nThis is ${shareWords(x.share)}, not one exact degree.\n\n`
+    +list([`Sign cards: ${x.majors.join(", ")}`,`Decan cards: ${x.cards.join(", ")}`,`Hexagrams: ${x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]}${k.whole?"":" (partly)"}`).join("; ")}`]));
+  else parts.push("## On the wheel\n\nUnplaced. This card has no place on the wheel, so nothing is claimed for it.");
+  if(x.point!=null||x.spans.length){
+    const at=[];
+    if(x.touched.length)at.push("Lines touched by the sky. These are not part of the original reading:\n\n"+list(touchWords(x.touched)));
+    if(x.planets.length)at.push("Planets here at the time of the reading:\n\n"+list(x.planets.map(planetWords)));
+    if(x.aspects.length)at.push("Aspects that are exact here:\n\n"+list(x.aspects.map(aspectWords)));
+    if(at.length)parts.push("## Transits\n\n"+at.join("\n\n"));
+    if(x.natal.length)parts.push("## Natal contacts\n\n"+list(x.natal));
+  }
+  if(b.chosen!=null){
+    const r=reading(b.chosen,b.sky);
+    parts.push(`## Chosen degree\n\nPicked from inside the span to explore. It was neither cast nor given.\n\n**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}${r.next?`\n- Becoming: ${figure(r.next)}`:""}`);
+  }
+  parts.push(`## Journal\n\n${b.journal||""}`);
+  if(b.hindsight||/^## Hindsight$/m.test(b.journal||""))parts.push(`## Hindsight\n\n${b.hindsight||""}`);
+  return yaml(props)+"\n"+parts.join("\n\n")+"\n";
+}
+
 /* ---------- reading back ---------- */
 
 function splitNote(text){
@@ -79,16 +113,26 @@ function under(body,heading,last){
   const all=[...body.matchAll(new RegExp(`^## ${heading}[ \\t]*\\r?$`,"gm"))], m=last?all.at(-1):all[0];
   return m?{at:m.index,text:body.slice(m.index+m[0].length).replace(/^\n(?:\r?\n)?/,"").replace(/\r?\n$/,"")}:null;
 }
+// what the person wrote: in the journal, and later in hindsight
+function ownWords(body){
+  const late=under(body,"Hindsight",true), early=under(late?body.slice(0,late.at).replace(/\r?\n\r?\n$/,"\n"):body,"(?:Journal|Reflections)");
+  return {journal:early?early.text:"",hindsight:late?late.text:""};
+}
+function readExpansion(text){
+  const {props,body}=splitNote(text);
+  if(props?.type!=="divination-expansion")throw new Error("it is not a reading explored on this wheel");
+  if(props.schema_version!==1)throw new Error(`it uses note format ${props.schema_version}, which this version does not know`);
+  return {props,id:props.id,castAt:props.read_at,question:props.question??"",original:props.original_reading,kind:props.original_kind,lines:props.original_changing_lines??[],chosen:props.chosen_longitude??null,...ownWords(body)};
+}
 function readNote(text){
   const {props,body}=splitNote(text);
   if(props?.type!=="divination-cast")throw new Error("it is not a cast from this wheel");
   if(props.schema_version!==1)throw new Error(`it uses note format ${props.schema_version}, which this version does not know`);
-  const late=under(body,"Hindsight",true), early=under(late?body.slice(0,late.at).replace(/\r?\n\r?\n$/,"\n"):body,"Journal|Reflections".replace(/(.*)/,"(?:$1)"));
   const lines=h=>{const a=under(body,h);return a?a.text.split(/\r?\n## /)[0].split(/\r?\n/).filter(l=>l.startsWith("- ")).map(l=>l.slice(2)):[]};
   const sky={}, transits=[];
   for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
   return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude,moon:props.moon_longitude??null,
-    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,journal:early?early.text:"",hindsight:late?late.text:""};
+    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,...ownWords(body)};
 }
 
 /* ---------- notes saved before the format had a version ---------- */

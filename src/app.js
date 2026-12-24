@@ -71,9 +71,10 @@ $("fill").onclick=()=>{
   if(!$("born").value)return $("born").focus();
   const k=sky(new Date($("born").value+"Z"));
   fields.forEach(f=>{if(k[f.dataset.p]!=null)f.value=fmt(k[f.dataset.p])});
-  saveChart();if(sun!=null)show();
+  saveChart();again();
 };
-[...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();if(sun!=null)show()});
+[...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();again()});
+function again(){if(brought)showBrought();else if(sun!=null)show()}
 
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
@@ -100,6 +101,7 @@ function consider(){
 
 /* ---------- casting ---------- */
 
+let brought=null;                                       // a reading from elsewhere, instead of a cast; see bring.js
 let sun=null,moon=null,stamp=null,id=null,notes=[],busy=false;
 let midpoint=false,resulting=false;                     // what has been asked for in the dialogue panel
 
@@ -120,7 +122,7 @@ function show(){
 async function turn(newSun,newMoon,fresh){
   if(busy)return;
   busy=true;buttons();
-  if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId()}
+  if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId();brought=null}
   midpoint=resulting=false;
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
@@ -131,7 +133,7 @@ async function turn(newSun,newMoon,fresh){
   target.scrollIntoView({behavior:still?"auto":"smooth",block:"start"});
 }
 function buttons(){
-  $("bs").disabled=$("read").disabled=busy;
+  $("bs").disabled=$("read").disabled=$("explore").disabled=busy;
   $("bm").disabled=busy||sun==null||moon!=null;
 }
 // mixes the moment you click with the system's random source
@@ -152,7 +154,7 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bs").click()};
 
 const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
   transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
-const markdown=()=>writeNote(cast()), fileName=()=>noteName(cast()), folders=()=>noteFolders(cast().castAt,$("months").value);
+const markdown=()=>brought?writeExpansion(expansion()):writeNote(cast()), fileName=()=>noteName(brought?{...expansion(),title:brought.original}:cast()), folders=()=>noteFolders(localTime(stamp),$("months").value);
 const say=t=>$("done").textContent=t;
 
 // 1. A real download link, so right-click > "Save Link As" offers any folder in every browser.
@@ -164,7 +166,7 @@ function refreshFile(){
   $("dl").href=url;$("dl").download=fileName();
 }
 $("note").oninput=refreshFile;
-$("q").onchange=()=>{if(sun!=null&&!busy)refreshFile()};
+$("q").onchange=()=>{if((sun!=null||brought)&&!busy)refreshFile()};
 $("cp").onclick=()=>navigator.clipboard.writeText(markdown()).then(()=>say("Copied"),()=>say("Copy failed. Use Save file instead."));
 
 // 2. Obsidian creates the note itself from an obsidian:// link. No server, any browser.

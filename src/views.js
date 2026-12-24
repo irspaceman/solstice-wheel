@@ -1,5 +1,5 @@
 // Chooses a view at random, and lets the dark sphere at the heart of the wheel carry you to the next.
-// Exposes window.World = {cast(sun, moon, fresh) -> Promise}, or leaves it undefined without WebGL.
+// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear()}, or leaves it undefined without WebGL.
 (()=>{
 const ORDER=["ground","plain","asteroid"],root=document.documentElement,eye=document.getElementById("eye"),fade=document.getElementById("fade");
 const SCENE={ground:"A weathered stone ring carved with the twelve signs stands half buried on an alien plain.",
@@ -25,7 +25,8 @@ try{
   let was=null;try{was=localStorage.getItem("wheelView")}catch(e){}
   const named=location.hash.slice(1),pool=ORDER.filter(n=>n!==was);   // random, but never the same place twice running
   open(ORDER.includes(named)?named:pool[Math.random()*pool.length|0]);
-  window.World={async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}}};
+  window.World={async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}},
+    async clear(){while(turning||casting)await wait(50);cast=[null,null];world.show(null,null,view)}};
   eye.onclick=travel;
 }catch(e){console.warn("3D view unavailable",e);delete root.dataset.view;delete root.dataset.sky;document.body.classList.add("no3d")}
 })();

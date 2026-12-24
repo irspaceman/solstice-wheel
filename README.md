@@ -13,6 +13,18 @@ Each cast lands on one of the wheel's 360 degrees and gives you:
 - **Sun-Moon dialogue:** the aspect between your two casts, what their signs share, and their hexagrams compared line by line, with an open question to reflect on. You can also calculate their midpoint. A line moves in its hexagram where both casts show the same energy, yin or yang, before and after their own changes. If either cast is still, so is the midpoint.
 - **Considerations:** contacts with the planets now, and with your birth chart if you enter one.
 
+## Bring your own reading
+
+Drew a card or cast a hexagram somewhere else? Open "Bring your own reading" to see where it sits on this wheel. Nothing new is cast.
+
+- **Tarot:** all 78 cards. Numbered cards hold a decan (10°) and sign cards a sign (30°). Following the Golden Dawn, planet cards sit where their planet was at the time, element cards and Aces hold the three signs of their element, Queens, Kings and Knights hold 30° around their suit's cardinal, fixed and mutable signs, and Pages hold a quarter of the wheel. Cards from other decks can be recorded as unplaced.
+- **Yijing:** any hexagram, with the changing lines you were given. Lines touched by the sky are listed separately.
+- **Zodiac degree:** any degree, such as `15 Leo 30`.
+
+You see the cards, hexagrams, planets and aspects found there, and can open any one degree inside as a full reading.
+
+## Saving
+
 You can add your reflections and save the reading as a Markdown note. Everything runs in your browser. Your questions, birth chart and notes are never uploaded.
 
 ## On a phone
@@ -68,6 +80,8 @@ Each note starts with properties that Obsidian can search and sort:
 | `degree_precision` | Only on updated older notes, which recorded whole degrees |
 
 The Moon properties are empty for a Sun-only cast. The text lists the planets' positions, so the moving lines can be checked later. Your birth date and chart are never written, only the contacts they make. If you share a note, remember that those contacts still hint at your chart.
+
+A reading you brought is saved with the type `divination-expansion`. It has `read_at` (when you received it), `original_reading`, `original_kind`, `wheel_spans` or `wheel_degree`, and `chosen_longitude` if you opened a degree. A hexagram also has `original_hexagram`, `original_changing_lines` and `original_resulting_hexagram`.
 
 **Notes from the first version:** with [Node.js](https://nodejs.org) installed, this shows how your older notes would be renamed and updated, without changing anything:
 

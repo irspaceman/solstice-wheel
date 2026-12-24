@@ -63,7 +63,7 @@ button:disabled{opacity:.5;cursor:default}
 #console details{border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 #console details[open]{padding-bottom:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:0 .7rem}
-#handerr{color:var(--accent);font-weight:600;margin:.4rem 0 0}
+#handerr,#bringerr{color:var(--accent);font-weight:600;margin:.4rem 0 0}
 
 #sheet{padding:clamp(24px,3vw,44px) clamp(20px,3vw,46px) 3rem}
 #asked{font-size:1.35rem;line-height:1.35;margin:0 0 1.8rem;overflow-wrap:anywhere}
@@ -94,6 +94,14 @@ ul{list-style:none;padding:0;margin:0}
 .wonder{font-size:1.15rem;margin:1.2rem 0}
 #meet .hexagram{width:76px}
 #middle{margin-top:1.4rem;outline:0}
+fieldset{border:0;padding:0;margin:.5rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem}
+legend{font-size:.95rem;padding:0}
+#given label{display:inline-flex;align-items:center;gap:.4rem;margin:0}
+#given input{width:1.2rem;min-height:2rem;accent-color:var(--accent)}
+input[type=range]{padding:0;accent-color:var(--accent);background:none;border:0}
+.plain{padding-left:0}
+.plain li{padding:.15rem 0}
+.glyph{font-size:9px;fill:currentColor;text-anchor:middle;dominant-baseline:central}
 .notes li{padding:.55rem 0;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.1rem 1.5rem;margin:0}
 dl div{display:flex;justify-content:space-between;gap:1rem}
@@ -163,6 +171,25 @@ dd{margin:0;font-variant-numeric:tabular-nums}
       </div>
       <button id="read">Read these degrees</button>
       <p id="handerr" role="alert"></p>
+    </form>
+  </details>
+  <details name="console"><summary>Bring your own reading</summary>
+    <form id="bring" novalidate>
+      <p>Have a card, hexagram or degree from somewhere else? See where it sits on the wheel. Nothing new is cast.</p>
+      <label>What did you receive?<select id="kind">
+        <option value="tarot">A tarot card</option>
+        <option value="hexagram">A Yijing hexagram</option>
+        <option value="degree">A zodiac degree</option>
+      </select></label>
+      <div data-for="tarot"><label>Card<select id="card"></select></label>
+        <label id="otherbox" hidden>Name of the card<input id="other" autocomplete="off"></label></div>
+      <div data-for="hexagram" hidden><label>Hexagram<select id="gua"></select></label>
+        <fieldset id="given"><legend>Changing lines, if it had any</legend></fieldset></div>
+      <div data-for="degree" hidden><label>Degree, like <b>15 Leo 30</b><input id="spot" autocomplete="off"></label></div>
+      <label>When you received it<input id="when" type="datetime-local" min="1800-01-01T00:00" max="2050-12-31T23:59"><small>Leave empty for now.</small></label>
+      <label>Notes from the original reading<textarea id="words" rows="2"></textarea></label>
+      <button id="explore">Explore this reading</button>
+      <p id="bringerr" role="alert"></p>
     </form>
   </details>
   <details name="console"><summary>Your birth chart (optional)</summary>
@@ -4926,7 +4953,7 @@ return api;
 </script>
 <script>
 // Chooses a view at random, and lets the dark sphere at the heart of the wheel carry you to the next.
-// Exposes window.World = {cast(sun, moon, fresh) -> Promise}, or leaves it undefined without WebGL.
+// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear()}, or leaves it undefined without WebGL.
 (()=>{
 const ORDER=["ground","plain","asteroid"],root=document.documentElement,eye=document.getElementById("eye"),fade=document.getElementById("fade");
 const SCENE={ground:"A weathered stone ring carved with the twelve signs stands half buried on an alien plain.",
@@ -4952,7 +4979,8 @@ try{
   let was=null;try{was=localStorage.getItem("wheelView")}catch(e){}
   const named=location.hash.slice(1),pool=ORDER.filter(n=>n!==was);   // random, but never the same place twice running
   open(ORDER.includes(named)?named:pool[Math.random()*pool.length|0]);
-  window.World={async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}}};
+  window.World={async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}},
+    async clear(){while(turning||casting)await wait(50);cast=[null,null];world.show(null,null,view)}};
   eye.onclick=travel;
 }catch(e){console.warn("3D view unavailable",e);delete root.dataset.view;delete root.dataset.sky;document.body.classList.add("no3d")}
 })();
@@ -5212,8 +5240,78 @@ function midpoints(a,b){
 }
 </script>
 <script>
+// Where a card, hexagram or degree from another reading sits on the wheel, and what else is found there.
+// The numbered cards and sign cards come from the wheel's own tables in core.js. The rest follow the Golden Dawn.
+
+const span=(from,len)=>({from:mod(from),len});
+const inside=(d,s)=>mod(d-s.from)<s.len;
+const touches=(a,b)=>inside(b.from,a)||inside(a.from,b);
+const decans=Array.from({length:36},(_,i)=>derived(i*10));
+const PLANET_CARDS={"The Magician":"Mercury","The High Priestess":"Moon","The Empress":"Venus","Wheel of Fortune":"Jupiter","The Tower":"Mars","The Sun":"Sun","The World":"Saturn"};
+const ELEMENT_CARDS={"The Fool":"Air","The Hanged Man":"Water","Judgement":"Fire"};
+const MAJORS="The Fool,The Magician,The High Priestess,The Empress,The Emperor,The Hierophant,The Lovers,The Chariot,Strength,The Hermit,Wheel of Fortune,Justice,The Hanged Man,Death,Temperance,The Devil,The Tower,The Star,The Moon,The Sun,Judgement,The World".split(",");
+const RANKS=["Ace","2","3","4","5","6","7","8","9","10","Page","Knight","Queen","King"];
+const DECK=[...MAJORS,...suits.flatMap(s=>RANKS.map(r=>`${r} of ${s}`))];
+const signSpans=e=>[0,1,2].map(i=>span((elements.indexOf(e)+i*4)*30,30));
+
+// {spans} for a stretch of the wheel, {point} for one degree; why says where the match comes from
+function placeCard(name,now){
+  if(majors.includes(name)){const s=majors.indexOf(name);return {spans:[span(s*30,30)],why:`${name} is the card of ${signs[s]}.`}}
+  if(PLANET_CARDS[name]){const b=PLANET_CARDS[name];return {spans:[],point:now[b],body:b,why:`${name} is the card of ${b==="Sun"||b==="Moon"?"the "+b:b}, so this is where ${b==="Sun"||b==="Moon"?"the "+b:b} was at the time of the reading.`}}
+  if(ELEMENT_CARDS[name]){const e=ELEMENT_CARDS[name];return {spans:signSpans(e),why:`${name} is the card of ${e}, which has three signs.`}}
+  const i=decans.findIndex(d=>d.card===name);
+  if(i>=0)return {spans:[span(i*10,10)],why:`${name} is a decan of ${signs[Math.floor(i/3)]}, ruled by ${decans[i].ruler}.`};
+  const [,rank,suit]=name.match(/^(Ace|Page|Knight|Queen|King) of (\w+)$/)||[], e=suits.indexOf(suit);
+  if(e<0)throw new Error(`No place on the wheel for ${name}`);
+  if(rank==="Ace")return {spans:signSpans(elements[e]),why:`${name} is the root of ${elements[e]}, which has three signs.`};
+  // each Page holds the quarter of the wheel centred on their suit's fixed sign
+  const mode={Queen:0,King:1,Knight:2}[rank], s=signs.findIndex((_,k)=>k%4===e&&k%3===(rank==="Page"?1:mode));
+  if(rank==="Page")return {spans:[span(s*30-30,90)],why:`${name} holds a quarter of the wheel, around ${signs[s]}.`};
+  return {spans:[span(s*30-10,30)],why:`${name} holds the last decan of ${signs[(s+11)%12]} and the first two of ${signs[s]}.`};
+}
+const HEX_FROM={};for(let i=0;i<64;i++){const d=mod(i*5.625-90);HEX_FROM[derived(d).now.n]=d}
+const placeHexagram=n=>({spans:[span(HEX_FROM[n],5.625)],why:`Hexagram ${n} holds one of the wheel’s 64 equal parts.`});
+
+// Everything found at a place. chart: [[name, degree]] of natal points, or empty; orb: for natal contacts with one degree.
+function explore(place,now,{chart=[],orb=5,hexagram=null}={}){
+  const {spans,point}=place, pairs=[];
+  if(point!=null){
+    const r=derived(point), touched=movers(point,now);
+    return {spans,point,share:null,cards:[r.card],majors:[r.major],hexagrams:[{n:r.now.n,whole:true}],planets:[],aspects:[],touched,
+      natal:chart.filter(([,x])=>gap(point,x)<=orb).map(([n,x])=>`Your natal ${n} is ${gap(point,x).toFixed(1)}° from this degree.`)};
+  }
+  const any=t=>spans.some(s=>touches(s,t)), has=d=>spans.some(s=>inside(d,s)), order=(a,b)=>rank(a.from)-rank(b.from);
+  // in the order they are met along the wheel, starting from the beginning of the first span
+  const rank=f=>spans.length?mod(f-spans[0].from+5.625):0;
+  const hexes=Object.entries(HEX_FROM).map(([n,from])=>({n:+n,from})).filter(h=>any(span(h.from,5.625))).sort(order)
+    .map(h=>({n:h.n,whole:spans.some(s=>mod(h.from-s.from)+5.625<=s.len+1e-9)}));
+  const inOrder=(count,len)=>Array.from({length:count},(_,i)=>i).filter(i=>any(span(i*len,len))).sort((a,b)=>mod(a*len-spans[0].from+len-1e-9)-mod(b*len-spans[0].from+len-1e-9));
+  for(const b of bodies)for(const [a,word] of ASPECTS)for(const d of a===0||a===180?[mod(now[b]+a)]:[mod(now[b]+a),mod(now[b]-a)])if(has(d))pairs.push({body:b,aspect:word,at:d,line:seat(now[b]).line});
+  return {spans,point:null,share:spans.reduce((t,s)=>t+s.len,0)/360,cards:spans.length?inOrder(36,10).map(i=>decans[i].card):[],majors:spans.length?inOrder(12,30).map(i=>majors[i]):[],hexagrams:hexes,
+    planets:pairs.filter(p=>p.aspect==="conjunct"),aspects:pairs.filter(p=>p.aspect!=="conjunct"),
+    // only one hexagram has lines to touch; a wide span has many
+    touched:hexagram?pairs.map(p=>({...p})).sort((a,b)=>a.line-b.line):[],
+    natal:chart.filter(([,x])=>has(x)).map(([n])=>`Your natal ${n} is inside this part of the wheel.`)};
+}
+// a position along the spans laid end to end, for choosing one degree inside them
+function along(spans,t){
+  for(const s of spans){if(t<s.len)return Math.round(mod(s.from+t)*1e6)/1e6%360;t-=s.len}
+  throw new RangeError("outside the span");
+}
+const turned=(h,lines)=>hex(lines.reduce((v,l)=>v^(1<<(6-l)),h.v));
+
+/* ---------- in words, for the page and the note ---------- */
+
+const spanWords=s=>`${fmt(s.from)} up to ${fmt(s.from+s.len)}`;
+const theBody=b=>b==="Sun"||b==="Moon"?"the sky’s "+b:b;
+const touchWords=t=>[...new Set(t.map(x=>x.line))].map(l=>`Line ${l}: ${t.filter(x=>x.line===l).map(x=>`${theBody(x.body)}, ${x.aspect}${x.off===undefined?` to ${fmt(x.at)}`:` (${x.off.toFixed(1)}° off)`}`).join("; ")}`);
+const planetWords=p=>`${theBody(p.body)} at ${fmt(p.at)}`;
+const aspectWords=p=>`${theBody(p.body)}, ${p.aspect} to ${fmt(p.at)}`;
+const shareWords=x=>x>=.05?`${Math.round(x*100)}% of the wheel`:`${(x*100).toFixed(1)}% of the wheel`;
+</script>
+<script>
 // The saved note: its name, its folder, its properties and its text, and how to read one back.
-// Needs core.js and yaml.min.js. The format is described in README.md.
+// Needs core.js, deck.js and yaml.min.js. The format is described in README.md.
 const MONTHS="January,February,March,April,May,June,July,August,September,October,November,December".split(",");
 const two=n=>String(n).padStart(2,"0");
 // 2026-12-23T23:27:00-08:00, in the time zone of whoever is casting
@@ -5237,9 +5335,10 @@ function shortQuestion(q){
   if(out!==clean&&clean[out.length]!==" "&&out.lastIndexOf(" ")>20)out=out.slice(0,out.lastIndexOf(" "));
   return out.replace(/[. ]+$/,"");
 }
-function noteName({castAt,question,sun}){
+// title: used when there is no question, instead of the Sun degree
+function noteName({castAt,question,sun,title}){
   const time=castAt.length>10?` ${castAt.slice(11,13)}${castAt.slice(14,16)}`:"";
-  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||`Sun ${place(sun)}`}.md`;
+  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||shortQuestion(title||"")||`Sun ${place(sun)}`}.md`;
 }
 function noteFolders(castAt,style="name"){
   const [y,m]=castAt.split("-"), name=MONTHS[m-1];
@@ -5279,6 +5378,39 @@ function writeNote(c){
   return yaml(props)+"\n"+parts.join("\n\n")+"\n";
 }
 
+// A reading brought from elsewhere, explored on the wheel.
+// b: {id, castAt (when it was given), question, kind, original, words, lines, place, chosen, sky, natal, chart, orb, hexagram, journal, hindsight}
+function writeExpansion(b){
+  const x=explore(b.place,b.sky,b), h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null, next=h&&b.lines.length?turned(h,b.lines):null;
+  const props={type:"divination-expansion",schema_version:1,id:b.id,read_at:b.castAt,question:b.question,original_reading:b.original,original_kind:b.kind,
+    ...(h?{original_hexagram:h.n,original_changing_lines:b.lines,original_resulting_hexagram:next?next.n:null}:{}),
+    wheel_spans:x.spans.map(s=>`${s.from} to ${mod(s.from+s.len)}`),wheel_degree:x.point??null,chosen_longitude:b.chosen??null,tags:NOTE_TAGS};
+  const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}`, list=a=>a.map(t=>"- "+t).join("\n"), parts=[`# ${b.question||b.original}`];
+  // quoted, so nothing written here can be mistaken for one of the note's own headings
+  parts.push(`## Original reading\n\n**${b.original}**${h?`\n\n- Yijing: ${figure(h)}\n- Changing lines, as given: ${b.lines.join(", ")||"none"}${next?`\n- Becoming: ${figure(next)}`:""}`:""}${b.words?"\n\n"+b.words.split("\n").map(l=>("> "+l).trimEnd()).join("\n"):""}`);
+  if(x.point!=null){
+    const r=derived(x.point);
+    parts.push(`## On the wheel\n\n${b.place.why?b.place.why+"\n\n":""}**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}`);
+  }else if(x.spans.length)parts.push(`## On the wheel\n\n${b.place.why}\n\n${list(x.spans.map(spanWords))}\n\nThis is ${shareWords(x.share)}, not one exact degree.\n\n`
+    +list([`Sign cards: ${x.majors.join(", ")}`,`Decan cards: ${x.cards.join(", ")}`,`Hexagrams: ${x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]}${k.whole?"":" (partly)"}`).join("; ")}`]));
+  else parts.push("## On the wheel\n\nUnplaced. This card has no place on the wheel, so nothing is claimed for it.");
+  if(x.point!=null||x.spans.length){
+    const at=[];
+    if(x.touched.length)at.push("Lines touched by the sky. These are not part of the original reading:\n\n"+list(touchWords(x.touched)));
+    if(x.planets.length)at.push("Planets here at the time of the reading:\n\n"+list(x.planets.map(planetWords)));
+    if(x.aspects.length)at.push("Aspects that are exact here:\n\n"+list(x.aspects.map(aspectWords)));
+    if(at.length)parts.push("## Transits\n\n"+at.join("\n\n"));
+    if(x.natal.length)parts.push("## Natal contacts\n\n"+list(x.natal));
+  }
+  if(b.chosen!=null){
+    const r=reading(b.chosen,b.sky);
+    parts.push(`## Chosen degree\n\nPicked from inside the span to explore. It was neither cast nor given.\n\n**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}${r.next?`\n- Becoming: ${figure(r.next)}`:""}`);
+  }
+  parts.push(`## Journal\n\n${b.journal||""}`);
+  if(b.hindsight||/^## Hindsight$/m.test(b.journal||""))parts.push(`## Hindsight\n\n${b.hindsight||""}`);
+  return yaml(props)+"\n"+parts.join("\n\n")+"\n";
+}
+
 /* ---------- reading back ---------- */
 
 function splitNote(text){
@@ -5293,16 +5425,26 @@ function under(body,heading,last){
   const all=[...body.matchAll(new RegExp(`^## ${heading}[ \\t]*\\r?$`,"gm"))], m=last?all.at(-1):all[0];
   return m?{at:m.index,text:body.slice(m.index+m[0].length).replace(/^\n(?:\r?\n)?/,"").replace(/\r?\n$/,"")}:null;
 }
+// what the person wrote: in the journal, and later in hindsight
+function ownWords(body){
+  const late=under(body,"Hindsight",true), early=under(late?body.slice(0,late.at).replace(/\r?\n\r?\n$/,"\n"):body,"(?:Journal|Reflections)");
+  return {journal:early?early.text:"",hindsight:late?late.text:""};
+}
+function readExpansion(text){
+  const {props,body}=splitNote(text);
+  if(props?.type!=="divination-expansion")throw new Error("it is not a reading explored on this wheel");
+  if(props.schema_version!==1)throw new Error(`it uses note format ${props.schema_version}, which this version does not know`);
+  return {props,id:props.id,castAt:props.read_at,question:props.question??"",original:props.original_reading,kind:props.original_kind,lines:props.original_changing_lines??[],chosen:props.chosen_longitude??null,...ownWords(body)};
+}
 function readNote(text){
   const {props,body}=splitNote(text);
   if(props?.type!=="divination-cast")throw new Error("it is not a cast from this wheel");
   if(props.schema_version!==1)throw new Error(`it uses note format ${props.schema_version}, which this version does not know`);
-  const late=under(body,"Hindsight",true), early=under(late?body.slice(0,late.at).replace(/\r?\n\r?\n$/,"\n"):body,"Journal|Reflections".replace(/(.*)/,"(?:$1)"));
   const lines=h=>{const a=under(body,h);return a?a.text.split(/\r?\n## /)[0].split(/\r?\n/).filter(l=>l.startsWith("- ")).map(l=>l.slice(2)):[]};
   const sky={}, transits=[];
   for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
   return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude,moon:props.moon_longitude??null,
-    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,journal:early?early.text:"",hindsight:late?late.text:""};
+    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,...ownWords(body)};
 }
 
 /* ---------- notes saved before the format had a version ---------- */
@@ -5345,6 +5487,88 @@ function readOldNote(text,day,local=localTime){
   const {date:_d,sun:_s,moon:_m,tags,...kept}=props||{};
   return {body,props:{type:"divination-cast",schema_version:1,id:null,cast_at:castAt,question:question==="(none)"?"":question,...put("sun",S),...put("moon",M),
     sun_moon_aspect:M?aspectName:null,line_rule:rule,degree_precision:1,...kept,tags:[...new Set([...(Array.isArray(tags)?tags:tags?String(tags).split(/[ ,]+/):[]),...NOTE_TAGS])]}};
+}
+</script>
+<script>
+// "Bring your own reading": a card, hexagram or degree from elsewhere, explored on the wheel. Nothing is cast.
+// The lookups are in deck.js; this file is the form and what it shows. Loaded before app.js, which starts everything.
+addEventListener("DOMContentLoaded",()=>{
+  const option=(v,t=v)=>`<option value="${v}">${t}</option>`, group=(name,a)=>`<optgroup label="${name}">${a.map(x=>option(x)).join("")}</optgroup>`;
+  $("card").innerHTML=group("Major arcana",MAJORS)+suits.map(s=>group(s,RANKS.map(r=>`${r} of ${s}`))).join("")+`<optgroup label="Other decks">${option("other","A card that is not listed")}</optgroup>`;
+  $("gua").innerHTML=names.map((n,i)=>option(i+1,`${i+1}, ${n} ${zh[i][0]}`)).join("");
+  $("given").insertAdjacentHTML("beforeend",[1,2,3,4,5,6].map(l=>`<label><input type="checkbox" value="${l}">${l}${l===1?" (bottom)":l===6?" (top)":""}</label>`).join(""));
+  const fit=()=>{document.querySelectorAll("[data-for]").forEach(e=>e.hidden=e.dataset.for!==$("kind").value);$("otherbox").hidden=$("card").value!=="other"};
+  $("kind").onchange=$("card").onchange=fit;fit();
+  $("bring").onsubmit=e=>{
+    e.preventDefault();if(busy)return;
+    const kind=$("kind").value, fail=t=>{$("bringerr").textContent=t}, time=$("when").value?new Date($("when").value):new Date();
+    if($("when").validity.badInput||isNaN(time)||time.getFullYear()<1800||time.getFullYear()>2050)return fail("Enter a full date and time between 1800 and 2050, or leave it empty.");
+    const now=sky(time), b={kind,lines:[],hexagram:null,chosen:null,words:$("words").value.trim()};
+    if(kind==="tarot"){
+      b.original=$("card").value==="other"?$("other").value.trim():$("card").value;
+      if(!b.original)return fail("Enter the name of the card.");
+      const known=DECK.find(c=>c.toLowerCase()===b.original.toLowerCase());if(known)b.original=known;
+      b.place=known?placeCard(known,now):{spans:[],why:""};
+    }else if(kind==="hexagram"){
+      b.hexagram=+$("gua").value;b.lines=[...$("given").querySelectorAll(":checked")].map(x=>+x.value);b.place=placeHexagram(b.hexagram);
+      b.original=`Hexagram ${b.hexagram}, ${names[b.hexagram-1]}`;
+    }else{
+      const d=parse($("spot").value);if(d==null)return fail("Enter a degree and sign, like 15 Leo 30, or a number from 0 up to 360.");
+      const at=Math.floor(d*1e6+1e-3)/1e6;b.place={spans:[],point:at,why:""};b.original=`${fmt(at)}`;
+    }
+    fail("");
+    brought=b;sun=moon=null;stamp=time;id=newId();notes=[];$("note").value="";$("done").textContent="";
+    window.World?.clear();showBrought();buttons();
+    $("sheet").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+  };
+});
+const natalChart=()=>({chart:fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null),orb:+$("orb").value||0});
+const expansion=()=>({...brought,...natalChart(),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
+
+function spanWheel(x,chosen){
+  const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)].map(n=>n.toFixed(2)).join(" ")};
+  let g="";
+  for(let k=0;k<12;k++)g+=`<path d="M${p(k*30,96)}L${p(k*30,76)}" stroke="currentColor"/><text class="glyph" transform="translate(${p(k*30+15,86)})">${String.fromCodePoint(0x2648+k)}\uFE0E</text>`;
+  for(const s of x.spans){const a=s.from,b=s.from+s.len,big=s.len>180?1:0;g+=`<path d="M${p(a,74)}A74 74 0 ${big} 0 ${p(b,74)}L${p(b,48)}A48 48 0 ${big} 1 ${p(a,48)}Z" fill="var(--accent)"/>`}
+  const dot=(d,c)=>{const [cx,cy]=p(d,61).split(" ");g+=`<path d="M100 100L${cx} ${cy}" stroke="${c}"/><circle cx="${cx}" cy="${cy}" r="6" fill="${c}" stroke="var(--panel)" stroke-width="2"/>`};
+  if(x.point!=null)dot(x.point,"var(--accent)");if(chosen!=null)dot(chosen,"var(--ink)");
+  const said=x.point!=null?`one degree, ${fmt(x.point)}`:x.spans.map(spanWords).join(", and ");
+  return `<svg class="flat" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${said} marked${chosen!=null?`, and your chosen degree at ${fmt(chosen)}`:""}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="76" fill="none" stroke="currentColor"/>${g}</svg>`;
+}
+function showBrought(){
+  const b=brought,now=sky(stamp),x=explore(b.place,now,{...natalChart(),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
+  const list=(a,c="plain")=>`<ul class="${c}">${a.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`, small=t=>`<small class="change">${esc(t)}</small>`;
+  const parts=[`<section class="brought"><h2>Your reading</h2><p class="degree">${esc(b.original)}</p>
+    ${h?`<ul class="hexes">${hexagram("As given",h,b.lines,`<small>${h.tri}</small>`+small(b.lines.length?`Changing lines, as given: ${b.lines.join(", ")}`:"No changing lines were given."))}${b.lines.length?hexagram("Becoming",turned(h,b.lines),b.lines):""}</ul>`:""}
+    ${b.words?`<p style="white-space:pre-wrap">${esc(b.words)}</p>`:""}</section>`];
+  if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
+  else{
+    let here;
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram here",r.now,[],`<small>${r.now.tri}</small>`)}</ul>`}
+    else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
+      <p><b>Sign cards:</b> ${x.majors.join(", ")}</p><p><b>Decan cards:</b> ${x.cards.join(", ")}</p>
+      <details${x.hexagrams.length<9?" open":""}><summary>Hexagrams here (${x.hexagrams.length})</summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;
+    parts.push(`<section><h2>On the wheel</h2>${b.place.why?`<p>${b.place.why}</p>`:""}${spanWheel(x,b.chosen)}${here}</section>`);
+    const at=[];
+    if(b.hexagram||x.point!=null)at.push(`<h2>Lines touched by the sky</h2><p>${x.touched.length?"From the planets at the time of the reading. These are not part of what you were given.":"No planet touched a line here at the time of the reading."}</p>${x.touched.length?list(touchWords(x.touched)):""}`);
+    if(x.point==null)at.push(`<h2>Planets here</h2>${x.planets.length?list(x.planets.map(planetWords)):"<p>None at the time of the reading.</p>"}${x.aspects.length?`<details><summary>Aspects that are exact here (${x.aspects.length})</summary>${list(x.aspects.map(aspectWords))}</details>`:""}`);
+    if(natalChart().chart.length)at.push(`<h2>Natal contacts</h2>${x.natal.length?list(x.natal):"<p>None of your natal placements are here.</p>"}`);
+    parts.push(...at.map(t=>`<section>${t}</section>`));
+    if(x.spans.length){
+      const total=x.spans.reduce((t,s)=>t+s.len,0), step=total>20?.5:.125;
+      parts.push(`<section><h2>Look closer</h2><p>Choose one degree inside to open it as a full reading, with the sky at that time.</p>
+        <label>Degree<input id="inch" type="range" min="0" max="${total-step}" step="${step}" value="${b.slide??Math.floor(total/2/step)*step}"></label><p id="inchat"></p><button id="closer" type="button" class="quiet">Open this degree</button></section>`);
+      if(b.chosen!=null)parts.push(`<div id="chosen" tabindex="-1">${block("Chosen",reading(b.chosen,now))}<p>You picked this degree from inside the span. It was neither cast nor given.</p></div>`);
+    }
+  }
+  $("asked").textContent=q;$("asked").hidden=!q;$("out").innerHTML=parts.join("");
+  const slide=$("inch");
+  if(slide){
+    const tell=()=>{const d=along(b.place.spans,+slide.value),t=`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}°, hexagram ${derived(d).now.n}, ${names[derived(d).now.n-1]}`;$("inchat").textContent=t;slide.setAttribute("aria-valuetext",t)};
+    slide.oninput=tell;tell();
+    $("closer").onclick=()=>{b.slide=+slide.value;b.chosen=along(b.place.spans,b.slide);showBrought();$("chosen").focus({preventScroll:true});$("chosen").scrollIntoView({block:"nearest"})};
+  }
+  $("status").textContent=`Exploring ${b.original}.`;$("sheet").hidden=false;document.body.classList.add("read");refreshFile();
 }
 </script>
 <script>
@@ -5421,9 +5645,10 @@ $("fill").onclick=()=>{
   if(!$("born").value)return $("born").focus();
   const k=sky(new Date($("born").value+"Z"));
   fields.forEach(f=>{if(k[f.dataset.p]!=null)f.value=fmt(k[f.dataset.p])});
-  saveChart();if(sun!=null)show();
+  saveChart();again();
 };
-[...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();if(sun!=null)show()});
+[...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();again()});
+function again(){if(brought)showBrought();else if(sun!=null)show()}
 
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
@@ -5450,6 +5675,7 @@ function consider(){
 
 /* ---------- casting ---------- */
 
+let brought=null;                                       // a reading from elsewhere, instead of a cast; see bring.js
 let sun=null,moon=null,stamp=null,id=null,notes=[],busy=false;
 let midpoint=false,resulting=false;                     // what has been asked for in the dialogue panel
 
@@ -5470,7 +5696,7 @@ function show(){
 async function turn(newSun,newMoon,fresh){
   if(busy)return;
   busy=true;buttons();
-  if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId()}
+  if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId();brought=null}
   midpoint=resulting=false;
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
@@ -5481,7 +5707,7 @@ async function turn(newSun,newMoon,fresh){
   target.scrollIntoView({behavior:still?"auto":"smooth",block:"start"});
 }
 function buttons(){
-  $("bs").disabled=$("read").disabled=busy;
+  $("bs").disabled=$("read").disabled=$("explore").disabled=busy;
   $("bm").disabled=busy||sun==null||moon!=null;
 }
 // mixes the moment you click with the system's random source
@@ -5502,7 +5728,7 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bs").click()};
 
 const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
   transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
-const markdown=()=>writeNote(cast()), fileName=()=>noteName(cast()), folders=()=>noteFolders(cast().castAt,$("months").value);
+const markdown=()=>brought?writeExpansion(expansion()):writeNote(cast()), fileName=()=>noteName(brought?{...expansion(),title:brought.original}:cast()), folders=()=>noteFolders(localTime(stamp),$("months").value);
 const say=t=>$("done").textContent=t;
 
 // 1. A real download link, so right-click > "Save Link As" offers any folder in every browser.
@@ -5514,7 +5740,7 @@ function refreshFile(){
   $("dl").href=url;$("dl").download=fileName();
 }
 $("note").oninput=refreshFile;
-$("q").onchange=()=>{if(sun!=null&&!busy)refreshFile()};
+$("q").onchange=()=>{if((sun!=null||brought)&&!busy)refreshFile()};
 $("cp").onclick=()=>navigator.clipboard.writeText(markdown()).then(()=>say("Copied"),()=>say("Copy failed. Use Save file instead."));
 
 // 2. Obsidian creates the note itself from an obsidian:// link. No server, any browser.
