@@ -23,6 +23,17 @@ Drew a card or cast a hexagram somewhere else? Open "Bring your own reading" to 
 
 You see the cards, hexagrams, planets and aspects found there, and can open any one degree inside as a full reading.
 
+## Look back through your notes
+
+Open "Look back through your notes" and choose the folder that holds them. The notes are read on your device and never uploaded.
+
+- **Patterns:** the signs, cards, hexagrams, changing lines and aspects that recur, each beside the count chance alone would give. With fewer than 30 casts they are marked as early.
+- **Wheel:** every degree you have cast, on one wheel.
+- **Thread:** every cast that holds one symbol, with what you wrote.
+- **Hindsight:** older casts you have not returned to. You can add a dated entry under `## Hindsight`; nothing else in the note is touched. Brave with the folder setting writes it directly. Other browsers send it through Obsidian or give you an updated copy.
+
+Readings you brought from elsewhere are kept out of the counts. Notes that cannot be read are listed with the reason.
+
 ## Saving
 
 You can add your reflections and save the reading as a Markdown note. Everything runs in your browser. Your questions, birth chart and notes are never uploaded.

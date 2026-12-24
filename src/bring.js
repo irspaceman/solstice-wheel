@@ -44,6 +44,7 @@ function spanWheel(x,chosen){
   return `<svg class="flat" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${said} marked${chosen!=null?`, and your chosen degree at ${fmt(chosen)}`:""}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="76" fill="none" stroke="currentColor"/>${g}</svg>`;
 }
 function showBrought(){
+  endLook();
   const b=brought,now=sky(stamp),x=explore(b.place,now,{...natalChart(),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
   const list=(a,c="plain")=>`<ul class="${c}">${a.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`, small=t=>`<small class="change">${esc(t)}</small>`;
   const parts=[`<section class="brought"><h2>Your reading</h2><p class="degree">${esc(b.original)}</p>

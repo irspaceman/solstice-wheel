@@ -63,12 +63,18 @@
       <p id="bringerr" role="alert"></p>
     </form>
   </details>
+  <details name="console"><summary>Look back through your notes</summary>
+    <p>See what recurs across your saved casts, beside what you wrote at the time. Choose the folder that holds your notes. They are only read here, on this device, even if your browser calls it an upload.</p>
+    <div class="row"><button id="lookfolder" type="button">Choose a folder</button><button id="lookfiles" type="button" class="quiet">Choose files</button></div>
+    <input id="dirin" type="file" webkitdirectory multiple hidden><input id="filesin" type="file" accept=".md,text/markdown" multiple hidden>
+    <p id="lookmsg" role="status"></p>
+  </details>
 </div>
 
 <article id="sheet" hidden>
   <p id="asked" hidden></p>
   <div id="out"></div>
-  <section>
+  <section id="journalbox">
     <h2>Journal</h2>
     <textarea id="note" rows="6" aria-label="Reflections" placeholder="Your reflections"></textarea>
 
@@ -117,7 +123,9 @@
 <script src="core.js"></script>
 <script src="deck.js"></script>
 <script src="note.js"></script>
+<script src="patterns.js"></script>
 <script src="bring.js"></script>
+<script src="look.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -80,6 +80,19 @@ ul{list-style:none;padding:0;margin:0}
 .wonder{font-size:1.15rem;margin:1.2rem 0}
 #meet .hexagram{width:76px}
 #middle{margin-top:1.4rem;outline:0}
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
+.tabs button{padding:.4rem .9rem}
+.tabs [aria-pressed=true]{background:var(--ink);color:var(--panel);text-decoration:underline;text-underline-offset:.25em}
+.look{padding-bottom:1.2rem!important}
+.link{display:inline;min-height:0;padding:.15rem 0;border:0;background:none;color:inherit;font-weight:400;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 45%,transparent);text-underline-offset:.2em}
+.link:hover:enabled{background:none;color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:600;text-align:left}
+th,td{padding:.3rem .4rem .3rem 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);vertical-align:baseline}
+th+th,td+td{text-align:right;width:5.2rem;font-variant-numeric:tabular-nums}
+.flat.wide{width:min(100%,26rem)}
+.said{white-space:pre-wrap;overflow-wrap:anywhere}
+.later{margin-top:.6rem}
 fieldset{border:0;padding:0;margin:.5rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem}
 legend{font-size:.95rem;padding:0}
 #given label{display:inline-flex;align-items:center;gap:.4rem;margin:0}

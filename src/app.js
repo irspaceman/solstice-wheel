@@ -79,7 +79,7 @@ $("fill").onclick=()=>{
   saveChart();again();
 };
 [...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();again()});
-function again(){if(brought)showBrought();else if(sun!=null)show()}
+function again(){if(looking)return;if(brought)showBrought();else if(sun!=null)show()}
 
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
@@ -111,6 +111,7 @@ let sun=null,moon=null,stamp=null,id=null,notes=[],busy=false;
 let midpoint=false,resulting=false;                     // what has been asked for in the dialogue panel
 
 function show(){
+  endLook();
   const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;

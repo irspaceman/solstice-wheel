@@ -116,7 +116,7 @@ function under(body,heading,last){
 // what the person wrote: in the journal, and later in hindsight
 function ownWords(body){
   const late=under(body,"Hindsight",true), early=under(late?body.slice(0,late.at).replace(/\r?\n\r?\n$/,"\n"):body,"(?:Journal|Reflections)");
-  return {journal:early?early.text:"",hindsight:late?late.text:""};
+  return {journal:early?early.text:"",hindsight:late?late.text.split(/(?:\r?\n)*^## /m)[0]:""};
 }
 function readExpansion(text){
   const {props,body}=splitNote(text);

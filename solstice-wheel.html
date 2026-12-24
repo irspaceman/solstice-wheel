@@ -97,6 +97,19 @@ ul{list-style:none;padding:0;margin:0}
 .wonder{font-size:1.15rem;margin:1.2rem 0}
 #meet .hexagram{width:76px}
 #middle{margin-top:1.4rem;outline:0}
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
+.tabs button{padding:.4rem .9rem}
+.tabs [aria-pressed=true]{background:var(--ink);color:var(--panel);text-decoration:underline;text-underline-offset:.25em}
+.look{padding-bottom:1.2rem!important}
+.link{display:inline;min-height:0;padding:.15rem 0;border:0;background:none;color:inherit;font-weight:400;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 45%,transparent);text-underline-offset:.2em}
+.link:hover:enabled{background:none;color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:600;text-align:left}
+th,td{padding:.3rem .4rem .3rem 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);vertical-align:baseline}
+th+th,td+td{text-align:right;width:5.2rem;font-variant-numeric:tabular-nums}
+.flat.wide{width:min(100%,26rem)}
+.said{white-space:pre-wrap;overflow-wrap:anywhere}
+.later{margin-top:.6rem}
 fieldset{border:0;padding:0;margin:.5rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem}
 legend{font-size:.95rem;padding:0}
 #given label{display:inline-flex;align-items:center;gap:.4rem;margin:0}
@@ -203,12 +216,18 @@ dd{margin:0;font-variant-numeric:tabular-nums}
       <p id="bringerr" role="alert"></p>
     </form>
   </details>
+  <details name="console"><summary>Look back through your notes</summary>
+    <p>See what recurs across your saved casts, beside what you wrote at the time. Choose the folder that holds your notes. They are only read here, on this device, even if your browser calls it an upload.</p>
+    <div class="row"><button id="lookfolder" type="button">Choose a folder</button><button id="lookfiles" type="button" class="quiet">Choose files</button></div>
+    <input id="dirin" type="file" webkitdirectory multiple hidden><input id="filesin" type="file" accept=".md,text/markdown" multiple hidden>
+    <p id="lookmsg" role="status"></p>
+  </details>
 </div>
 
 <article id="sheet" hidden>
   <p id="asked" hidden></p>
   <div id="out"></div>
-  <section>
+  <section id="journalbox">
     <h2>Journal</h2>
     <textarea id="note" rows="6" aria-label="Reflections" placeholder="Your reflections"></textarea>
 
@@ -5432,7 +5451,7 @@ function under(body,heading,last){
 // what the person wrote: in the journal, and later in hindsight
 function ownWords(body){
   const late=under(body,"Hindsight",true), early=under(late?body.slice(0,late.at).replace(/\r?\n\r?\n$/,"\n"):body,"(?:Journal|Reflections)");
-  return {journal:early?early.text:"",hindsight:late?late.text:""};
+  return {journal:early?early.text:"",hindsight:late?late.text.split(/(?:\r?\n)*^## /m)[0]:""};
 }
 function readExpansion(text){
   const {props,body}=splitNote(text);
@@ -5494,6 +5513,133 @@ function readOldNote(text,day,local=localTime){
 }
 </script>
 <script>
+// Reads a folder of saved notes and counts what recurs in them. Touches nothing on the page and writes nothing.
+// Only addHindsight makes new text, and it only ever adds.
+
+/* ---------- gathering ---------- */
+
+const degreeOk=d=>typeof d==="number"&&d>=0&&d<360;
+function castFrom(n,path){
+  if(!degreeOk(n.sun)||n.moon!=null&&!degreeOk(n.moon))throw new Error("its degrees are missing or out of range");
+  const time=new Date(n.castAt);
+  if(typeof n.castAt!=="string"||!/^\d{4}-\d\d-\d\d/.test(n.castAt)||isNaN(time))throw new Error("its cast_at is not a date");
+  const p=n.props, half=(who,d)=>{
+    if(d==null)return null;
+    const r=derived(d), given=p[who+"_changing_lines"], lines=[...new Set(Array.isArray(given)?given:[])].filter(l=>Number.isInteger(l)&&l>=1&&l<=6).sort();
+    return {who:who==="sun"?"Sun":"Moon",d,sign:r.s,decan:Math.floor(d/10),card:r.card,major:r.major,now:r.now.n,lines,next:lines.length?turned(r.now,lines).n:null};
+  };
+  const parts=[half("sun",n.sun),half("moon",n.moon)].filter(Boolean);
+  // the recorded aspect is kept where there is one: older notes only know whole degrees
+  const names=["conjunction","sextile","square","trine","opposition","none"];
+  return {path,id:n.id==null?null:String(n.id),castAt:n.castAt,day:n.castAt.slice(0,10),time:+time,timed:n.castAt.length>10,question:String(n.question??""),parts,
+    aspect:n.moon==null?null:names.includes(p.sun_moon_aspect)?p.sun_moon_aspect:aspect(n.sun,n.moon).name,rule:p.line_rule==="degree"?"degree":"sky",sky:n.sky,
+    journal:n.journal,hindsight:n.hindsight};
+}
+// files: [{path, text}], text null when it was not plain UTF-8
+function gather(files){
+  const casts=[],brought=[],skipped=[];let unrelated=0,copies=0;
+  for(const {path,text} of files){
+    if(text==null){skipped.push({path,why:"it is not plain UTF-8 text"});continue}
+    try{
+      let props=null,broken=null;try{props=splitNote(text).props}catch(e){broken=e}
+      const type=props?.type;
+      if(type==="divination-cast")casts.push(castFrom(readNote(text),path));
+      else if(type==="divination-expansion"){
+        const n=readExpansion(text), at=degreeOk(n.chosen)?n.chosen:degreeOk(n.props.wheel_degree)?n.props.wheel_degree:null;
+        if(typeof n.castAt!=="string"||isNaN(new Date(n.castAt)))throw new Error("its read_at is not a date");
+        brought.push({path,id:n.id==null?null:String(n.id),castAt:n.castAt,day:n.castAt.slice(0,10),time:+new Date(n.castAt),question:String(n.question),original:String(n.original??""),hexagram:n.props.original_hexagram??null,lines:n.lines,at,journal:n.journal,hindsight:n.hindsight});
+      }else if(/^# Solstice Wheel cast\s*$/m.test(text)){
+        const old=readOldNote(text),p=old.props;
+        casts.push(castFrom({props:p,id:null,castAt:p.cast_at,question:p.question,sun:p.sun_longitude,moon:p.moon_longitude,sky:null,...ownWords(old.body)},path));
+      }else if(broken&&/divination-/.test(text.slice(0,2000)))throw new Error("its properties cannot be read");
+      else unrelated++;
+    }catch(e){skipped.push({path,why:e.message.split("\n")[0]})}
+  }
+  // One cast can have several files: saved twice, saved again with its Moon, or an older copy. Keep the fullest.
+  // Ids decide; time and degree are only used to pair a note that has an id with an older copy that has none.
+  const once=(list,mark)=>{
+    const kept=[],ids=new Map,loose=new Map,all=new Map;
+    const full=c=>[c.parts?c.parts.length:0,(c.hindsight||"").length,(c.journal||"").length], better=(a,b)=>{const x=full(a),y=full(b),i=x.findIndex((v,k)=>v!==y[k]);return i>=0&&x[i]>y[i]};
+    for(const c of list){
+      const m=mark(c); let at=c.id===null?all.get(m):ids.get(c.id)??loose.get(m);
+      if(at===undefined){at=kept.length;kept.push(c)}else{copies++;if(better(c,kept[at]))kept[at]=c}
+      if(c.id===null)loose.set(m,at);else ids.set(c.id,at);
+      if(!all.has(m))all.set(m,at);
+    }
+    return kept.sort((a,b)=>a.time-b.time);
+  };
+  return {casts:once(casts,c=>`${Math.floor(c.time/1000)} ${Math.floor(c.parts[0].d)}`),brought:once(brought,b=>b.path),skipped,unrelated,copies};
+}
+
+/* ---------- choosing ---------- */
+
+const noAccent=s=>s.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+const chosen=(list,{from="",to="",text=""}={})=>list.filter(c=>(!from||c.day>=from)&&(!to||c.day<=to)&&(!text||noAccent(c.question).includes(noAccent(text.trim()))));
+const sides=(c,who)=>c.parts.filter(p=>who==="both"||p.who===who);
+
+/* ---------- counting ---------- */
+
+// how much of the wheel would have had this line moved, under a given sky
+function lineChance(now){
+  const spans=[[],[],[],[],[],[]];
+  for(const b of bodies)for(const a of [0,60,90,120,180,240,270,300]){const c=mod(now[b]+a)-LINE_ORB,l=seat(now[b]).line-1;spans[l].push(...(c<0?[[c+360,360],[0,c+2*LINE_ORB]]:c+2*LINE_ORB>360?[[c,360],[0,c+2*LINE_ORB-360]]:[[c,c+2*LINE_ORB]]))}
+  return spans.map(s=>{let end=0,sum=0;for(const [a,b] of s.sort((x,y)=>x[0]-y[0])){if(b>end){sum+=b-Math.max(a,end);end=b}}return sum/360});
+}
+const ASPECT_CHANCE={conjunction:12/360,sextile:24/360,square:24/360,trine:24/360,opposition:12/360,none:264/360};
+// chance of seeing this many or more when the average is `mean`
+function rarity(count,mean){let p=Math.exp(-mean),sum=0;for(let k=0;k<count;k++){sum+=p;p*=mean/(k+1)}return Math.max(0,1-sum)}
+
+const KINDS={sign:"Signs",decan:"Decan cards",hexagram:"Hexagrams",line:"Changing lines",aspect:"Sun-Moon aspects"};
+const symbolName=(kind,v)=>kind==="sign"?`${signs[v]}, ${majors[v]}`:kind==="decan"?`${decans[v].card}, ${signs[Math.floor(v/3)]}`:kind==="hexagram"?`${v}, ${names[v-1]}`:kind==="line"?`Line ${v}`:v==="none"?"No major aspect":v[0].toUpperCase()+v.slice(1);
+// {total: degrees counted, casts, kinds: {sign: [{v, count, expected, rare}], ...}}
+function tally(casts,who="both"){
+  const all=casts.flatMap(c=>sides(c,who).map(p=>({...p,c}))), n=all.length, pairs=casts.filter(c=>c.aspect);
+  const count=(values,items)=>values.map(v=>({v,count:items.filter(x=>x===v).length}));
+  const line=[0,0,0,0,0,0], skies=new Map;
+  for(const p of all){
+    if(p.c.rule==="degree"){for(let i=0;i<6;i++)line[i]+=1/6;continue}
+    if(!skies.has(p.c))skies.set(p.c,lineChance(p.c.sky&&bodies.every(b=>degreeOk(p.c.sky[b]))?p.c.sky:sky(new Date(p.c.time))));
+    skies.get(p.c).forEach((x,i)=>line[i]+=x);
+  }
+  const range=k=>Array.from({length:k},(_,i)=>i), done=(list,expected)=>list.map((x,i)=>({...x,expected:expected(x.v,i)})).filter(x=>x.count).map(x=>({...x,rare:rarity(x.count,x.expected)})).sort((a,b)=>b.count-a.count||a.rare-b.rare);
+  return {total:n,casts:casts.length,pairs:pairs.length,kinds:{
+    sign:done(count(range(12),all.map(p=>p.sign)),()=>n/12),decan:done(count(range(36),all.map(p=>p.decan)),()=>n/36),
+    hexagram:done(count(range(64).map(i=>i+1),all.map(p=>p.now)),()=>n/64),line:done(count([1,2,3,4,5,6],all.flatMap(p=>p.lines)),(_,i)=>line[i]),
+    aspect:done(count(Object.keys(ASPECT_CHANCE),pairs.map(c=>c.aspect)),v=>pairs.length*ASPECT_CHANCE[v])}};
+}
+// Across every kind, what came up more than chance would suggest, rarest first, so common things do not crowd out rare ones.
+const standsOut=t=>Object.entries(t.kinds).flatMap(([kind,list])=>list.map(x=>({kind,...x}))).filter(x=>x.count>=2&&x.count>x.expected&&x.rare<.1&&!(x.kind==="aspect"&&x.v==="none")).sort((a,b)=>a.rare-b.rare).slice(0,5);
+
+// where a symbol appears in a cast: ["Sun", "Moon, becoming"]
+function where(c,kind,v,who="both"){
+  if(kind==="aspect")return c.aspect===v?["between Sun and Moon"]:[];
+  return sides(c,who).flatMap(p=>kind==="sign"?p.sign===v?[p.who]:[]:kind==="decan"?p.decan===v?[p.who]:[]:kind==="line"?p.lines.includes(v)?[p.who]:[]
+    :[...(p.now===v?[p.who]:[]),...(p.next===v?[p.who+", becoming"]:[])]);
+}
+// readings from elsewhere match only on what was given, or on one exact degree, never on a wide span
+function broughtMatch(b,kind,v){
+  const r=b.at==null?null:derived(b.at);
+  return kind==="hexagram"?b.hexagram===v||r?.now.n===v:kind==="line"?b.lines.includes(v):kind==="decan"?b.original===decans[v].card||!!r&&Math.floor(b.at/10)===v:kind==="sign"?b.original===majors[v]||r?.s===v:false;
+}
+const DAY=864e5, waiting=(casts,days,now=Date.now())=>casts.filter(c=>!c.hindsight.trim()&&now-c.time>=days*DAY);
+const excerpt=(t,n=220)=>{const s=t.replace(/\s+/g," ").trim(),a=[...s];return a.length>n?a.slice(0,n).join("").replace(/\s\S*$/,"")+"…":s};
+
+/* ---------- hindsight ---------- */
+
+// the entry itself; headings typed by the person are escaped so they cannot split the note
+const hindsightEntry=(text,day)=>`### ${day}\n\n${text.replace(/\r\n?/g,"\n").trim().replace(/^(#{1,2}[ \t])/gm,"\\$1")}\n`;
+// where it goes: at the end of the Hindsight section, which is made if there is none. Everything else stays as it is.
+function addHindsight(note,text,day){
+  if(!text.trim())throw new Error("There is nothing to add.");
+  const nl=/\r\n/.test(note)?"\r\n":"\n", body=note.match(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/)?.[0].length??0;
+  const heads=[...note.slice(body).matchAll(/^## .*$/gm)].map(m=>({at:body+m.index,name:m[0].slice(3).trim()})), last=heads.findLastIndex(h=>h.name==="Hindsight");
+  let at=last>=0&&heads[last+1]?heads[last+1].at:note.length;
+  const before=note.slice(0,at), gap=/\n\r?\n$/.test(before)?"":before.endsWith("\n")?nl:nl+nl;
+  const added=gap+(last<0?`## Hindsight${nl}${nl}`:"")+hindsightEntry(text,day).replace(/\n/g,nl)+(at<note.length?nl:"");
+  return {text:before+added+note.slice(at),added,at,hasHeading:last>=0,atEnd:at===note.length};
+}
+</script>
+<script>
 // "Bring your own reading": a card, hexagram or degree from elsewhere, explored on the wheel. Nothing is cast.
 // The lookups are in deck.js; this file is the form and what it shows. Loaded before app.js, which starts everything.
 addEventListener("DOMContentLoaded",()=>{
@@ -5540,6 +5686,7 @@ function spanWheel(x,chosen){
   return `<svg class="flat" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${said} marked${chosen!=null?`, and your chosen degree at ${fmt(chosen)}`:""}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="76" fill="none" stroke="currentColor"/>${g}</svg>`;
 }
 function showBrought(){
+  endLook();
   const b=brought,now=sky(stamp),x=explore(b.place,now,{...natalChart(),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
   const list=(a,c="plain")=>`<ul class="${c}">${a.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`, small=t=>`<small class="change">${esc(t)}</small>`;
   const parts=[`<section class="brought"><h2>Your reading</h2><p class="degree">${esc(b.original)}</p>
@@ -5573,6 +5720,148 @@ function showBrought(){
     $("closer").onclick=()=>{b.slide=+slide.value;b.chosen=along(b.place.spans,b.slide);showBrought();$("chosen").focus({preventScroll:true});$("chosen").scrollIntoView({block:"nearest"})};
   }
   $("status").textContent=`Exploring ${b.original}.`;$("sheet").hidden=false;document.body.classList.add("read");refreshFile();
+}
+</script>
+<script>
+// "Look back": the vault reader. Opens saved notes on this device and shows what recurs in them.
+// All counting is in patterns.js. The only thing it can write is a hindsight entry, when asked.
+let looking=false,look=null;   // look: {files, dir, data, tab, symbol, days}
+const utf8=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
+const noteText=async file=>{try{return utf8.decode(await file.arrayBuffer())}catch(e){if(e instanceof TypeError)return null;throw e}};
+const wanted=path=>/\.md$/i.test(path)&&!path.split("/").some(p=>p.startsWith("."));
+
+async function readAll(list,dir=null){            // list: [{path, get}], get() gives a File
+  const files=[],lost=[],tell=t=>$("lookmsg").textContent=t;
+  for(const [i,f] of list.entries()){
+    if(i%100===0){tell(`Reading ${i} of ${list.length} notes`);await new Promise(r=>setTimeout(r))}
+    try{const file=await f.get();if(file.size>4e6)lost.push({path:f.path,why:"it is larger than any note from this wheel"});else files.push({...f,text:await noteText(file)})}
+    catch(e){lost.push({path:f.path,why:"it could not be opened"})}
+  }
+  tell(list.length?"":"No Markdown notes were found there.");
+  if(!list.length)return;
+  look={files,lost,dir,tab:"patterns",symbol:null,days:30,from:"",to:"",who:"both",text:""};
+  sortNotes();showLook();$("sheet").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+}
+const sortNotes=()=>{look.data=gather(look.files);look.data.skipped.push(...look.lost)};
+async function openFolder(){
+  const dir=await showDirectoryPicker(), list=[];
+  await (async function walk(d,at){for await(const e of d.values()){const path=at+e.name;if(e.name.startsWith("."))continue;if(e.kind==="directory")await walk(e,path+"/");else if(wanted(path))list.push({path,handle:e,get:()=>e.getFile()})}})(dir,"");
+  await readAll(list.sort((a,b)=>a.path<b.path?-1:1),dir);
+}
+addEventListener("DOMContentLoaded",()=>{
+  const canPick=!!window.showDirectoryPicker, fail=e=>{if(e.name!=="AbortError")$("lookmsg").textContent=`Could not read that folder: ${e.message}`};
+  $("lookfolder").hidden=!canPick&&!("webkitdirectory" in $("dirin"));
+  $("lookfolder").onclick=()=>canPick?openFolder().catch(fail):$("dirin").click();
+  $("lookfiles").onclick=()=>$("filesin").click();
+  for(const id of ["dirin","filesin"])$(id).onchange=e=>{
+    // drop the chosen folder's own name, so paths start inside it
+    const list=[...e.target.files].map(f=>({path:(f.webkitRelativePath||f.name).split("/").slice(f.webkitRelativePath?1:0).join("/"),get:async()=>f})).filter(f=>wanted(f.path));
+    e.target.value="";readAll(list).catch(fail);
+  };
+});
+
+/* ---------- showing ---------- */
+
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const num=x=>x<.05?"under 0.1":x.toFixed(1);
+const when=c=>c.timed===false?c.day:`${c.day} ${c.castAt.slice(11,16)}`;
+const degreeWords=p=>`${p.who} ${signs[p.sign]} ${Math.floor(p.d%30)+1}°`;
+const symbolButton=(kind,v)=>`<button type="button" class="link" data-kind="${kind}" data-v="${v}">${symbolName(kind,v)}</button>`;
+
+function showLook(){
+  looking=true;$("journalbox").hidden=true;$("asked").hidden=true;$("sheet").hidden=false;document.body.classList.add("read");
+  const {casts,brought:b,skipped,unrelated,copies}=look.data;
+  $("out").innerHTML=`<section class="look"><h2>Looking back</h2>
+    <p>${plural(casts.length,"cast")}${b.length?` and ${plural(b.length,"reading")} brought from elsewhere`:""}${casts.length?`, from ${casts[0].day} to ${casts.at(-1).day}`:""}.</p>
+    ${skipped.length||unrelated||copies?`<details><summary>What was left out</summary><ul class="plain">${unrelated?`<li>${plural(unrelated,"other note")}, not from this wheel</li>`:""}${copies?`<li>${copies} further ${copies===1?"copy":"copies"} of the same casts</li>`:""}${skipped.map(s=>`<li>${esc(s.path)}: ${esc(s.why)}</li>`).join("")}</ul></details>`:""}
+    ${sun!=null||brought?'<button type="button" class="quiet" id="lookout">Back to your reading</button>':""}
+    <form id="sift"><div class="pair"><label>From<input type="date" name="from" value="${look.from}"></label><label>To<input type="date" name="to" value="${look.to}"></label></div>
+      <div class="pair"><label>Degrees<select name="who"><option value="both">Sun and Moon</option><option>Sun</option><option>Moon</option></select></label><label>Question contains<input name="text" value="${esc(look.text)}" autocomplete="off"></label></div></form>
+    <div class="tabs" role="group" aria-label="View">${Object.entries({patterns:"Patterns",wheel:"Wheel",thread:"Thread",hindsight:"Hindsight"}).map(([k,t])=>`<button type="button" class="quiet" data-tab="${k}">${t}</button>`).join("")}</div></section>
+    <div id="lookat"></div>`;
+  const form=$("sift");form.who.value=look.who;form.onsubmit=e=>e.preventDefault();
+  form.oninput=()=>{for(const k of ["from","to","who","text"])look[k]=form[k].value;lookAt()};
+  if($("lookout"))$("lookout").onclick=()=>{looking=false;again()};
+  $("status").textContent=`Looking back over ${plural(casts.length,"cast")}.`;
+  lookAt();
+}
+// put the page back to showing a reading
+function endLook(){looking=false;$("journalbox").hidden=false}
+
+function lookAt(){
+  document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.tab===look.tab);b.onclick=()=>{look.tab=b.dataset.tab;lookAt()}});
+  const casts=chosen(look.data.casts,look), others=chosen(look.data.brought,look);
+  $("lookat").innerHTML=!look.data.casts.length&&look.tab!=="thread"?"<section><p>There are no casts from this wheel here yet.</p></section>":{patterns:patternsPart,wheel:wheelPart,thread:threadPart,hindsight:hindsightPart}[look.tab](casts,others);
+  $("lookat").querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{look.symbol=[b.dataset.kind,b.dataset.kind==="aspect"?b.dataset.v:+b.dataset.v];look.tab="thread";lookAt();$("symbol").focus({preventScroll:true})});
+  if($("symbol"))$("symbol").onchange=e=>{const [k,v]=e.target.value.split(":");look.symbol=[k,k==="aspect"?v:+v];lookAt();$("symbol").focus({preventScroll:true})};
+  if($("days"))$("days").onchange=e=>{const n=Math.floor(+e.target.value);look.days=n>=0?n:30;lookAt();$("days").focus({preventScroll:true})};
+  $("lookat").querySelectorAll("form.later").forEach(f=>f.onsubmit=e=>{e.preventDefault();keep(f,e.submitter?.value||"note").catch(x=>f.querySelector("output").textContent=`Nothing was added: ${x.message}`)});
+}
+function patternsPart(casts){
+  const t=tally(casts,look.who);if(!t.total)return "<section><p>No casts match these filters.</p></section>";
+  const table=(kind,rows)=>`<table><thead><tr><th>${KINDS[kind]}</th><th>Seen</th><th>Expected</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${symbolButton(kind,x.v)}</td><td>${x.count}</td><td>${num(x.expected)}</td></tr>`).join("")}</tbody></table>`;
+  const out=standsOut(t);
+  return `<section><p>Counted from ${plural(t.total,"degree")} in ${plural(t.casts,"cast")}. “Expected” is the average count if every degree fell at random.</p>
+    ${t.casts<30?`<p class="early"><b>Early patterns.</b> With fewer than 30 casts, most of what repeats here is chance.</p>`:""}
+    ${out.length?`<h2>Furthest from chance</h2><ul class="plain">${out.map(x=>`<li>${symbolButton(x.kind,x.v)} <span>seen ${x.count}, expected ${num(x.expected)}</span></li>`).join("")}</ul><p><small>Rare symbols count for more here than common ones. Among so many symbols, a few will always stand out by chance alone.</small></p>`:""}</section>
+    ${Object.entries(t.kinds).map(([kind,rows])=>!rows.length?"":`<section>${table(kind,rows.slice(0,6))}${rows.length>6?`<details><summary>${rows.length-6} more</summary>${table(kind,rows.slice(6))}</details>`:""}</section>`).join("")}`;
+}
+function wheelPart(casts){
+  const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)].map(n=>+n.toFixed(2))};let g="",n={Sun:0,Moon:0};
+  for(let k=0;k<12;k++)g+=`<path d="M${p(k*30,96)}L${p(k*30,80)}" stroke="currentColor"/><text class="glyph" transform="translate(${p(k*30+15,88)})">${String.fromCodePoint(0x2648+k)}\uFE0E</text>`;
+  for(const c of casts)for(const s of sides(c,look.who)){
+    n[s.who]++;const title=`<title>${esc(`${degreeWords(s)}, ${when(c)}${c.question?", "+c.question:""}`)}</title>`,[x,y]=p(s.d,s.who==="Sun"?70:54);
+    g+=s.who==="Sun"?`<circle cx="${x}" cy="${y}" r="3.2" fill="var(--sun)" fill-opacity=".75">${title}</circle>`:`<path d="M${x} ${y-4}L${x+4} ${y}L${x} ${y+4}L${x-4} ${y}Z" fill="none" stroke="var(--moon)" stroke-width="1.5">${title}</path>`;
+  }
+  return `<section><svg class="flat wide" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${plural(n.Sun,"Sun degree")} and ${plural(n.Moon,"Moon degree")}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="80" fill="none" stroke="currentColor"/>${g}</svg>
+    <p>Sun casts are filled circles on the outer ring (${n.Sun}). Moon casts are open diamonds on the inner ring (${n.Moon}).</p>
+    <details><summary>As a list</summary><ul class="plain">${casts.map(c=>`<li>${when(c)}: ${sides(c,look.who).map(degreeWords).join(", ")||"no degree of this kind"}</li>`).join("")}</ul></details></section>`;
+}
+function castItem(c,note=""){
+  return `<p><b>${esc(when(c))}</b>${note?` <span>${esc(note)}</span>`:""}</p><p>${esc(c.question||c.original||"No question")}</p>${c.parts?`<p><small>${c.parts.map(s=>`${degreeWords(s)}, ${s.card}, hexagram ${s.now}`).join("; ")}</small></p>`:c.original&&c.question?`<p><small>${esc(c.original)}</small></p>`:""}
+    ${c.journal.trim()?`<p class="said">${esc(excerpt(c.journal))}</p>`:""}${c.hindsight.trim()?`<p class="said"><b>Hindsight:</b> ${esc(excerpt(c.hindsight.replace(/^### /gm,"")))}</p>`:""}`;
+}
+function threadPart(casts,others){
+  const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), all={sign:range(0,11),decan:range(0,35),hexagram:range(1,64),line:range(1,6),aspect:Object.keys(ASPECT_CHANCE)};
+  const [kind,v]=look.symbol||[], pick=`<label>Follow a symbol<select id="symbol">${kind?"":'<option value="">Choose one</option>'}${Object.entries(all).map(([k,a])=>`<optgroup label="${KINDS[k]}">${a.map(x=>`<option value="${k}:${x}"${k===kind&&x===v?" selected":""}>${symbolName(k,x)}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
+  if(!kind)return `<section>${pick}<p>Choose a symbol to see every cast that holds it, with what you wrote at the time.</p></section>`;
+  const hits=casts.map(c=>[c,where(c,kind,v,look.who)]).filter(x=>x[1].length), near=others.filter(b=>broughtMatch(b,kind,v));
+  return `<section>${pick}<p>${hits.length?`${plural(hits.length,"cast")} of ${casts.length}, oldest first.${kind==="hexagram"&&hits.some(([,w])=>w.some(x=>x.includes("becoming")))?" This includes hexagrams a cast became, which Patterns does not count.":""}`:"No casts hold this symbol."}</p><ul class="notes">${hits.map(([c,w])=>`<li>${castItem(c,w.join(", "))}</li>`).join("")}</ul></section>
+    ${near.length?`<section><h2>Brought from elsewhere</h2><p>These are not counted in the patterns.</p><ul class="notes">${near.map(b=>`<li>${castItem(b)}</li>`).join("")}</ul></section>`:""}`;
+}
+function hindsightPart(casts){
+  const list=waiting(casts,look.days), direct=!!look.dir;
+  return `<section><label>Casts at least this many days old<input id="days" type="number" min="0" value="${look.days}"></label>
+    <p>${list.length?`${plural(list.length,"cast")} with no hindsight yet. What do you see now?`:"Nothing is waiting for hindsight."}</p>
+    ${list.length&&!direct?`<p><small>“Add through Obsidian” uses the vault name in Saving options, or the last vault you opened.</small></p>`:""}
+    <ul class="notes">${list.map(c=>`<li>${castItem(c)}<form class="later" data-path="${esc(c.path)}"><textarea name="words" rows="3" aria-label="Hindsight for ${esc(when(c))}" placeholder="With hindsight"></textarea>
+      <div class="row">${direct?'<button value="note">Add to note</button>':'<button value="obsidian">Add through Obsidian</button><button value="file" class="quiet">Download updated note</button>'}</div><output></output></form></li>`).join("")}</ul></section>`;
+}
+
+/* ---------- adding hindsight ---------- */
+
+async function keep(form,how){
+  const say=t=>form.querySelector("output").textContent=t, f=look.files.find(x=>x.path===form.dataset.path), words=form.words.value;
+  if(!words.trim())return say("Write something first.");
+  const day=localTime(new Date()).slice(0,10), name=f.path.split("/").pop();
+  if(how==="note"){
+    if(await look.dir.requestPermission({mode:"readwrite"})!=="granted")throw new Error("permission was not given");
+    // read it again: it may have been edited since the folder was opened
+    const now=await noteText(await f.handle.getFile()), id=t=>splitNote(t).props?.id;
+    if(now===null||id(now)!==id(f.text))throw new Error("the note has changed. Open the folder again.");
+    const {text}=addHindsight(now,words,day), w=await f.handle.createWritable();
+    await w.write(new TextEncoder().encode(text));await w.close();
+    f.text=text;sortNotes();lookAt();$("lookat").insertAdjacentHTML("afterbegin",`<p role="status" id="kept"><b>Added to ${esc(name)}</b></p>`);return;
+  }
+  const {text,added,hasHeading,atEnd}=addHindsight(f.text,words,day);
+  if(how==="obsidian"){
+    try{await navigator.clipboard.writeText(added.trim()+"\n")}catch(e){return say("The browser blocked the clipboard, which Obsidian needs here. Download the updated note instead.")}
+    const vault=$("vault").value.trim();
+    location.href=`obsidian://new?${vault?`vault=${encodeURIComponent(vault)}&`:""}file=${encodeURIComponent(f.path)}&append=true${hasHeading&&!atEnd?"&heading=Hindsight":""}&clipboard`;
+    return say("Sent to Obsidian. Open the folder here again to see it.");
+  }
+  const a=document.createElement("a"),url=URL.createObjectURL(new Blob([text],{type:"text/markdown"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1e4);
+  say("Downloaded. Replace the note in your folder with it.");
 }
 </script>
 <script>
@@ -5657,7 +5946,7 @@ $("fill").onclick=()=>{
   saveChart();again();
 };
 [...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();again()});
-function again(){if(brought)showBrought();else if(sun!=null)show()}
+function again(){if(looking)return;if(brought)showBrought();else if(sun!=null)show()}
 
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
@@ -5689,6 +5978,7 @@ let sun=null,moon=null,stamp=null,id=null,notes=[],busy=false;
 let midpoint=false,resulting=false;                     // what has been asked for in the dialogue panel
 
 function show(){
+  endLook();
   const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
