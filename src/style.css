@@ -27,8 +27,8 @@ main{position:relative}
 #console{padding:1.1rem 1.3rem .5rem;border-radius:6px}
 #console>p{margin-top:0;line-height:1.4}
 
-input,textarea,button,.button{font:inherit;color:inherit;border-radius:4px;min-height:46px}
-input,textarea{width:100%;padding:.55rem .8rem;border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);background:color-mix(in srgb,var(--panel) 55%,#000)}
+input,select,textarea,button,.button{font:inherit;color:inherit;border-radius:4px;min-height:46px}
+input,select,textarea{width:100%;padding:.55rem .8rem;border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);background:color-mix(in srgb,var(--panel) 55%,#000)}
 textarea{resize:vertical;display:block}
 ::placeholder{color:var(--ink);opacity:.68}
 label{display:block;font-size:.95rem;margin:.5rem 0}

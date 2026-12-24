@@ -1,0 +1,130 @@
+// The saved note: its name, its folder, its properties and its text, and how to read one back.
+// Needs core.js and yaml.min.js. The format is described in README.md.
+const MONTHS="January,February,March,April,May,June,July,August,September,October,November,December".split(",");
+const two=n=>String(n).padStart(2,"0");
+// 2026-12-23T23:27:00-08:00, in the time zone of whoever is casting
+// east: minutes ahead of UTC, for callers who know better than this device's JavaScript
+function localTime(d,east=-d.getTimezoneOffset()){
+  const a=Math.abs(east);
+  return `${new Date(+d+east*6e4).toISOString().slice(0,19)}${east<0?"-":"+"}${two(Math.floor(a/60))}:${two(a%60)}`;
+}
+const newId=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const place=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}`;
+
+/* ---------- where it goes ---------- */
+
+// the question, made safe for Windows, macOS, Linux and Obsidian links, and cut at a word near 60 characters
+function shortQuestion(q){
+  const clean=q.normalize("NFC").replace(/[*"\\/<>:|?#^\[\]\p{Cc}\p{Cs}]/gu," ").replace(/\s+/g," ").trim();
+  const marks=typeof Intl==="object"&&Intl.Segmenter?[...new Intl.Segmenter().segment(clean)].map(s=>s.segment):[...clean];
+  let out="",n=0;
+  const size=s=>new TextEncoder().encode(s).length;            // disks count bytes: 60 emoji would be too long
+  for(const m of marks){if(n===60||size(out+m)>180)break;out+=m;n++}
+  if(out!==clean&&clean[out.length]!==" "&&out.lastIndexOf(" ")>20)out=out.slice(0,out.lastIndexOf(" "));
+  return out.replace(/[. ]+$/,"");
+}
+function noteName({castAt,question,sun}){
+  const time=castAt.length>10?` ${castAt.slice(11,13)}${castAt.slice(14,16)}`:"";
+  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||`Sun ${place(sun)}`}.md`;
+}
+function noteFolders(castAt,style="name"){
+  const [y,m]=castAt.split("-"), name=MONTHS[m-1];
+  return style==="none"?[]:[y,{name,number:m,both:`${m} - ${name}`}[style]||name];
+}
+
+/* ---------- writing ---------- */
+
+const NOTE_TAGS=["divination","solstice-wheel"];
+const yaml=props=>`---\n${jsyaml.dump(props,{lineWidth:-1})}---\n`;
+function half(who,d,r){
+  return {[who+"_longitude"]:d,[who+"_sign"]:r&&signs[r.s],[who+"_major"]:r&&r.major,[who+"_minor"]:r&&r.card,[who+"_hexagram"]:r&&r.now.n,
+    [who+"_changing_lines"]:r?r.lines:[],[who+"_resulting_hexagram"]:r&&r.next?r.next.n:null};
+}
+// c: {id, castAt, question, sun, moon or null, sky, natal, transits, both, journal, hindsight}
+function writeNote(c){
+  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon);
+  const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,...half("sun",c.sun,S),...half("moon",M?c.moon:null,M),
+    sun_moon_aspect:meet?meet.name:null,line_rule:"sky",tags:NOTE_TAGS};
+  const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}\n  - ${zh[h.n-1][1]}`;
+  const part=(d,r)=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${figure(r.next)}\n`:""}- Shadow: ${figure(r.shadow)}`;
+  const list=a=>a.map(t=>"- "+t).join("\n");
+  const parts=[`# ${c.question||`Sun ${place(c.sun)}`}`,`## Sun: initial response\n\n${part(c.sun,S)}`];
+  if(M){
+    parts.push(`## Moon: clarification\n\n${part(c.moon,M)}`);
+    parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}${c.both?.length?"\n\n"+list(c.both):""}`);
+  }
+  parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}Planets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
+  if(c.natal?.length)parts.push(`## Natal contacts\n\n${list(c.natal)}`);
+  parts.push(`## Journal\n\n${c.journal||""}`);
+  // the last Hindsight heading is the real one, even if someone writes the same words in their journal
+  if(c.hindsight||/^## Hindsight$/m.test(c.journal||""))parts.push(`## Hindsight\n\n${c.hindsight||""}`);
+  return yaml(props)+"\n"+parts.join("\n\n")+"\n";
+}
+
+/* ---------- reading back ---------- */
+
+function splitNote(text){
+  const m=text.match(/^\uFEFF?---\r?\n([\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/);
+  if(!m)return {props:null,body:text};
+  const props=jsyaml.load(m[1]||"")??{};
+  if(typeof props!=="object"||Array.isArray(props))throw new Error("its properties are not a list of names and values");
+  return {props,body:text.slice(m[0].length)};
+}
+// text under a heading, without the blank line after it or the line break that ends it
+function under(body,heading,last){
+  const all=[...body.matchAll(new RegExp(`^## ${heading}[ \\t]*\\r?$`,"gm"))], m=last?all.at(-1):all[0];
+  return m?{at:m.index,text:body.slice(m.index+m[0].length).replace(/^\n(?:\r?\n)?/,"").replace(/\r?\n$/,"")}:null;
+}
+function readNote(text){
+  const {props,body}=splitNote(text);
+  if(props?.type!=="divination-cast")throw new Error("it is not a cast from this wheel");
+  if(props.schema_version!==1)throw new Error(`it uses note format ${props.schema_version}, which this version does not know`);
+  const late=under(body,"Hindsight",true), early=under(late?body.slice(0,late.at).replace(/\r?\n\r?\n$/,"\n"):body,"Journal|Reflections".replace(/(.*)/,"(?:$1)"));
+  const lines=h=>{const a=under(body,h);return a?a.text.split(/\r?\n## /)[0].split(/\r?\n/).filter(l=>l.startsWith("- ")).map(l=>l.slice(2)):[]};
+  const sky={}, transits=[];
+  for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
+  return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude,moon:props.moon_longitude??null,
+    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue"),journal:early?early.text:"",hindsight:late?late.text:""};
+}
+
+/* ---------- notes saved before the format had a version ---------- */
+
+// Works out today's properties for an older note, from what it says. Throws, with a reason, when it cannot be sure.
+// day: a date to fall back on, taken from the note's title or folder, when the note has no time of its own.
+// local: writes a Date in local time.
+function readOldNote(text,day,local=localTime){
+  const {props,body}=splitNote(text);
+  if(!/^# Solstice Wheel cast\s*$/m.test(body))throw new Error("it has no “Solstice Wheel cast” heading");
+  const date=props?.date==null?null:new Date(props.date);
+  if(date&&isNaN(date))throw new Error("its date cannot be read");
+  const castAt=date?(String(props.date).length>10?local(date):String(props.date)):day;
+  if(!castAt)throw new Error("it has no date");
+  const question=(body.match(/^\*\*Question:\*\* (.*?)\r?$/m)||[])[1];
+  if(question===undefined)throw new Error("it has no question line");
+  const rule=/^- Moving line: \d/m.test(body)?"degree":"sky";       // the first version always moved the one line the degree fell on
+  const side=who=>{
+    const t=(body.match(new RegExp(`^## ${who}: [\\s\\S]*?(?=^## |(?![\\s\\S]))`,"m"))||[])[0];
+    if(!t)return null;
+    const get=(re,what)=>{const m=t.match(re);if(!m)throw new Error(`its ${who} ${what} cannot be read`);return m};
+    const deg=+get(/wheel degree (\d+)\)/,"degree")[1], [,minor,major]=get(/^- Tarot: (.+?) \(decan of \w+\), (.+?)\r?$/m,"cards");
+    const hexagram=+get(/^- Yijing: \S+ (\d+),/m,"hexagram")[1], next=t.match(/^- Becoming: \S+ (\d+),/m);
+    const lines=rule==="degree"?[+get(/^- Moving line: ([1-6])\r?$/m,"moving line")[1]]
+      :(get(/^- Moving lines:/m,"moving lines"),[...t.matchAll(/^ +- Line ([1-6]) moves:/gm)].map(m=>+m[1]));
+    if((lines.length>0)!==!!next)throw new Error(`its ${who} moving lines and Becoming disagree`);
+    // The note gives a whole degree. Take the middle of the part of it that agrees with the hexagram it names.
+    const fits=Array.from({length:99},(_,i)=>+(deg-1+(i+1)/100).toFixed(2)).filter(d=>{const {v,line}=seat(d);return hex(v).n===hexagram&&(rule!=="degree"||line===lines[0])}), at=fits[fits.length>>1];
+    if(at===undefined||deg<1||deg>360)throw new Error(`its ${who} degree and hexagram disagree`);
+    const s=Math.floor(at/30), dec=[2,5,8][s%3]+Math.floor(at%30/10);
+    if(majors[s]!==major||`${dec} of ${suits[s%4]}`!==minor)throw new Error(`its ${who} degree and cards disagree`);
+    return {at,major,minor,hexagram,lines,next:next?+next[1]:null};
+  };
+  const S=side("Sun"), M=side("Moon");
+  if(!S)throw new Error("it has no Sun cast");
+  const put=(who,h)=>({[who+"_longitude"]:h&&h.at,[who+"_sign"]:h&&signs[Math.floor(h.at/30)],[who+"_major"]:h&&h.major,[who+"_minor"]:h&&h.minor,[who+"_hexagram"]:h&&h.hexagram,[who+"_changing_lines"]:h?h.lines:[],[who+"_resulting_hexagram"]:h&&h.next});
+  // the aspect as written at the time, since whole degrees could tip it either way
+  const met=(body.match(/^## How they meet[^\n]*\r?\n\r?\n(\w+)/m)||[])[1], aspectName={Conjunction:"conjunction",Sextile:"sextile",Square:"square",Trine:"trine",Opposition:"opposition",No:"none"}[met];
+  if(M&&!aspectName)throw new Error("its Sun-Moon aspect cannot be read");
+  const {date:_d,sun:_s,moon:_m,tags,...kept}=props||{};
+  return {body,props:{type:"divination-cast",schema_version:1,id:null,cast_at:castAt,question:question==="(none)"?"":question,...put("sun",S),...put("moon",M),
+    sun_moon_aspect:M?aspectName:null,line_rule:rule,degree_precision:1,...kept,tags:[...new Set([...(Array.isArray(tags)?tags:tags?String(tags).split(/[ ,]+/):[]),...NOTE_TAGS])]}};
+}

@@ -44,12 +44,42 @@ python3 solstice_server.py
 
 On Windows, use `python` instead of `python3`. The page opens in your browser with a box for the folder path.
 
+## The notes
+
+Notes are filed by date and named after the question, such as `2026/December/2026-12-23 2327 - Should I take the new role.md`. "Saving options" lets you pick another folder style. An existing note is never overwritten.
+
+Each note starts with properties that Obsidian can search and sort:
+
+| Property | Meaning |
+|---|---|
+| `type`, `schema_version` | `divination-cast`, and the version of this format (1) |
+| `id` | The same for every copy of one cast |
+| `cast_at` | Local time of the Sun cast, with its offset from UTC |
+| `question` | Your question, or empty |
+| `sun_longitude`, `moon_longitude` | The cast degree, from 0 up to 360. Signs, cards and hexagrams follow from it |
+| `sun_sign`, `sun_major`, `sun_minor` | Its sign and cards (and the same for `moon_`) |
+| `sun_hexagram`, `sun_resulting_hexagram` | King Wen numbers; the second is empty when no line moves |
+| `sun_changing_lines` | Line numbers, counted from the bottom |
+| `sun_moon_aspect` | `conjunction`, `sextile`, `square`, `trine`, `opposition` or `none` |
+| `line_rule` | `sky` when planets moved the lines; `degree` for the first version, which always moved one |
+| `degree_precision` | Only on updated older notes, which recorded whole degrees |
+
+The Moon properties are empty for a Sun-only cast. The text lists the planets' positions, so the moving lines can be checked later. Your birth date and chart are never written, only the contacts they make. If you share a note, remember that those contacts still hint at your chart.
+
+**Notes from the first version:** with [Node.js](https://nodejs.org) installed, this shows how your older notes would be renamed and updated, without changing anything:
+
+```
+node tools/tidy-notes.mjs "/path/to/your/vault"
+```
+
+Close Obsidian and add `--apply` to go ahead. It first copies your whole vault beside the original.
+
 ## Changing it
 
-Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-wheel.html`. The 3D models come from the two Blender scripts in `models/`, which you only need if you want to reshape them.
+Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-wheel.html`. Check the calculations and notes with `node --test tests/`. The 3D models come from the two Blender scripts in `models/`, which you only need if you want to reshape them.
 
 ## Credits and licence
 
-The code and artwork are under the [MIT License](LICENSE). The page includes [three.js](https://threejs.org) (MIT) and the fonts Michroma and Jost (SIL Open Font License); their licences are in [`licenses/`](licenses). Planet positions use JPL's approximate orbital elements.
+The code and artwork are under the [MIT License](LICENSE). The page includes [three.js](https://threejs.org) (MIT), [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the fonts Michroma and Jost (SIL Open Font License); their licences are in [`licenses/`](licenses). Planet positions use JPL's approximate orbital elements.
 
 The look is inspired by the art of Dan McPharlin, who is not connected with this project.

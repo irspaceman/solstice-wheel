@@ -72,7 +72,13 @@
         <label>Obsidian vault name<input id="vault" placeholder="Last opened vault"></label>
         <label>Folder in that vault<input id="vfolder" placeholder="Top level"></label>
       </div>
-      <p><b>Save to Obsidian</b> creates the note in your vault, and leaves a copy of it on the clipboard.</p>
+      <label>File notes by date<select id="months">
+        <option value="name">2026 / December</option>
+        <option value="number">2026 / 12</option>
+        <option value="both">2026 / 12 - December</option>
+        <option value="none">No date folders</option>
+      </select></label>
+      <p><b>Save to Obsidian</b> creates the note in your vault, in its year and month folder, and leaves a copy of it on the clipboard.</p>
       <p><b>Save file</b> goes to your downloads folder. Right-click it and pick <b>Save Link As</b> to choose any folder. To be asked every time, turn on “Always ask you where to save files” in Firefox settings, or “Ask where to save each file” in Brave’s download settings.</p>
       <p>In Brave on a computer you can also turn on <b>brave://flags/#file-system-access-api</b>. This page then remembers one folder and saves there directly.</p>
     </details>
@@ -87,6 +93,9 @@
 <script src="space-models.js"></script>
 <script src="space.js"></script>
 <script src="views.js"></script>
+<script src="yaml.min.js"></script>
+<script src="core.js"></script>
+<script src="note.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

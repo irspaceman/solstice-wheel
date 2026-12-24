@@ -37,15 +37,23 @@ class Handler(BaseHTTPRequestHandler):
             folder = Path(data["folder"].strip().strip('"')).expanduser()
             if not data["folder"].strip() or not folder.is_dir():
                 return self.reply(400, "That folder does not exist.")
-            if not re.fullmatch(r"solstice-[0-9T-]+\.md", data["name"]):
+            into, name = data.get("into", []), data["name"]
+            if len(into) > 2 or not all(re.fullmatch(r"\w[\w -]{0,30}", part) for part in into):
+                return self.reply(400, "Unexpected folder name.")
+            if not re.fullmatch(r'\d{4}-\d\d-\d\d [^\\/:*?"<>|\x00-\x1f]+\.md', name) or len(name.encode()) > 240:
                 return self.reply(400, "Unexpected file name.")
-            target, n = folder / data["name"], 2
-            while target.exists():  # never overwrite an existing note
-                target = folder / f"{data['name'][:-3]}-{n}.md"
-                n += 1
-            target.write_text(data["text"], encoding="utf-8")
-            self.reply(200, f"Saved {target.name}")
-        except (OSError, ValueError, KeyError) as error:
+            folder = folder.joinpath(*into)
+            folder.mkdir(parents=True, exist_ok=True)
+            target, n = folder / name, 2
+            while True:  # "x" refuses to open an existing note, so nothing is ever overwritten
+                try:
+                    with target.open("x", encoding="utf-8", newline="") as file:
+                        file.write(data["text"])
+                    break
+                except FileExistsError:
+                    target, n = folder / f"{name[:-3]} ({n}).md", n + 1
+            self.reply(200, "Saved " + "/".join([*into, target.name]))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             self.reply(400, f"Could not save: {error}")
 
 try:
