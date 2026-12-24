@@ -151,7 +151,7 @@ const gap=(a,b)=>{const x=Math.abs(mod(a-b));return x>180?360-x:x};
 function aspect(a,b){
   let x=Math.abs(a-b); if(x>180)x=360-x;
   const t=[[0,"Conjunction: your response and the situation are one thing. Read them fused."],[60,"Sextile: an opening exists if you act on it."],[90,"Square: friction. The response has to work against the situation."],[120,"Trine: support flows. Watch for complacency."],[180,"Opposition: you are facing the other half. Look for balance."]].find(([g])=>Math.abs(x-g)<=6);
-  return {name:t?["conjunction","sextile","square","trine","opposition"][[0,60,90,120,180].indexOf(t[0])]:"none",apart:x,title:`How they meet (${x.toFixed(1)}° apart)`,text:t?t[1]:"No major aspect: the two move independently. Read the situation first, then ask what your response is actually aimed at."};
+  return {name:t?["conjunction","sextile","square","trine","opposition"][[0,60,90,120,180].indexOf(t[0])]:"none",apart:x,off:t?Math.abs(x-t[0]):null,title:`How they meet (${x.toFixed(1)}° apart)`,text:t?t[1]:"No major aspect: the two move independently. Read the situation first, then ask what your response is actually aimed at."};
 }
 
 // the lines in words
@@ -159,3 +159,41 @@ const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degre
 const cause=m=>`${m.body==="Sun"||m.body==="Moon"?"the sky’s "+m.body:m.body}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
 // one entry per moving line, with every planet that moves it
 const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.line===line).map(cause).join("; ")}`);
+
+/* ---------- Sun-Moon dialogue ---------- */
+
+const elements=["Fire","Earth","Air","Water"], modes=["Cardinal","Fixed","Mutable"], poles=["yang","yin"];
+const join=a=>a.length<2?a.join(""):`${a.slice(0,-1).join(", ")} and ${a.at(-1)}`;
+
+// what two signs have in common, by number (Aries is 0)
+function shared(a,b){
+  const all=[["element",elements[a%4],elements[b%4]],["modality",modes[a%3],modes[b%3]],["polarity",poles[a%2],poles[b%2]]];
+  const same=all.filter(x=>x[1]===x[2]).map(x=>x[0]), list=f=>join(all.filter(f).map(([n,x,y])=>x===y?`${n} (${x})`:`${n} (${x} and ${y})`));
+  const text=a===b?`Both casts are in ${signs[a]}: ${join(all.map(x=>x[1]))}.`
+    :same.length?`${signs[a]} and ${signs[b]} share the same ${list(x=>x[1]===x[2])}. They differ in ${list(x=>x[1]!==x[2])}.`
+    :`${signs[a]} and ${signs[b]} share no element, modality or polarity.`;
+  return {same,text};
+}
+// the lines, 1 to 6 from the bottom, on which two hexagrams differ
+const differing=(a,b)=>[1,2,3,4,5,6].filter(line=>(a.v^b.v)>>(6-line)&1);
+function compared(a,b){
+  const d=differing(a,b), s=[1,2,3,4,5,6].filter(x=>!d.includes(x)), n=l=>`${l.length>1?"Lines":"Line"} ${join(l)}`;
+  return !d.length?"Both are the same hexagram, so every line matches.":!s.length?"Every line differs: each hexagram is the reverse of the other."
+    :`${n(d)} ${d.length>1?"differ":"differs"}. ${n(s)} ${s.length>1?"match":"matches"}.`;
+}
+// an open question drawn from the structure, never a verdict
+function wondering(a,b){
+  const d=differing(a,b), s=[1,2,3,4,5,6].filter(x=>!d.includes(x));
+  if(!d.length)return "The same hexagram came twice. What do you notice the second time that you passed over the first?";
+  if(!s.length)return "Nothing is carried over from one hexagram to the other. What would it be like to stand on each side in turn?";
+  if(d.length<=3)return `${d.length>1?`Lines ${join(d)} differ`:`Only line ${d[0]} differs`}. What shifts between the first answer and its clarification?`;
+  return `${s.length>1?`Lines ${join(s)} stay`:`Only line ${s[0]} stays`} the same. What holds steady while the rest changes?`;
+}
+
+/* Points worked out from the casts rather than cast. They have no moving lines, because no planet is asked about them. */
+const derived=d=>reading(d,{});
+// halfway along the shorter arc; exactly opposite degrees have two such points
+function midpoints(a,b){
+  const span=mod(b-a), at=x=>Math.round(mod(x)*1e7)/1e7%360, m=at(a+span/2);
+  return Math.abs(span-180)<1e-7?[m,at(m+180)].sort((x,y)=>x-y):[span<180?m:at(m+180)];
+}

@@ -118,7 +118,7 @@ console.log(`\n${s(plans.length,"note")} to update, ${done} already up to date, 
 
 if(!plans.length)process.exit(0);
 if(!apply){console.log("Nothing has been changed. Close Obsidian, then run this again with --apply to go ahead.");process.exit(0)}
-const d=new Date, stamp=W.localTime(d).slice(0,19).replace("T"," ").replace(/:/g,"");
+const stamp=local(new Date).slice(0,19).replace("T"," ").replace(/:/g,"");
 const backup=`${vault} backup ${stamp}`;
 fs.cpSync(vault,backup,{recursive:true,errorOnExist:true,force:false,preserveTimestamps:true,verbatimSymlinks:true});
 for(const f of files)if(!fs.readFileSync(full(f)).equals(fs.readFileSync(path.join(backup,...f.split("/"))))){console.error(`The backup of ${f} does not match. Nothing has been changed.`);process.exit(1)}

@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import W from "../tools/wheel.mjs";
 const now=W.sky(new Date("2026-12-24T07:27:00Z"));
 const base={id:"abc123",castAt:"2026-12-23T23:27:00-08:00",question:"Should I take the new role?",sun:134.25,moon:254.5,sky:now,natal:["Cast Sun conjunct your natal Mars (2.6°): look."],transits:["Cast Sun conjunct transiting Mars at 1 Leo 00 (1.0°): now."],both:["Both cards are Cups: x."],journal:"One.\n\nTwo."};
-const back=c=>{const r=W.readNote(W.writeNote(c));return {id:r.id,castAt:r.castAt,question:r.question,sun:r.sun,moon:r.moon,natal:r.natal,transits:r.transits,both:r.both,journal:r.journal,hindsight:r.hindsight}};
-const same=c=>{const {sky,...rest}=c;assert.deepEqual(back(c),{hindsight:"",...rest})};
+const back=c=>{const r=W.readNote(W.writeNote(c));return {id:r.id,castAt:r.castAt,question:r.question,sun:r.sun,moon:r.moon,midpoint:r.midpoint,natal:r.natal,transits:r.transits,both:r.both,journal:r.journal,hindsight:r.hindsight}};
+const same=c=>{const {sky,...rest}=c;assert.deepEqual(back(c),{hindsight:"",midpoint:false,...rest})};
 
 test("a saved note reads back as the same cast",()=>{
-  same(base);same({...base,moon:null,both:[]});same({...base,natal:[],transits:[],both:[],journal:""});
+  same(base);same({...base,moon:null,both:[]});same({...base,midpoint:true});same({...base,sun:10,moon:190,midpoint:true});same({...base,natal:[],transits:[],both:[],journal:""});
   for(const q of ['He said: "go"\' # no','- [x] yes: no','😀🧙‍♀️ wow','我該怎麼辦？','true','null','2026-01-01','---','','a\\b {c} [[d]] %e @f `g`',"  '"])same({...base,question:q.trim()});
   for(const j of ["","\n\nstarts blank","ends blank\n\n","## Journal\nmine\n\n## Transits\n- Mars: 3°","## Hindsight\nI wrote this heading myself","---\na: b\n---","- list\n\ttab  "])for(const h of ["","2027-01-30: it happened\n\nand more"])same({...base,journal:j,hindsight:h});
   for(let i=0;i<400;i++)same({...base,sun:Math.floor(Math.random()*36e7)/1e6,moon:Math.floor(Math.random()*36e7)/1e6});

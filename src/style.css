@@ -68,6 +68,15 @@ ul{list-style:none;padding:0;margin:0}
 .hexagram i{height:8px;background:var(--ink)}
 .hexagram .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}
 .hexagram .moving{--ink:var(--accent)}
+.versus{display:grid;grid-template-columns:1fr 3rem 1fr;gap:.4rem .8rem;margin:1rem 0;align-items:center}
+.versus small,.versus b{display:block}
+.versus i{height:8px;background:var(--ink)}
+.versus .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}
+.versus span{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.versus .differs{color:var(--accent);font-weight:600}
+.wonder{font-size:1.15rem;margin:1.2rem 0}
+#meet .hexagram{width:76px}
+#middle{margin-top:1.4rem;outline:0}
 .notes li{padding:.55rem 0;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.1rem 1.5rem;margin:0}
 dl div{display:flex;justify-content:space-between;gap:1rem}

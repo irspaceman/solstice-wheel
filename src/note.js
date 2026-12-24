@@ -40,18 +40,21 @@ function half(who,d,r){
   return {[who+"_longitude"]:d,[who+"_sign"]:r&&signs[r.s],[who+"_major"]:r&&r.major,[who+"_minor"]:r&&r.card,[who+"_hexagram"]:r&&r.now.n,
     [who+"_changing_lines"]:r?r.lines:[],[who+"_resulting_hexagram"]:r&&r.next?r.next.n:null};
 }
-// c: {id, castAt, question, sun, moon or null, sky, natal, transits, both, journal, hindsight}
+// c: {id, castAt, question, sun, moon or null, sky, natal, transits, both, midpoint (true if asked for), journal, hindsight}
 function writeNote(c){
-  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon);
+  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon), mid=M&&c.midpoint?midpoints(c.sun,c.moon):null;
   const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,...half("sun",c.sun,S),...half("moon",M?c.moon:null,M),
-    sun_moon_aspect:meet?meet.name:null,line_rule:"sky",tags:NOTE_TAGS};
+    sun_moon_aspect:meet?meet.name:null,...(mid?{midpoint_longitude:mid.length>1?mid:mid[0]}:{}),line_rule:"sky",tags:NOTE_TAGS};
   const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}\n  - ${zh[h.n-1][1]}`;
   const part=(d,r)=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${figure(r.next)}\n`:""}- Shadow: ${figure(r.shadow)}`;
   const list=a=>a.map(t=>"- "+t).join("\n");
   const parts=[`# ${c.question||`Sun ${place(c.sun)}`}`,`## Sun: initial response\n\n${part(c.sun,S)}`];
   if(M){
     parts.push(`## Moon: clarification\n\n${part(c.moon,M)}`);
-    parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}${c.both?.length?"\n\n"+list(c.both):""}`);
+    const pair=(a,b)=>`${a.n}, ${names[a.n-1]} and ${b.n}, ${names[b.n-1]}. ${compared(a,b)}`;
+    parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(S.s,M.s).text}`,`Hexagrams: ${pair(S.now,M.now)}`,
+      ...(S.next||M.next?[`Resulting hexagrams: ${pair(S.next||S.now,M.next||M.now)}`]:[]),...c.both||[]])+`\n\n*${wondering(S.now,M.now)}*`);
+    if(mid)parts.push(`### Midpoint\n\nDerived from the two casts rather than cast, so it has no moving lines.${mid.length>1?" The casts are exactly opposite, so there are two.":""}\n\n`+list(mid.map(derived).map(r=>`${signs[r.s]} ${Math.floor(r.inSign)+1}° (wheel degree ${Math.floor(r.d)+1}): ${r.card} (decan of ${r.ruler}), ${r.major}, hexagram ${r.now.n}, ${names[r.now.n-1]} ${zh[r.now.n-1][0]}`)));
   }
   parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}Planets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
   if(c.natal?.length)parts.push(`## Natal contacts\n\n${list(c.natal)}`);
@@ -84,7 +87,7 @@ function readNote(text){
   const sky={}, transits=[];
   for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
   return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude,moon:props.moon_longitude??null,
-    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue"),journal:early?early.text:"",hindsight:late?late.text:""};
+    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,journal:early?early.text:"",hindsight:late?late.text:""};
 }
 
 /* ---------- notes saved before the format had a version ---------- */

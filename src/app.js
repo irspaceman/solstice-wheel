@@ -24,6 +24,34 @@ function block(title,r){
   <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p>
   <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul></section>`;
 }
+// the two casts side by side; everything here is worked out in core.js
+function dialogue(s,m){
+  const x=aspect(s.d,m.d), later=resulting&&(s.next||m.next), a=later&&s.next||s.now, b=later&&m.next||m.now, d=differing(a,b);
+  const bar=(h,line)=>`<i class="${h.v>>(6-line)&1?"yang":"yin"}"></i>`;
+  const top=(who,h,r)=>`<div><small>${who}${later&&!r.next?", still":""}</small><b>${h.n}, ${names[h.n-1]}</b></div>`;
+  return `<h2>Sun-Moon dialogue</h2>
+  <p class="card"><b>${x.title}</b></p><p>${x.text}${x.off===null?"":` It is ${x.off.toFixed(1)}° from exact.`}</p>
+  <p>${shared(s.s,m.s).text}</p>
+  <div class="versus">${top("Sun",a,s)}<span></span>${top("Moon",b,m)}</div>
+  ${d.length?`<div class="versus lines" aria-hidden="true">${[6,5,4,3,2,1].map(l=>`${bar(a,l)}<span${d.includes(l)?' class="differs"':""}>${l} ${d.includes(l)?"≠":"="}</span>${bar(b,l)}`).join("")}</div>`:figure(a)}
+  <p>${compared(a,b)}</p>
+  ${s.next||m.next?`<button id="later" type="button" class="quiet">${later?"Compare the hexagrams as cast":"Compare what they become"}</button>`:""}
+  <p class="wonder">${wondering(a,b)}</p>
+  ${midpoint?middle(s.d,m.d):'<button id="mid" type="button" class="quiet">Calculate midpoint</button>'}`;
+}
+function middle(a,b){
+  const all=midpoints(a,b);
+  return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>Derived from your two casts rather than cast, so it has no moving lines.${all.length>1?" The casts are exactly opposite, so there are two.":""}</p>${all.map(derived).map(r=>`
+  <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
+  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram",r.now,[],`<small>${r.now.tri}</small>`)}</ul>`).join("")}</div>`;
+}
+$("out").onclick=e=>{
+  const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;
+  if(b.id==="mid")midpoint=true;else resulting=!resulting;
+  const now=sky(stamp);$("meet").innerHTML=dialogue(reading(sun,now),reading(moon,now));
+  $(b.id==="mid"?"middle":"later").focus({preventScroll:true});           // keep the keyboard where it was
+  refreshFile();
+};
 // flat wheel, only drawn when the 3D world cannot run
 function flatWheel(a,b){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
@@ -73,13 +101,14 @@ function consider(){
 /* ---------- casting ---------- */
 
 let sun=null,moon=null,stamp=null,id=null,notes=[],busy=false;
+let midpoint=false,resulting=false;                     // what has been asked for in the dialogue panel
 
 function show(){
   const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Sun",s)
-    +(m?block("Moon",m)+(x=>`<section class="meet"><h2>${x.title}</h2><p>${x.text}</p></section>`)(aspect(sun,moon)):"")
+    +(m?block("Moon",m)+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")||"<li>No further contacts.</li>"}</ul>
     <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
   $("status").textContent=`Sun at ${degName(sun)}.`+(m?` Moon at ${degName(moon)}.`:"");
@@ -92,6 +121,7 @@ async function turn(newSun,newMoon,fresh){
   if(busy)return;
   busy=true;buttons();
   if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId()}
+  midpoint=resulting=false;
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
   show();
@@ -121,7 +151,7 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bs").click()};
 /* ---------- journal ---------- */
 
 const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
-  transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),journal:$("note").value});
+  transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
 const markdown=()=>writeNote(cast()), fileName=()=>noteName(cast()), folders=()=>noteFolders(cast().castAt,$("months").value);
 const say=t=>$("done").textContent=t;
 

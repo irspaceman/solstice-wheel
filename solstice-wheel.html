@@ -85,6 +85,15 @@ ul{list-style:none;padding:0;margin:0}
 .hexagram i{height:8px;background:var(--ink)}
 .hexagram .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}
 .hexagram .moving{--ink:var(--accent)}
+.versus{display:grid;grid-template-columns:1fr 3rem 1fr;gap:.4rem .8rem;margin:1rem 0;align-items:center}
+.versus small,.versus b{display:block}
+.versus i{height:8px;background:var(--ink)}
+.versus .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}
+.versus span{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.versus .differs{color:var(--accent);font-weight:600}
+.wonder{font-size:1.15rem;margin:1.2rem 0}
+#meet .hexagram{width:76px}
+#middle{margin-top:1.4rem;outline:0}
 .notes li{padding:.55rem 0;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.1rem 1.5rem;margin:0}
 dl div{display:flex;justify-content:space-between;gap:1rem}
@@ -5143,7 +5152,7 @@ const gap=(a,b)=>{const x=Math.abs(mod(a-b));return x>180?360-x:x};
 function aspect(a,b){
   let x=Math.abs(a-b); if(x>180)x=360-x;
   const t=[[0,"Conjunction: your response and the situation are one thing. Read them fused."],[60,"Sextile: an opening exists if you act on it."],[90,"Square: friction. The response has to work against the situation."],[120,"Trine: support flows. Watch for complacency."],[180,"Opposition: you are facing the other half. Look for balance."]].find(([g])=>Math.abs(x-g)<=6);
-  return {name:t?["conjunction","sextile","square","trine","opposition"][[0,60,90,120,180].indexOf(t[0])]:"none",apart:x,title:`How they meet (${x.toFixed(1)}° apart)`,text:t?t[1]:"No major aspect: the two move independently. Read the situation first, then ask what your response is actually aimed at."};
+  return {name:t?["conjunction","sextile","square","trine","opposition"][[0,60,90,120,180].indexOf(t[0])]:"none",apart:x,off:t?Math.abs(x-t[0]):null,title:`How they meet (${x.toFixed(1)}° apart)`,text:t?t[1]:"No major aspect: the two move independently. Read the situation first, then ask what your response is actually aimed at."};
 }
 
 // the lines in words
@@ -5151,6 +5160,44 @@ const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degre
 const cause=m=>`${m.body==="Sun"||m.body==="Moon"?"the sky’s "+m.body:m.body}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
 // one entry per moving line, with every planet that moves it
 const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.line===line).map(cause).join("; ")}`);
+
+/* ---------- Sun-Moon dialogue ---------- */
+
+const elements=["Fire","Earth","Air","Water"], modes=["Cardinal","Fixed","Mutable"], poles=["yang","yin"];
+const join=a=>a.length<2?a.join(""):`${a.slice(0,-1).join(", ")} and ${a.at(-1)}`;
+
+// what two signs have in common, by number (Aries is 0)
+function shared(a,b){
+  const all=[["element",elements[a%4],elements[b%4]],["modality",modes[a%3],modes[b%3]],["polarity",poles[a%2],poles[b%2]]];
+  const same=all.filter(x=>x[1]===x[2]).map(x=>x[0]), list=f=>join(all.filter(f).map(([n,x,y])=>x===y?`${n} (${x})`:`${n} (${x} and ${y})`));
+  const text=a===b?`Both casts are in ${signs[a]}: ${join(all.map(x=>x[1]))}.`
+    :same.length?`${signs[a]} and ${signs[b]} share the same ${list(x=>x[1]===x[2])}. They differ in ${list(x=>x[1]!==x[2])}.`
+    :`${signs[a]} and ${signs[b]} share no element, modality or polarity.`;
+  return {same,text};
+}
+// the lines, 1 to 6 from the bottom, on which two hexagrams differ
+const differing=(a,b)=>[1,2,3,4,5,6].filter(line=>(a.v^b.v)>>(6-line)&1);
+function compared(a,b){
+  const d=differing(a,b), s=[1,2,3,4,5,6].filter(x=>!d.includes(x)), n=l=>`${l.length>1?"Lines":"Line"} ${join(l)}`;
+  return !d.length?"Both are the same hexagram, so every line matches.":!s.length?"Every line differs: each hexagram is the reverse of the other."
+    :`${n(d)} ${d.length>1?"differ":"differs"}. ${n(s)} ${s.length>1?"match":"matches"}.`;
+}
+// an open question drawn from the structure, never a verdict
+function wondering(a,b){
+  const d=differing(a,b), s=[1,2,3,4,5,6].filter(x=>!d.includes(x));
+  if(!d.length)return "The same hexagram came twice. What do you notice the second time that you passed over the first?";
+  if(!s.length)return "Nothing is carried over from one hexagram to the other. What would it be like to stand on each side in turn?";
+  if(d.length<=3)return `${d.length>1?`Lines ${join(d)} differ`:`Only line ${d[0]} differs`}. What shifts between the first answer and its clarification?`;
+  return `${s.length>1?`Lines ${join(s)} stay`:`Only line ${s[0]} stays`} the same. What holds steady while the rest changes?`;
+}
+
+/* Points worked out from the casts rather than cast. They have no moving lines, because no planet is asked about them. */
+const derived=d=>reading(d,{});
+// halfway along the shorter arc; exactly opposite degrees have two such points
+function midpoints(a,b){
+  const span=mod(b-a), at=x=>Math.round(mod(x)*1e7)/1e7%360, m=at(a+span/2);
+  return Math.abs(span-180)<1e-7?[m,at(m+180)].sort((x,y)=>x-y):[span<180?m:at(m+180)];
+}
 </script>
 <script>
 // The saved note: its name, its folder, its properties and its text, and how to read one back.
@@ -5195,18 +5242,21 @@ function half(who,d,r){
   return {[who+"_longitude"]:d,[who+"_sign"]:r&&signs[r.s],[who+"_major"]:r&&r.major,[who+"_minor"]:r&&r.card,[who+"_hexagram"]:r&&r.now.n,
     [who+"_changing_lines"]:r?r.lines:[],[who+"_resulting_hexagram"]:r&&r.next?r.next.n:null};
 }
-// c: {id, castAt, question, sun, moon or null, sky, natal, transits, both, journal, hindsight}
+// c: {id, castAt, question, sun, moon or null, sky, natal, transits, both, midpoint (true if asked for), journal, hindsight}
 function writeNote(c){
-  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon);
+  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon), mid=M&&c.midpoint?midpoints(c.sun,c.moon):null;
   const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,...half("sun",c.sun,S),...half("moon",M?c.moon:null,M),
-    sun_moon_aspect:meet?meet.name:null,line_rule:"sky",tags:NOTE_TAGS};
+    sun_moon_aspect:meet?meet.name:null,...(mid?{midpoint_longitude:mid.length>1?mid:mid[0]}:{}),line_rule:"sky",tags:NOTE_TAGS};
   const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}\n  - ${zh[h.n-1][1]}`;
   const part=(d,r)=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${figure(r.next)}\n`:""}- Shadow: ${figure(r.shadow)}`;
   const list=a=>a.map(t=>"- "+t).join("\n");
   const parts=[`# ${c.question||`Sun ${place(c.sun)}`}`,`## Sun: initial response\n\n${part(c.sun,S)}`];
   if(M){
     parts.push(`## Moon: clarification\n\n${part(c.moon,M)}`);
-    parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}${c.both?.length?"\n\n"+list(c.both):""}`);
+    const pair=(a,b)=>`${a.n}, ${names[a.n-1]} and ${b.n}, ${names[b.n-1]}. ${compared(a,b)}`;
+    parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(S.s,M.s).text}`,`Hexagrams: ${pair(S.now,M.now)}`,
+      ...(S.next||M.next?[`Resulting hexagrams: ${pair(S.next||S.now,M.next||M.now)}`]:[]),...c.both||[]])+`\n\n*${wondering(S.now,M.now)}*`);
+    if(mid)parts.push(`### Midpoint\n\nDerived from the two casts rather than cast, so it has no moving lines.${mid.length>1?" The casts are exactly opposite, so there are two.":""}\n\n`+list(mid.map(derived).map(r=>`${signs[r.s]} ${Math.floor(r.inSign)+1}° (wheel degree ${Math.floor(r.d)+1}): ${r.card} (decan of ${r.ruler}), ${r.major}, hexagram ${r.now.n}, ${names[r.now.n-1]} ${zh[r.now.n-1][0]}`)));
   }
   parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}Planets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
   if(c.natal?.length)parts.push(`## Natal contacts\n\n${list(c.natal)}`);
@@ -5239,7 +5289,7 @@ function readNote(text){
   const sky={}, transits=[];
   for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
   return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude,moon:props.moon_longitude??null,
-    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue"),journal:early?early.text:"",hindsight:late?late.text:""};
+    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,journal:early?early.text:"",hindsight:late?late.text:""};
 }
 
 /* ---------- notes saved before the format had a version ---------- */
@@ -5311,6 +5361,34 @@ function block(title,r){
   <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p>
   <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul></section>`;
 }
+// the two casts side by side; everything here is worked out in core.js
+function dialogue(s,m){
+  const x=aspect(s.d,m.d), later=resulting&&(s.next||m.next), a=later&&s.next||s.now, b=later&&m.next||m.now, d=differing(a,b);
+  const bar=(h,line)=>`<i class="${h.v>>(6-line)&1?"yang":"yin"}"></i>`;
+  const top=(who,h,r)=>`<div><small>${who}${later&&!r.next?", still":""}</small><b>${h.n}, ${names[h.n-1]}</b></div>`;
+  return `<h2>Sun-Moon dialogue</h2>
+  <p class="card"><b>${x.title}</b></p><p>${x.text}${x.off===null?"":` It is ${x.off.toFixed(1)}° from exact.`}</p>
+  <p>${shared(s.s,m.s).text}</p>
+  <div class="versus">${top("Sun",a,s)}<span></span>${top("Moon",b,m)}</div>
+  ${d.length?`<div class="versus lines" aria-hidden="true">${[6,5,4,3,2,1].map(l=>`${bar(a,l)}<span${d.includes(l)?' class="differs"':""}>${l} ${d.includes(l)?"≠":"="}</span>${bar(b,l)}`).join("")}</div>`:figure(a)}
+  <p>${compared(a,b)}</p>
+  ${s.next||m.next?`<button id="later" type="button" class="quiet">${later?"Compare the hexagrams as cast":"Compare what they become"}</button>`:""}
+  <p class="wonder">${wondering(a,b)}</p>
+  ${midpoint?middle(s.d,m.d):'<button id="mid" type="button" class="quiet">Calculate midpoint</button>'}`;
+}
+function middle(a,b){
+  const all=midpoints(a,b);
+  return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>Derived from your two casts rather than cast, so it has no moving lines.${all.length>1?" The casts are exactly opposite, so there are two.":""}</p>${all.map(derived).map(r=>`
+  <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
+  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram",r.now,[],`<small>${r.now.tri}</small>`)}</ul>`).join("")}</div>`;
+}
+$("out").onclick=e=>{
+  const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;
+  if(b.id==="mid")midpoint=true;else resulting=!resulting;
+  const now=sky(stamp);$("meet").innerHTML=dialogue(reading(sun,now),reading(moon,now));
+  $(b.id==="mid"?"middle":"later").focus({preventScroll:true});           // keep the keyboard where it was
+  refreshFile();
+};
 // flat wheel, only drawn when the 3D world cannot run
 function flatWheel(a,b){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
@@ -5360,13 +5438,14 @@ function consider(){
 /* ---------- casting ---------- */
 
 let sun=null,moon=null,stamp=null,id=null,notes=[],busy=false;
+let midpoint=false,resulting=false;                     // what has been asked for in the dialogue panel
 
 function show(){
   const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Sun",s)
-    +(m?block("Moon",m)+(x=>`<section class="meet"><h2>${x.title}</h2><p>${x.text}</p></section>`)(aspect(sun,moon)):"")
+    +(m?block("Moon",m)+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")||"<li>No further contacts.</li>"}</ul>
     <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
   $("status").textContent=`Sun at ${degName(sun)}.`+(m?` Moon at ${degName(moon)}.`:"");
@@ -5379,6 +5458,7 @@ async function turn(newSun,newMoon,fresh){
   if(busy)return;
   busy=true;buttons();
   if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId()}
+  midpoint=resulting=false;
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
   show();
@@ -5408,7 +5488,7 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bs").click()};
 /* ---------- journal ---------- */
 
 const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
-  transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),journal:$("note").value});
+  transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
 const markdown=()=>writeNote(cast()), fileName=()=>noteName(cast()), folders=()=>noteFolders(cast().castAt,$("months").value);
 const say=t=>$("done").textContent=t;
 

@@ -10,6 +10,7 @@ Each cast lands on one of the wheel's 360 degrees and gives you:
 
 - **Tarot:** the card of that decan, its ruling planet and the sign's major arcana card.
 - **Yijing:** the hexagram at that degree, and its shadow from the opposite side of the wheel. A planet within 3.5° of an aspect to your cast moves the line it sits on, so a hexagram can have several moving lines or none.
+- **Sun-Moon dialogue:** the aspect between your two casts, what their signs share, and their hexagrams compared line by line, with an open question to reflect on. You can also calculate their midpoint.
 - **Considerations:** contacts with the planets now, and with your birth chart if you enter one.
 
 You can add your reflections and save the reading as a Markdown note. Everything runs in your browser. Your questions, birth chart and notes are never uploaded.
@@ -61,6 +62,7 @@ Each note starts with properties that Obsidian can search and sort:
 | `sun_hexagram`, `sun_resulting_hexagram` | King Wen numbers; the second is empty when no line moves |
 | `sun_changing_lines` | Line numbers, counted from the bottom |
 | `sun_moon_aspect` | `conjunction`, `sextile`, `square`, `trine`, `opposition` or `none` |
+| `midpoint_longitude` | Only if you calculated the midpoint. Exactly opposite casts have two |
 | `line_rule` | `sky` when planets moved the lines; `degree` for the first version, which always moved one |
 | `degree_precision` | Only on updated older notes, which recorded whole degrees |
 
