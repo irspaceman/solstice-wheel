@@ -4,12 +4,17 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-PAGE = Path(__file__).with_name("solstice-wheel.html")
+ROOT = Path(__file__).parent
+FILES = {  # the only things this server will hand out
+    "/": ("solstice-wheel.html", "text/html; charset=utf-8"),
+    "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+    **{f"/icons/{n}.png": (f"icons/{n}.png", "image/png") for n in (180, 192, 512)},
+}
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self, code, body, kind="text/plain"):
+    def reply(self, code, body, kind="text/plain; charset=utf-8"):
         self.send_response(code)
-        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(body.encode("utf-8") if isinstance(body, str) else body)
@@ -18,8 +23,9 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
 
     def do_GET(self):
-        if self.local() and self.path == "/":
-            return self.reply(200, PAGE.read_bytes(), "text/html")
+        name, kind = FILES.get(self.path, ("", "")) if self.local() else ("", "")
+        if name and (ROOT / name).is_file():
+            return self.reply(200, (ROOT / name).read_bytes(), kind)
         self.reply(404, "Not found")
 
     def do_POST(self):

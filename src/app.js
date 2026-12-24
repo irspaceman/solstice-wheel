@@ -309,7 +309,7 @@ $("ob").onclick=async()=>{
 };
 
 // 3. Folder saving: through solstice_server.py when it is running, else the browser's folder picker.
-const served=location.protocol.startsWith("http"), picker=!!window.showDirectoryPicker;
+const web=location.protocol.startsWith("http"), served=web&&["localhost","127.0.0.1"].includes(location.hostname), picker=!!window.showDirectoryPicker;
 let folder=null;
 function store(mode,fn){return new Promise((ok,no)=>{const o=indexedDB.open("wheel",1);o.onupgradeneeded=()=>o.result.createObjectStore("k");o.onerror=no;
   o.onsuccess=()=>{const r=fn(o.result.transaction("k",mode).objectStore("k"));r.onsuccess=()=>ok(r.result);r.onerror=no}})}
@@ -340,5 +340,8 @@ $("sv").onclick=saveToServer;
 $("pick").onclick=()=>saveToFolder().catch(fail);
 $("ch").onclick=()=>choose().catch(fail);
 if(!served&&picker)store("readonly",k=>k.get("dir")).then(d=>{folder=folder||d;label()}).catch(()=>{});
+
+// On a website, keep a copy so the home-screen app also opens without a connection.
+if(web&&!served)navigator.serviceWorker?.register("sw.js").catch(e=>console.warn("No offline copy",e));
 
 buttons();
