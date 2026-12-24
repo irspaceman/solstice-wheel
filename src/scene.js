@@ -1,11 +1,8 @@
 // The world behind the wheel: a real-time 3D landscape. Models come from Blender (models/build.py).
 // Style homage to Dan McPharlin: airbrushed skies, coloured shadows, vast quiet forms in haze.
-// Exposes window.World = {cast(sun, moon, fresh) -> Promise}, or leaves it undefined without WebGL.
-(()=>{
-if(!window.THREE||!window.MODELS)return document.body.classList.add("no3d");
-const canvas=document.getElementById("world");
-let gl;
-try{gl=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){document.body.classList.add("no3d");return}
+// The ground view. views.js decides when it is shown.
+(window.VIEWS??={}).ground=canvas=>{
+const gl=new THREE.WebGLRenderer({canvas,antialias:true});let active=false,skin="idle";
 const T=THREE, still=matchMedia("(prefers-reduced-motion:reduce)");
 gl.setPixelRatio(Math.min(devicePixelRatio,1.75));
 gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;
@@ -26,12 +23,13 @@ const keys=["ground","rock","key","shade","planet","band"];
 const live={sky:P.idle.sky.map(c=>new T.Color(c)),stars:{value:P.idle.stars}};
 keys.forEach(k=>live[k]=new T.Color(P.idle[k]));
 let from=null,to=null,mixT=1;
+const dress=()=>["--panel","--ink","--accent"].forEach((v,i)=>document.documentElement.style.setProperty(v,P[skin].css[i]));
 function palette(name){
-  const p=P[name];
+  const p=P[name];skin=name;
   from={sky:live.sky.map(c=>c.clone()),stars:live.stars.value};keys.forEach(k=>from[k]=live[k].clone());
   to={sky:p.sky.map(c=>new T.Color(c)),stars:p.stars};keys.forEach(k=>to[k]=new T.Color(p[k]));
   mixT=0;
-  ["--panel","--ink","--accent"].forEach((v,i)=>document.documentElement.style.setProperty(v,p.css[i]));
+  dress();
 }
 
 /* ---------- helpers ---------- */
@@ -226,6 +224,7 @@ function aim(){
   const f=H/2/Math.tan(rad(16)),yaw=mouse.x*.16,h=EYE-mouse.y*2.2;
   camera.position.set(Math.sin(yaw)*view.d,h,Math.cos(yaw)*view.d);camera.lookAt(0,h,0);
   camera.setViewOffset(W,H,W/2-view.x,H/2-(HUB-h)/view.d*f-view.y,W,H);
+  VIEWS.eye(view.x,view.y,.62*f/view.d);
   scene.fog.near=view.d-8;scene.fog.far=view.d+620;
 }
 
@@ -236,10 +235,11 @@ const ease=t=>1-(1-t)**4, soft=t=>t*t*(3-2*t);
 function settle(sun,moon){place(S,sun);if(moon!=null)place(M,moon);join();glow()}
 function glow(){glyphs.forEach((g,i)=>{ // the sign a marker rests in wakes with a pale light
   g.material.emissiveIntensity=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i)?1.15:0})}
-window.World={cast(sun,moon,fresh){
+const signOf=(sun,moon)=>ELEMENTS[Math.floor((moon??sun)/30)%4];
+const api={cast(sun,moon,fresh){
   if(run)run.end();
   if(fresh){M.g.visible=M.spoke.visible=false;beam.visible=false}
-  palette(ELEMENTS[Math.floor((moon??sun)/30)%4]);
+  palette(signOf(sun,moon));
   if(still.matches){mixT=1;blend(1);settle(sun,moon);wake();return Promise.resolve()}
   return new Promise(done=>{
     const move=[];if(fresh)move.push([S,S.g.visible?S.d:0,sun]);if(moon!=null)move.push([M,S.d,moon]);
@@ -249,6 +249,14 @@ window.World={cast(sun,moon,fresh){
     run.guard=setTimeout(()=>run&&run.end(),4200);
   });
 }};
+// arrive already showing the current cast, if there is one
+api.show=(sun,moon)=>{
+  active=true;palette(sun==null?"idle":signOf(sun,moon));mixT=1;blend(1);
+  for(const k of [S,M])k.g.visible=k.spoke.visible=false;
+  if(sun!=null)settle(sun,moon);else{join();glow()}
+  frame(true);aim();if(still.matches)wake();else requestAnimationFrame(t=>{clock.last=t;tick(t)});
+};
+api.hide=()=>{active=false};
 function blend(t){live.sky.forEach((c,i)=>c.lerpColors(from.sky[i],to.sky[i],t));keys.forEach(k=>live[k].lerpColors(from[k],to[k],t));live.stars.value=from.stars+(to.stars-from.stars)*t;tint()}
 function tint(){hemi.color.copy(live.shade);hemi.groundColor.copy(live.ground);key.color.copy(live.key);scene.fog.color.copy(live.sky[3])}
 tint();glow();
@@ -266,20 +274,20 @@ function step(dt){
   mouse.x+=(mouse.tx-mouse.x)*k;mouse.y+=(mouse.ty-mouse.y)*k;
 }
 function tick(now){
-  if(still.matches)return;
+  if(still.matches||!active)return;
   step(Math.min(.05,(now-clock.last)/1000));clock.last=now;aim();gl.render(scene,camera);requestAnimationFrame(tick);
 }
 // with reduced motion the world is a still picture, redrawn only when something changes
-function wake(){if(still.matches){craft(0);frame(true);aim();gl.render(scene,camera)}}
-function resize(){frame(still.matches);wake()}
+function wake(){if(active&&still.matches){craft(0);frame(true);aim();gl.render(scene,camera)}}
+function resize(){if(active)frame(still.matches);wake()}
 new ResizeObserver(resize).observe(document.getElementById("console"));
 new MutationObserver(resize).observe(document.body,{attributes:true,attributeFilter:["class"]});
-addEventListener("resize",()=>{frame(true);wake()});
-still.addEventListener("change",()=>{if(still.matches)wake();else requestAnimationFrame(tick)});
-frame(true);craft(0);aim();
-if(still.matches)wake();else requestAnimationFrame(t=>{clock.last=t;tick(t)});
+addEventListener("resize",()=>{if(active)frame(true);wake()});
+still.addEventListener("change",()=>{if(still.matches)wake();else if(active)requestAnimationFrame(tick)});
+craft(0);
 
 // printed-paper grain over the picture
 const n=paint(160,160,(c,w,h)=>{const d=c.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=Math.random()<.5?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*11}c.putImageData(d,0,0)});
 document.getElementById("grain").style.backgroundImage=`url(${n.image.toDataURL()})`;
-})();
+return api;
+};

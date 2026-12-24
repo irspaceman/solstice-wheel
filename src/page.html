@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-sky="ground">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Solstice Wheel</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="ground" role="img"></canvas>
+<canvas id="space" role="img"></canvas>
+<div id="grain" aria-hidden="true"></div>
+<div id="film" aria-hidden="true"></div>
+<button id="eye" type="button" aria-label="Pass through the dark sphere to another place"></button>
+
+<header><h1>The Solstice Wheel</h1></header>
+
+<main>
+<div id="console">
+  <p>Hold your question in mind. Cast the Sun for the situation, then the Moon for your response to it.</p>
+  <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
+  <div class="keys">
+    <button id="bs" type="button"><i class="disc sun"></i>Cast Sun</button>
+    <button id="bm" type="button" disabled><i class="disc moon"></i>Cast Moon</button>
+  </div>
+  <details name="console"><summary>Enter degrees by hand</summary>
+    <form id="byhand" novalidate>
+      <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces).</p>
+      <div class="pair">
+        <label>Sun degree<input id="ms" type="number" min="1" max="360" step="any"></label>
+        <label>Moon degree<input id="mm" type="number" min="1" max="360" step="any"></label>
+      </div>
+      <button id="read">Read these degrees</button>
+      <p id="handerr" role="alert"></p>
+    </form>
+  </details>
+  <details name="console"><summary>Your birth chart (optional)</summary>
+    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
+    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
+    <button id="fill" type="button">Fill planets</button>
+    <div class="grid" id="natal"></div>
+    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
+  </details>
+</div>
+
+<article id="sheet" hidden>
+  <p id="asked" hidden></p>
+  <div id="out"></div>
+  <section>
+    <h2>Journal</h2>
+    <textarea id="note" rows="6" aria-label="Reflections" placeholder="Your reflections"></textarea>
+
+    <div id="bypath" hidden>
+      <label>Folder path<input id="path" placeholder="~/Documents/MyVault/Divination"></label>
+      <button id="sv" type="button">Save to folder</button>
+    </div>
+    <div id="bypick" hidden>
+      <button id="pick" type="button">Save to folder</button>
+      <button id="ch" type="button" class="quiet">Change folder</button>
+      <small id="where"></small>
+    </div>
+    <div class="row">
+      <button id="ob" type="button">Save to Obsidian</button>
+      <a id="dl" class="button quiet">Save file</a>
+      <button id="cp" type="button" class="quiet">Copy</button>
+    </div>
+    <p id="done" role="status"></p>
+    <details><summary>Saving options</summary>
+      <div class="pair">
+        <label>Obsidian vault name<input id="vault" placeholder="Last opened vault"></label>
+        <label>Folder in that vault<input id="vfolder" placeholder="Top level"></label>
+      </div>
+      <p><b>Save to Obsidian</b> creates the note in your vault, and leaves a copy of it on the clipboard.</p>
+      <p><b>Save file</b> goes to your downloads folder. Right-click it and pick <b>Save Link As</b> to choose any folder. To be asked every time, turn on “Always ask you where to save files” in Firefox settings, or “Ask where to save each file” in Brave’s download settings.</p>
+      <p>In Brave you can also turn on <b>brave://flags/#file-system-access-api</b> and open this page as a file. It then remembers one folder and saves there directly.</p>
+    </details>
+  </section>
+</article>
+</main>
+<p id="status" role="status"></p>
+<div id="fade" aria-hidden="true"></div>
+
+<script src="three.min.js"></script>
+<script src="models.js"></script>
+<script src="space-models.js"></script>
+<script src="scene.js"></script>
+<script src="space.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

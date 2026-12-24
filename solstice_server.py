@@ -5,7 +5,6 @@ from pathlib import Path
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 PAGE = Path(__file__).with_name("solstice-wheel.html")
-ASSETS = {".css": "text/css", ".js": "text/javascript"}
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body, kind="text/plain"):
@@ -21,11 +20,6 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.local() and self.path == "/":
             return self.reply(200, PAGE.read_bytes(), "text/html")
-        # only plain file names inside assets/, so nothing else on the computer is reachable
-        asset = re.fullmatch(r"/assets/([a-z0-9.]+)", self.path)
-        file = PAGE.parent / "assets" / asset[1] if asset else None
-        if self.local() and file and file.suffix in ASSETS and file.is_file():
-            return self.reply(200, file.read_bytes(), ASSETS[file.suffix])
         self.reply(404, "Not found")
 
     def do_POST(self):
