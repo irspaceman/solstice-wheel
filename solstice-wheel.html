@@ -3,398 +3,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Solstice Wheel</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap">
-<style>
-:root{--bg:#f3f4f8;--card:#fff;--ink:#20233f;--mute:#62668a;--sun:#9a6200;--moon:#4660b0;--line:#d8dbea;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#111329;--card:#1a1d3a;--ink:#eceaf6;--mute:#a4a8cc;--sun:#f0b54a;--moon:#9db2ff;--line:#343962;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0 auto;max-width:44rem;padding:2rem 1rem;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
-h1,h2,summary{font-family:"Palatino Linotype",Palatino,Georgia,serif;font-weight:400}
-h1{font-size:2.4rem;margin:0;text-align:center}
-h1+p{text-align:center;color:var(--mute)}
-h2{font-size:1.3rem;margin:.2rem 0 .6rem}
-summary{font-size:1.15rem;cursor:pointer}
-input,button,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.5rem .75rem}
-input,textarea{width:100%;margin:.25rem 0}
-button{cursor:pointer;margin:.3rem .3rem .3rem 0}
-button:hover:enabled{border-color:var(--moon)}
-button:disabled{opacity:.45}
-:focus-visible{outline:2px solid var(--moon)}
-section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.25rem;margin:1rem 0}
-svg{display:block;width:min(100%,18rem);margin:1rem auto}
-label{display:block;font-size:.9rem;color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.5rem}
-.hex{font-size:2.6rem;line-height:1;margin-right:.5rem;vertical-align:middle;color:var(--sun)}
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<body>
+<canvas id="world" role="img" aria-label="A great ring marked with the twelve signs stands on an alien plain. The Sun and Moon you cast travel around it."></canvas>
+<div id="grain" aria-hidden="true"></div>
 
-h1,h2,summary,.band{font-family:"Cormorant Garamond",Palatino,Georgia,serif}
-h1{font-size:clamp(3rem,11vw,5.5rem);line-height:1;margin:1rem 0}
-section,details{background:transparent;border-width:1px 0 0;border-radius:0;padding:1.25rem 0}
-button{border-radius:99px;padding:.55rem 1.4rem;border-color:var(--ink)}
-button:hover:enabled{background:var(--ink);color:var(--bg)}
-body{overflow-x:hidden}
-.band{width:100vw;margin-left:calc(50% - 50vw);overflow:hidden;white-space:nowrap;border-block:1px solid var(--line);font-size:2.4rem;padding:.25rem 0}
-.band div{display:inline-block;animation:run 60s linear infinite}
-.band.back{font-style:italic;color:var(--mute);border-top:0}
-.band.back div{animation-direction:reverse;animation-duration:80s}
-.band:hover div{animation-play-state:paused}
-.band span{padding-right:2rem}
-.band{white-space:normal;text-align:center;font-size:1.5rem}.band div{animation:none}
-</style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;700&display=swap">
-<style>
-:root{--bg:#fff6df;--card:#fff;--ink:#111;--mute:#333;--sun:#c2410c;--moon:#2438d6;--line:#111;--a:#ffd43b;--b:#ff8fc7;--c:#8ce8c0}
-@media(prefers-color-scheme:dark){:root{--bg:#171722;--card:#242434;--ink:#fff6df;--mute:#ddd6c4;--sun:#ffb03b;--moon:#9db2ff;--line:#fff6df;--a:#5c4a00;--b:#70284f;--c:#14533c}}
-body{font-family:"Space Grotesk",system-ui,sans-serif;background-image:linear-gradient(#8882 1px,transparent 1px),linear-gradient(90deg,#8882 1px,transparent 1px);background-size:28px 28px}
-h1,h2,summary,.band{font-family:"Archivo Black",Impact,sans-serif}
-h1{font-size:clamp(2.4rem,9vw,4.4rem);text-transform:uppercase;background:var(--a);border:4px solid var(--line);box-shadow:8px 8px 0 var(--line);padding:1rem}
-.shapes{display:flex;justify-content:center;gap:1.5rem;margin:1.5rem 0}
-.shapes i{width:64px;height:64px;background:center/contain no-repeat}
-section,details{background:var(--card);border:3px solid var(--line);border-radius:0;box-shadow:6px 6px 0 var(--line);padding:1.25rem;margin:1.75rem 0}
-section h2{background:var(--c);border-bottom:3px solid var(--line);margin:-1.25rem -1.25rem 1rem;padding:.6rem 1.25rem;font-size:1.1rem}
+<header><h1>The Solstice Wheel</h1></header>
 
-details details{box-shadow:none}
-input,textarea,button{border:3px solid var(--line);border-radius:0}
-button{font-weight:700;background:var(--a);box-shadow:4px 4px 0 var(--line)}
-button:hover:enabled{background:var(--b);color:var(--ink)}
-button:active:enabled{transform:translate(4px,4px);box-shadow:none}
-.band,.band.back{width:auto;margin:.75rem 0;border:3px solid var(--line);background:var(--b);color:var(--ink);font-size:1rem;font-style:normal;padding:.5rem}
-.band.back{background:var(--c)}
-.band span{padding:0 .5rem}
-svg{background:var(--card);border-radius:50%;border:3px solid var(--line);box-shadow:6px 6px 0 var(--line)}
-</style>
-<style>
-:root{--bg:#d9d5cb;--card:#e8e4da;--ink:#191b1b;--mute:#474b49;--sun:#7c3f2a;--moon:#3d5666;--line:#191b1b;--a:#b39354;--b:#a9b2b6;--c:#9aa089}
-@media(prefers-color-scheme:dark){:root{--bg:#141617;--card:#202325;--ink:#e3ded2;--mute:#b3afa4;--sun:#c98a5e;--moon:#9fb6c4;--line:#8b887e;--a:#6b552a;--b:#34444f;--c:#414a37}}
-h1{letter-spacing:.04em;background:#25292b;color:#e3ded2;border-width:3px;box-shadow:6px 6px 0 var(--a)}
-section,details,input,textarea,button,.band{border-width:2px}
-section h2{border-bottom-width:2px}
-.shapes i{width:56px;height:56px}
-svg{border-width:2px}
-</style>
-<style>
-:root{--bg:#0c0c0b;--card:#0c0c0b;--ink:#b89b5e;--mute:#b89b5e;--sun:#b89b5e;--moon:#b89b5e;--line:#b89b5e;--a:#0c0c0b;--b:#b89b5e;--c:#0c0c0b;color-scheme:dark}
-body{background-image:linear-gradient(#b89b5e33 1px,transparent 1px),linear-gradient(90deg,#b89b5e33 1px,transparent 1px);background-size:44px 44px}
-h1,section,details,button,button:active:enabled,svg{box-shadow:none}
-h1{background:#0c0c0b;color:#b89b5e}
-button:active:enabled{transform:none}
-button:hover:enabled{background:#b89b5e;color:#0c0c0b}
-::placeholder{color:#b89b5e;opacity:.6}
-svg.art{width:100%;margin:1.5rem 0;background:none;border:0;border-radius:0}
-</style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Workbench&family=Sansation:wght@400;700&display=swap">
-<style>
-body,input,button,textarea{font-family:"Sansation",system-ui,sans-serif}
-h1,h2,summary{font-family:"Workbench",monospace;font-weight:400}
-[lang="zh-Hant"]{font-family:"Noto Serif TC","Songti TC",PMingLiU,serif;font-size:1.1em}
-</style>
-<h1>The Solstice Wheel</h1>
-<div class="shapes" aria-hidden="true"><i style='background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%20stroke%3D%27%230c0c0b%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27miter%27%20stroke-miterlimit%3D%2712%27%3E%3Cpath%20fill%3D%27%23b89b5e%27%20d%3D%27M50%201L56%2030%2074%2012%2070%2036%2093%2030%2076%2046%2099%2050%2076%2054%2093%2070%2070%2064%2074%2088%2056%2070%2050%2099%2044%2070%2026%2088%2030%2064%207%2070%2024%2054%201%2050%2024%2046%207%2030%2030%2036%2026%2012%2044%2030Z%27%2F%3E%3Cpath%20fill%3D%27%230c0c0b%27%20d%3D%27M50%2032L68%2050%2050%2068%2032%2050Z%27%2F%3E%3C%2Fsvg%3E)'></i><i style='background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%20stroke%3D%27%230c0c0b%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27miter%27%20stroke-miterlimit%3D%2712%27%3E%3Cpath%20fill%3D%27%23b89b5e%27%20d%3D%27M50%201L57%2043%2099%2050%2057%2057%2050%2099%2043%2057%201%2050%2043%2043Z%27%2F%3E%3Cpath%20fill%3D%27%230c0c0b%27%20d%3D%27M50%2034L66%2050%2050%2066%2034%2050Z%27%2F%3E%3C%2Fsvg%3E)'></i><i style='background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%20stroke%3D%27%230c0c0b%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27miter%27%20stroke-miterlimit%3D%2712%27%3E%3Cpath%20fill%3D%27%23b89b5e%27%20d%3D%27M68%203A49%2049%200%201%200%2097%2072C55%2090%2030%2040%2068%203Z%27%2F%3E%3C%2Fsvg%3E)'></i></div>
-<svg class="art" viewBox="0 0 600 220" aria-hidden="true">
-<g fill="#b89b5e"><path d='M376.3,153.8L414.0,139.5L374.2,145.9Z'/><path d='M369.5,134.6L429.9,95.0L365.4,127.5Z'/><path d='M358.0,117.8L383.4,86.6L352.2,112.0Z'/><path d='M342.5,104.6L375.0,40.1L335.4,100.5Z'/><path d='M324.1,95.8L330.5,56.0L316.2,93.7Z'/><path d='M304.1,92.1L300.0,20.0L295.9,92.1Z'/><path d='M283.8,93.7L269.5,56.0L275.9,95.8Z'/><path d='M264.6,100.5L225.0,40.1L257.5,104.6Z'/><path d='M247.8,112.0L216.6,86.6L242.0,117.8Z'/><path d='M234.6,127.5L170.1,95.0L230.5,134.6Z'/><path d='M225.8,145.9L186.0,139.5L223.7,153.8Z'/><path d="M235 170A65 65 0 0 1 365 170Z"/>
-<path d="M75 28l5 17 17 5-17 5-5 17-5-17-17-5 17-5zM525 58l4 13 13 4-13 4-4 13-4-13-13-4 13-4z"/>
-<path d="M528 8a20 20 0 1 0 22 30C530 44 516 24 528 8z"/></g>
-<path d="M0 205L110 115 165 162 225 122 300 185 385 118 440 160 495 100 600 205Z" fill="#0c0c0b" stroke="#b89b5e" stroke-width="3"/>
-<path d="M0 214H600" stroke="#b89b5e" stroke-width="2"/></svg>
-<p>Hold your question in mind. Cast the Sun for the situation, then the Moon for your response to it.</p>
-<input id="q" placeholder="Your question" aria-label="Your question">
-<button id="bs">Cast Sun</button><button id="bm" disabled>Cast Moon</button>
-<p>Or enter degrees you drew by hand, from 1 (the 1st degree of Aries) to 360 (the 30th of Pisces):</p>
-<input id="ms" type="number" min="1" max="360" step="any" placeholder="Sun degree" aria-label="Sun degree">
-<input id="mm" type="number" min="1" max="360" step="any" placeholder="Moon degree" aria-label="Moon degree">
-<button id="read">Read these degrees</button>
-<details><summary>Your birth chart (optional)</summary>
-<p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
-<input id="born" type="datetime-local" aria-label="Birth date and time in UTC"><button id="fill">Fill planets</button>
-<div class="grid" id="natal"></div>
-<label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label></details>
-<div id="out" aria-live="polite"></div>
-<script>
-const signs="Aries,Taurus,Gemini,Cancer,Leo,Virgo,Libra,Scorpio,Sagittarius,Capricorn,Aquarius,Pisces".split(",");
-const majors="The Emperor,The Hierophant,The Lovers,The Chariot,Strength,The Hermit,Justice,Death,Temperance,The Devil,The Star,The Moon".split(",");
-const suits=["Wands","Pentacles","Swords","Cups"];
-const rulers=["Mars","Sun","Venus","Mercury","Moon","Saturn","Jupiter"];
-// trigram value: bottom line is the highest bit
-const tri=["Earth","Mountain","Water","Wind","Thunder","Fire","Lake","Heaven"];
-const order=[7,4,2,1,0,3,5,6];
-const kw=[[1,34,5,26,11,9,14,43],[25,51,3,27,24,42,21,17],[6,40,29,4,7,59,64,47],[33,62,39,52,15,53,56,31],[12,16,8,23,2,20,35,45],[44,32,48,18,46,57,50,28],[13,55,63,22,36,37,30,49],[10,54,60,41,19,61,38,58]];
-const names=("Creative,Receptive,Difficulty at the Start,Youthful Folly,Waiting,Conflict,The Army,Holding Together,Small Taming,Treading,Peace,Standstill,Fellowship,Great Possession,Modesty,Enthusiasm,Following,Repairing Decay,Approach,Contemplation,Biting Through,Grace,Splitting Apart,Return,Innocence,Great Taming,Nourishment,Great Excess,The Abysmal,The Clinging,Influence,Duration,Retreat,Great Power,Progress,Darkening of the Light,The Family,Opposition,Obstruction,Deliverance,Decrease,Increase,Breakthrough,Coming to Meet,Gathering,Pushing Upward,Oppression,The Well,Revolution,The Cauldron,The Arousing,Keeping Still,Development,The Marrying Maiden,Abundance,The Wanderer,The Gentle,The Joyous,Dispersion,Limitation,Inner Truth,Small Excess,After Completion,Before Completion").split(",");
+<main>
+<div id="console">
+  <p>Hold your question in mind. Cast the Sun for the situation, then the Moon for your response to it.</p>
+  <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
+  <div class="keys">
+    <button id="bs" type="button"><i class="disc sun"></i>Cast Sun</button>
+    <button id="bm" type="button" disabled><i class="disc moon"></i>Cast Moon</button>
+  </div>
+  <details name="console"><summary>Enter degrees by hand</summary>
+    <form id="byhand" novalidate>
+      <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces).</p>
+      <div class="pair">
+        <label>Sun degree<input id="ms" type="number" min="1" max="360" step="any"></label>
+        <label>Moon degree<input id="mm" type="number" min="1" max="360" step="any"></label>
+      </div>
+      <button id="read">Read these degrees</button>
+      <p id="handerr" role="alert"></p>
+    </form>
+  </details>
+  <details name="console"><summary>Your birth chart (optional)</summary>
+    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
+    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
+    <button id="fill" type="button">Fill planets</button>
+    <div class="grid" id="natal"></div>
+    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
+  </details>
+</div>
 
-const zh=`乾|元亨利貞。
-坤|元亨，利牝馬之貞。君子有攸往，先迷後得主，利西南得朋，東北喪朋。安貞吉。
-屯|元亨利貞，勿用有攸往，利建侯。
-蒙|亨。匪我求童蒙，童蒙求我。初筮告，再三瀆，瀆則不告。利貞。
-需|有孚，光亨，貞吉。利涉大川。
-訟|有孚，窒惕，中吉，終凶。利見大人，不利涉大川。
-師|貞，丈人吉，无咎。
-比|吉。原筮，元永貞，无咎。不寧方來，後夫凶。
-小畜|亨。密雲不雨，自我西郊。
-履|履虎尾，不咥人，亨。
-泰|小往大來，吉亨。
-否|否之匪人，不利君子貞，大往小來。
-同人|同人于野，亨。利涉大川，利君子貞。
-大有|元亨。
-謙|亨，君子有終。
-豫|利建侯行師。
-隨|元亨利貞，无咎。
-蠱|元亨，利涉大川。先甲三日，後甲三日。
-臨|元亨利貞。至于八月有凶。
-觀|盥而不薦，有孚顒若。
-噬嗑|亨。利用獄。
-賁|亨。小利有攸往。
-剝|不利有攸往。
-復|亨。出入无疾，朋來无咎。反復其道，七日來復，利有攸往。
-无妄|元亨利貞。其匪正有眚，不利有攸往。
-大畜|利貞，不家食吉，利涉大川。
-頤|貞吉。觀頤，自求口實。
-大過|棟橈，利有攸往，亨。
-坎|習坎，有孚，維心亨，行有尚。
-離|利貞，亨。畜牝牛，吉。
-咸|亨，利貞，取女吉。
-恆|亨，无咎，利貞，利有攸往。
-遯|亨，小利貞。
-大壯|利貞。
-晉|康侯用錫馬蕃庶，晝日三接。
-明夷|利艱貞。
-家人|利女貞。
-睽|小事吉。
-蹇|利西南，不利東北；利見大人，貞吉。
-解|利西南，无所往，其來復吉。有攸往，夙吉。
-損|有孚，元吉，无咎，可貞，利有攸往。曷之用？二簋可用享。
-益|利有攸往，利涉大川。
-夬|揚于王庭，孚號，有厲，告自邑，不利即戎，利有攸往。
-姤|女壯，勿用取女。
-萃|亨。王假有廟，利見大人，亨，利貞。用大牲吉，利有攸往。
-升|元亨，用見大人，勿恤，南征吉。
-困|亨，貞，大人吉，无咎，有言不信。
-井|改邑不改井，无喪无得，往來井井。汔至，亦未繘井，羸其瓶，凶。
-革|己日乃孚，元亨利貞，悔亡。
-鼎|元吉，亨。
-震|亨。震來虩虩，笑言啞啞。震驚百里，不喪匕鬯。
-艮|艮其背，不獲其身，行其庭，不見其人，无咎。
-漸|女歸吉，利貞。
-歸妹|征凶，无攸利。
-豐|亨，王假之，勿憂，宜日中。
-旅|小亨，旅貞吉。
-巽|小亨，利有攸往，利見大人。
-兌|亨，利貞。
-渙|亨。王假有廟，利涉大川，利貞。
-節|亨。苦節不可貞。
-中孚|豚魚吉，利涉大川，利貞。
-小過|亨，利貞。可小事，不可大事。飛鳥遺之音，不宜上宜下，大吉。
-既濟|亨小，利貞。初吉終亂。
-未濟|亨。小狐汔濟，濡其尾，无攸利。`.split('\n').map(l=>l.split('|'));
-function hex(v){
-  const n=kw[order.indexOf(v>>3)][order.indexOf(v&7)];
-  return {n,label:`<span class="hex">${String.fromCodePoint(0x4DBF+n)}</span>${n}, ${names[n-1]} <span lang="zh-Hant">${zh[n-1][0]}</span><br><span lang="zh-Hant">${zh[n-1][1]}</span>`,tri:`${tri[v&7]} over ${tri[v>>3]}`};
-}
-function reading(d){
-  const s=Math.floor(d/30), dec=Math.floor(d/10), inSign=d%30;
-  const rank=[2,5,8][s%3]+Math.floor(inSign/10);
-  // Fu Xi circle: Return (24) starts at 0° Capricorn, the December solstice
-  const arc=((d+90)%360)/5.625, i=Math.floor(arc), v=i<32?32+i:63-i;
-  const line=Math.floor((arc-i)*6)+1;
-  const changed=v^(1<<(6-line));
-  return {d,s,inSign,line,now:hex(v),next:hex(changed),shadow:hex(63-v),
-    card:`${rank} of ${suits[s%4]}`,major:majors[s],ruler:rulers[dec%7]};
-}
-const degName=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}° (wheel degree ${Math.floor(d)+1})`;
-function block(title,r){
-  return `<section><h2>${title}: ${degName(r.d)}</h2>
-  <p>Tarot: <b>${r.card}</b> (decan of ${r.ruler}), under <b>${r.major}</b></p>
-  <p>Yijing: ${r.now.label}<br>${r.now.tri}. Moving line ${r.line}.</p>
-  <p>Becoming: ${r.next.label}</p>
-  <p>Shadow, from the opposite side of the wheel: ${r.shadow.label}</p></section>`;
-}
-function aspect(a,b){
-  let x=Math.abs(a-b); if(x>180)x=360-x;
-  const t=[[0,"Conjunction: your response and the situation are one thing. Read them fused."],[60,"Sextile: an opening exists if you act on it."],[90,"Square: friction. The response has to work against the situation."],[120,"Trine: support flows. Watch for complacency."],[180,"Opposition: you are facing the other half. Look for balance."]].find(([g])=>Math.abs(x-g)<=6);
-  return `<section><h2>How they meet (${x.toFixed(1)}° apart)</h2><p>${t?t[1]:"No major aspect: the two move independently. Read the situation first, then ask what your response is actually aimed at."}</p></section>`;
-}
-function wheel(a,b){
-  const pt=(d,r)=>{const t=Math.PI-d*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
-  // zodiac drawn counterclockwise, 0° Aries at the left
-  const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
-  let g="";
-  for(let k=0;k<12;k++){const [x,y]=p(k*30,90),[u,w]=p(k*30,78);g+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="var(--line)"/>`}
-  const dot=(d,c,l)=>{if(d==null)return "";const [x,y]=p(d,66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="9" fill="${c}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="var(--bg)">${l}</text>`};
-  return `<svg viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--line)"/>${g}${dot(a,"var(--sun)","S")}${dot(b,"var(--moon)","M")}</svg>`;
-}
-let sun=null,moon=null;
-const $=id=>document.getElementById(id);
-function show(){
-  let h=wheel(sun,moon)+($("q").value?`<p><i>${$("q").value.replace(/</g,"&lt;")}</i></p>`:"");
-  h+=block("Sun",reading(sun));
-  if(moon!=null)h+=block("Moon",reading(moon))+aspect(sun,moon);
-  $("out").innerHTML=h;
-}
-// mixes the moment you click with the system's random source
-function cast(){const u=crypto.getRandomValues(new Uint32Array(1))[0]/2**32;return (u*360+performance.now()%360)%360}
-$("bs").onclick=()=>{sun=cast();moon=null;$("bm").disabled=false;show()};
-$("bm").onclick=()=>{moon=cast();$("bm").disabled=true;show()};
-$("read").onclick=()=>{
-  const ok=v=>v!==""&&+v>=1&&+v<361;
-  if(!ok($("ms").value)||($("mm").value!==""&&!ok($("mm").value))){$("out").textContent="Enter a Sun degree from 1 to 360. The Moon degree is optional.";return}
-  sun=$("ms").value-1;moon=$("mm").value===""?null:$("mm").value-1;$("bm").disabled=moon!=null;show();
-};
-</script>
-<div id="extra"></div>
-<script>
-const bodies="Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn,Uranus,Neptune,Pluto".split(",");
-const points=[...bodies,"Ascendant","Midheaven"];
-const outer=["Jupiter","Saturn","Uranus","Neptune","Pluto"];
-// JPL approximate elements (1800-2050): a,e,I,L,peri,node, then change per century
-const el={
-Mercury:[.38709927,.20563593,7.00497902,252.2503235,77.45779628,48.33076593,3.7e-7,1.906e-5,-.00594749,149472.67411175,.16047689,-.12534081],
-Venus:[.72333566,.00677672,3.39467605,181.9790995,131.60246718,76.67984255,3.9e-6,-4.107e-5,-.0007889,58517.81538729,.00268329,-.27769418],
-Earth:[1.00000261,.01671123,-1.531e-5,100.46457166,102.93768193,0,5.62e-6,-4.392e-5,-.01294668,35999.37244981,.32327364,0],
-Mars:[1.52371034,.0933941,1.84969142,-4.55343205,-23.94362959,49.55953891,1.847e-5,7.882e-5,-.00813131,19140.30268499,.44441088,-.29257343],
-Jupiter:[5.202887,.04838624,1.30439695,34.39644051,14.72847983,100.47390909,-.00011607,-.00013253,-.00183714,3034.74612775,.21252668,.20469106],
-Saturn:[9.53667594,.05386179,2.48599187,49.95424423,92.59887831,113.66242448,-.0012506,-.00050991,.00193609,1222.49362201,-.41897216,-.28867794],
-Uranus:[19.18916464,.04725744,.77263783,313.23810451,170.9542763,74.01692503,-.00196176,-4.397e-5,-.00242939,428.48202785,.40805281,.04240589],
-Neptune:[30.06992276,.00859048,1.77004347,-55.12002969,44.96476227,131.78422574,.00026291,5.105e-5,.00035372,218.45945325,-.32241464,-.00508664],
-Pluto:[39.48211675,.2488273,17.14001206,238.92903833,224.06891629,110.30393684,-.00031596,5.17e-5,4.818e-5,145.20780515,-.04062942,-.01183482]};
-const R=Math.PI/180, mod=x=>((x%360)+360)%360, sin=x=>Math.sin(x*R), cos=x=>Math.cos(x*R);
-function helio(n,T){
-  const [a,e,I,L,w,O]=el[n].slice(0,6).map((v,i)=>v+el[n][i+6]*T);
-  const M=mod(L-w)*R;let E=M;
-  for(let k=0;k<8;k++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
-  const x=a*(Math.cos(E)-e), y=a*Math.sqrt(1-e*e)*Math.sin(E), p=w-O;
-  const u=x*cos(p)-y*sin(p), v=x*sin(p)+y*cos(p);
-  return [u*cos(O)-v*sin(O)*cos(I), u*sin(O)+v*cos(O)*cos(I)];
-}
-function sky(date){
-  const T=(date/864e5+2440587.5-2451545)/36525, E=helio("Earth",T), out={};
-  for(const n of bodies){
-    if(n==="Moon"){
-      const M=134.963+477198.868*T,D=297.850+445267.112*T;
-      out[n]=mod(218.316+481267.881*T+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(357.529+35999.05*T)-.114*sin(2*(93.272+483202.018*T)));
-    }else{
-      const P=n==="Sun"?[0,0]:helio(n,T);
-      out[n]=mod(Math.atan2(P[1]-E[1],P[0]-E[0])/R+1.397*T);
-    }
-  }
-  return out;
-}
-const fmt=d=>{const m=Math.floor(mod(d)*60);return `${Math.floor(m/60)%30} ${signs[Math.floor(m/1800)]} ${String(m%60).padStart(2,"0")}`};
-function parse(t){
-  const n=(t.match(/\d+(\.\d+)?/g)||[]).map(Number), w=t.match(/[a-z]{3,}/i);
-  if(!n.length)return null;
-  if(!w)return n[0]<360?n[0]:null;
-  const s=signs.findIndex(x=>x.slice(0,3).toLowerCase()===w[0].slice(0,3).toLowerCase());
-  return s<0||n[0]>=30?null:s*30+n[0]+(n[1]||0)/60;
-}
-$("natal").innerHTML=points.map(n=>`<label>${n}<input data-p="${n}"></label>`).join("");
-const fields=[...document.querySelectorAll("[data-p]")];
-function save(){try{localStorage.setItem("wheelChart",JSON.stringify([...fields.map(f=>f.value),$("orb").value]))}catch(e){}}
-try{const v=JSON.parse(localStorage.getItem("wheelChart"));if(v){fields.forEach((f,i)=>f.value=v[i]||"");$("orb").value=v[12]||5}}catch(e){}
-$("fill").onclick=()=>{if(!$("born").value)return;const k=sky(new Date($("born").value+"Z"));fields.forEach(f=>{if(k[f.dataset.p]!=null)f.value=fmt(k[f.dataset.p])});save();if(sun!=null)show()};
-const gap=(a,b)=>{const x=Math.abs(mod(a-b));return x>180?360-x:x};
-let stamp,last,notes=[];
-function consider(){
-  const orb=+$("orb").value||0, now=sky(stamp), lines=[];
-  const chart=fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null);
-  const bad=fields.filter(f=>f.value&&parse(f.value)==null).map(f=>f.dataset.p);
-  if(bad.length)lines.push(`Could not read: ${bad.join(", ")}.`);
-  for(const [who,d] of [["Sun",sun],["Moon",moon]]){
-    if(d==null)continue;
-    const hit=chart.filter(([,x])=>gap(d,x)<=orb), tr=bodies.filter(n=>gap(d,now[n])<=orb);
-    hit.forEach(([n,x])=>lines.push(`Cast ${who} conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`));
-    if(!chart.length)lines.push(`Cast ${who}: no birth chart entered, so natal contacts were not checked.`);
-    else if(!hit.length)lines.push(`Cast ${who} touches no natal placement: take a mental, focused reading of the content.`);
-    tr.forEach(n=>lines.push(`Cast ${who} conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`));
-    tr.forEach(t=>hit.forEach(([n])=>lines.push(`Transit focus: current ${t} and your natal ${n} both meet cast ${who}. Read this as commentary on that transit.`)));
-  }
-  if(moon!=null){
-    const a=reading(sun),b=reading(moon);
-    if(a.card.split(" ").pop()===b.card.split(" ").pop())lines.push(`Both cards are ${a.card.split(" ").pop()}: that suit’s element is emphasized.`);
-    if(a.ruler===b.ruler)lines.push(`Both decans are ruled by ${a.ruler}: consider where it sits now and in your chart.`);
-  }
-  return {lines,now};
-}
-const base=show;
-show=function(){
-  base();
-  const key=sun+"";if(key!==last){last=key;stamp=new Date();$("note")&&($("note").value="")}
-  const {lines,now}=consider();notes=lines;
-  const old=$("note")?$("note").value:"";
-  $("extra").innerHTML=`<section><h2>Considerations</h2><ul>${lines.map(l=>`<li>${l}</li>`).join("")||"<li>No further contacts.</li>"}</ul>
-  <details><summary>Sky at the time of the cast</summary><p>${bodies.map(n=>`${n}: ${fmt(now[n])}`).join("<br>")}</p></details></section>
-  <section><h2>Journal</h2><textarea id="note" rows="5" aria-label="Reflections" placeholder="Your reflections"></textarea><button id="dl">Download Markdown</button><button id="cp">Copy Markdown</button><span id="done"></span></section>`;
-  $("note").value=old;
-  $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([markdown()],{type:"text/markdown"}));
-    a.download=`solstice-${stamp.toISOString().slice(0,19).replace(/:/g,"")}.md`;a.click()};
-  $("cp").onclick=()=>navigator.clipboard.writeText(markdown()).then(()=>$("done").textContent="Copied",()=>$("done").textContent="Copy failed. Use Download instead.");
-};
-function markdown(){
-  const plain=h=>h.label.replace("</span>"," ").replace("<br>","\n  - ").replace(/<[^>]+>/g,"");
-  const part=(t,d)=>{const r=reading(d);return `## ${t}: ${degName(d)}\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${plain(r.now)}\n- Moving line: ${r.line}\n- Becoming: ${plain(r.next)}\n- Shadow: ${plain(r.shadow)}\n\n`};
-  let meet="";
-  if(moon!=null){const x=document.createElement("div");x.innerHTML=aspect(sun,moon);meet=`## ${x.querySelector("h2").textContent}\n\n${x.querySelector("p").textContent}\n\n`}
-  return `---\ndate: ${stamp.toISOString()}\ntags: [divination, solstice-wheel]\nsun: "${degName(sun)}"\n${moon!=null?`moon: "${degName(moon)}"\n`:""}---\n\n# Solstice Wheel cast\n\n**Question:** ${$("q").value||"(none)"}\n\n`
-  +part("Sun",sun)+(moon!=null?part("Moon",moon):"")+meet
-  +`## Considerations\n\n${notes.map(l=>"- "+l).join("\n")}\n\n## Reflections\n\n${$("note").value}\n`;
-}
-[...fields,$("orb")].forEach(f=>f.onchange=()=>{save();if(sun!=null)show()});
-</script>
-<script>
-// each list is written twice so the loop has no seam
-function band(){}
-const idleSigns=()=>band("m1",signs), idleHex=()=>band("m2",names.slice(0,16));
-idleSigns();idleHex();
-const withCons=show;
-show=function(){
-  withCons();
-  const c=[sun,moon].filter(d=>d!=null).map(reading);
-  band("m1",c.flatMap(r=>[degName(r.d).split(" (")[0],r.card,r.major]));
-  band("m2",c.flatMap(r=>[r.now,r.next,r.shadow].map(h=>names[h.n-1])));
-};
-</script>
-<script>
-// remembers the chosen folder between visits where the browser allows it
-let folder=null;
-function store(mode,fn){return new Promise((ok,no)=>{const o=indexedDB.open("wheel",1);o.onupgradeneeded=()=>o.result.createObjectStore("k");o.onerror=no;
-  o.onsuccess=()=>{const r=fn(o.result.transaction("k",mode).objectStore("k"));r.onsuccess=()=>ok(r.result);r.onerror=no}})}
-store("readonly",k=>k.get("dir")).then(d=>{folder=folder||d;label()}).catch(()=>{});
-function label(){if($("where"))$("where").textContent=folder?`Folder: ${folder.name}`:"No folder chosen"}
-async function choose(){folder=await showDirectoryPicker({mode:"readwrite"});store("readwrite",k=>k.put(folder,"dir")).catch(()=>{});label()}
-async function saveNote(){
-  if(!folder)await choose();
-  if(await folder.requestPermission({mode:"readwrite"})!=="granted")throw new Error("permission was not granted");
-  const stem=`solstice-${stamp.toISOString().slice(0,19).replace(/:/g,"")}`;
-  let name=stem+".md";
-  // never overwrite a note that may have been edited in Obsidian
-  for(let i=2;;i++){try{await folder.getFileHandle(name);name=`${stem}-${i}.md`}catch(e){if(e.name==="NotFoundError")break;throw e}}
-  const w=await(await folder.getFileHandle(name,{create:true})).createWritable();
-  await w.write(markdown());await w.close();
-  $("done").textContent=`Saved ${name}`;
-}
-const fail=e=>{if(e.name!=="AbortError")$("done").textContent=`Could not save: ${e.message}`};
-const withMarquee=show;
-show=function(){
-  withMarquee();
-  $("dl").insertAdjacentHTML("beforebegin",'<button id="sv">Save to folder</button><button id="ch">Change folder</button>');
-  $("done").insertAdjacentHTML("afterend",'<p id="where"></p>');label();
-  if(!window.showDirectoryPicker){$("sv").disabled=$("ch").disabled=true;$("where").textContent="Folder saving needs Chrome or Edge on a computer. Use Download instead.";return}
-  $("sv").onclick=()=>saveNote().catch(fail);
-  $("ch").onclick=()=>choose().catch(fail);
-};
-</script>
-<script>
-// when opened through solstice_server.py, save to a typed folder path in any browser
-const withPicker=show;
-show=function(){
-  withPicker();
-  if(!location.protocol.startsWith("http"))return;
-  $("ch").hidden=true;$("sv").disabled=false;
-  $("where").innerHTML='<label>Folder path<input id="path" placeholder="~/Documents/MyVault/Divination"></label>';
-  try{$("path").value=localStorage.getItem("wheelPath")||""}catch(e){}
-  $("sv").onclick=async()=>{
-    try{
-      const r=await fetch("/save",{method:"POST",headers:{"X-Wheel":"1"},body:JSON.stringify({folder:$("path").value,name:`solstice-${stamp.toISOString().slice(0,19).replace(/:/g,"")}.md`,text:markdown()})});
-      const t=await r.text();$("done").textContent=t;
-      if(r.ok)try{localStorage.setItem("wheelPath",$("path").value)}catch(e){}
-    }catch(e){$("done").textContent="Could not reach the server. Is it still running?"}
-  };
-};
-</script>
+<article id="sheet" hidden>
+  <p id="asked" hidden></p>
+  <div id="out"></div>
+  <section>
+    <h2>Journal</h2>
+    <textarea id="note" rows="6" aria-label="Reflections" placeholder="Your reflections"></textarea>
+
+    <div id="bypath" hidden>
+      <label>Folder path<input id="path" placeholder="~/Documents/MyVault/Divination"></label>
+      <button id="sv" type="button">Save to folder</button>
+    </div>
+    <div id="bypick" hidden>
+      <button id="pick" type="button">Save to folder</button>
+      <button id="ch" type="button" class="quiet">Change folder</button>
+      <small id="where"></small>
+    </div>
+    <div class="row">
+      <button id="ob" type="button">Save to Obsidian</button>
+      <a id="dl" class="button quiet">Save file</a>
+      <button id="cp" type="button" class="quiet">Copy</button>
+    </div>
+    <p id="done" role="status"></p>
+    <details><summary>Saving options</summary>
+      <div class="pair">
+        <label>Obsidian vault name<input id="vault" placeholder="Last opened vault"></label>
+        <label>Folder in that vault<input id="vfolder" placeholder="Top level"></label>
+      </div>
+      <p><b>Save to Obsidian</b> creates the note in your vault, and leaves a copy of it on the clipboard.</p>
+      <p><b>Save file</b> goes to your downloads folder. Right-click it and pick <b>Save Link As</b> to choose any folder. To be asked every time, turn on “Always ask you where to save files” in Firefox settings, or “Ask where to save each file” in Brave’s download settings.</p>
+      <p>In Brave you can also turn on <b>brave://flags/#file-system-access-api</b> and open this page as a file. It then remembers one folder and saves there directly.</p>
+    </details>
+  </section>
+</article>
+</main>
+<p id="status" role="status"></p>
+
+<script src="assets/three.min.js"></script>
+<script src="assets/scene.js"></script>
+<script src="assets/app.js"></script>
+</body>
 </html>
