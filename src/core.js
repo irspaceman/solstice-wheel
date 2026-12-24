@@ -194,15 +194,16 @@ function wondering(a,b){
 const derived=d=>reading(d,{});
 const lineOf=(h,line)=>h.v>>(6-line)&1?"yang":"yin";
 // The lines on which both casts hold one energy throughout: all yin or all yang, as cast and as they become.
-// A cast with no moving lines becomes itself. Lines that turn over together, or do not match, are left out.
-const steady=(s,m)=>[1,2,3,4,5,6].filter(line=>new Set([s.now,m.now,s.next||s.now,m.next||m.now].map(h=>lineOf(h,line))).size===1);
+// Lines that turn over together, or do not match, are left out. A still cast has nothing further to say, so then there are none.
+const steady=(s,m)=>!s.next||!m.next?[]:[1,2,3,4,5,6].filter(line=>new Set([s.now,m.now,s.next,m.next].map(h=>lineOf(h,line))).size===1);
 // The midpoint reading or readings of two casts. Its moving lines are the steady ones, not lines touched by planets.
 function middle(s,m){
   const lines=steady(s,m), why=lines.map(l=>`Line ${l} moves: ${lineOf(s.now,l)} in both casts, before and after`);
-  return midpoints(s.d,m.d).map(derived).map(r=>({...r,lines,why,next:lines.length?hex(lines.reduce((v,l)=>v^(1<<(6-l)),r.now.v)):null}));
+  const calm=[["Sun",s],["Moon",m]].filter(([,r])=>!r.next).map(x=>x[0]);
+  const quiet=calm.length?`Still. The ${join(calm)} ${calm.length>1?"casts are":"cast is"} still, so nothing further moves here.`:"Still. The casts share no line that stays the same throughout, so no line moves here.";
+  return midpoints(s.d,m.d).map(derived).map(r=>({...r,lines,why:lines.length?why:[quiet],next:lines.length?hex(lines.reduce((v,l)=>v^(1<<(6-l)),r.now.v)):null}));
 }
-const MIDDLE="Derived from the two casts rather than cast. A line moves here where both casts hold the same energy, before and after their own changes.";
-const MIDDLE_STILL="Still. The casts share no line that stays the same throughout, so no line moves here.";
+const MIDDLE="Derived from the two casts rather than cast. A line moves here where both casts hold the same energy, before and after their own changes. If either cast is still, so is the midpoint.";
 // halfway along the shorter arc; exactly opposite degrees have two such points
 function midpoints(a,b){
   const span=mod(b-a), at=x=>Math.round(mod(x)*1e7)/1e7%360, m=at(a+span/2);

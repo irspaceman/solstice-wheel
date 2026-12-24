@@ -55,7 +55,7 @@ function writeNote(c){
     parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(S.s,M.s).text}`,`Hexagrams: ${pair(S.now,M.now)}`,
       ...(S.next||M.next?[`Resulting hexagrams: ${pair(S.next||S.now,M.next||M.now)}`]:[]),...c.both||[]])+`\n\n*${wondering(S.now,M.now)}*`);
     if(mid)parts.push(`### Midpoint\n\n${MIDDLE}${mid.length>1?" The casts are exactly opposite, so there are two midpoints.":""}`,
-      ...mid.map(r=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?r.why.map(t=>"\n  - "+t).join(""):" none. "+MIDDLE_STILL}${r.next?`\n- Becoming: ${figure(r.next)}`:""}`));
+      ...mid.map(r=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?r.why.map(t=>"\n  - "+t).join(""):" none. "+r.why[0]}${r.next?`\n- Becoming: ${figure(r.next)}`:""}`));
   }
   parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}Planets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
   if(c.natal?.length)parts.push(`## Natal contacts\n\n${list(c.natal)}`);

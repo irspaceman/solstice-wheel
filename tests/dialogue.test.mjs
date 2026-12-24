@@ -47,22 +47,26 @@ test("a midpoint line moves only where both casts hold one energy, before and af
   assert.deepEqual(W.steady(s,m),[1,2,6]);
   const [r]=W.middle(s,m);assert.equal(r.d,30);assert.equal(r.next.v,W.derived(30).now.v^0b110001);
   assert.deepEqual(r.why,["Line 1 moves: yin in both casts, before and after","Line 2 moves: yang in both casts, before and after","Line 6 moves: yin in both casts, before and after"]);
-  assert.deepEqual(W.steady(cast(0,"111111"),cast(9,"111110")),[1,2,3,4,5]);                 // still casts become themselves
+  // a still cast on either side, or both, keeps the midpoint still, and says which
+  const calm=cast(0,"111111"),busy=cast(9,"111111","011111");
+  for(const [a,b,who] of [[calm,busy,"The Sun cast is"],[busy,calm,"The Moon cast is"],[calm,calm,"The Sun and Moon casts are"]]){
+    const [q]=W.middle(a,b);assert.deepEqual([q.lines,q.next,q.why.length],[[],null,1]);assert.ok(q.why[0].startsWith("Still. "+who),q.why[0]);
+  }
   assert.deepEqual(W.steady(cast(0,"111111","011111"),cast(9,"111111","011111")),[2,3,4,5,6]);
 });
-test("over many casts, the rule equals: the lines match and neither cast moves them",()=>{
+test("over many casts, the rule equals: neither cast is still, the lines match, and neither moves them",()=>{
   const count=Array(7).fill(0);
   for(let i=0;i<20000;i++){
     if(i%20===0)var now=W.sky(new Date(Date.UTC(2020,0,1)+i*36e5*7));
-    const s=W.reading(Math.random()*360,now),m=W.reading(Math.random()*360,now),same=[1,2,3,4,5,6].filter(l=>!W.differing(s.now,m.now).includes(l)&&!s.lines.includes(l)&&!m.lines.includes(l));
+    const s=W.reading(Math.random()*360,now),m=W.reading(Math.random()*360,now),same=[1,2,3,4,5,6].filter(l=>s.lines.length&&m.lines.length&&!W.differing(s.now,m.now).includes(l)&&!s.lines.includes(l)&&!m.lines.includes(l));
     assert.deepEqual(W.steady(s,m),same);count[same.length]++;
   }
   console.log("midpoint moving lines, 0 to 6:",count.map(x=>(x/200).toFixed(1)+"%").join(" "));
   for(const d of [0,33.3,100.123456]){const now=W.sky(new Date);assert.deepEqual(W.middle(W.reading(d,now),W.reading(d+180,now)).map(r=>r.lines),[[],[]])}
 });
 test("the note records the midpoint's moving lines",()=>{
-  const sky=W.sky(new Date("2026-12-24T07:27:00Z")),c={id:"a",castAt:"2026-12-23T23:27:00-08:00",question:"q",sun:134.25,moon:254.5,sky,midpoint:true};
+  const sky=W.sky(new Date("2026-12-24T07:27:00Z")),c={id:"a",castAt:"2026-12-23T23:27:00-08:00",question:"q",sun:134.25,moon:160.5,sky,midpoint:true};
   const n=W.writeNote(c),p=W.readNote(n).props,[r]=W.middle(W.reading(c.sun,sky),W.reading(c.moon,sky));
-  assert.deepEqual([p.midpoint_changing_lines,p.midpoint_resulting_hexagram],[r.lines,r.next.n]);for(const w of r.why)assert.ok(n.includes(w));
+  assert.ok(r.lines.length);assert.deepEqual([p.midpoint_changing_lines,p.midpoint_resulting_hexagram],[r.lines,r.next.n]);for(const w of r.why)assert.ok(n.includes(w));
   assert.deepEqual(W.readNote(W.writeNote({...c,sun:0,moon:180})).props.midpoint_changing_lines,[]);
 });

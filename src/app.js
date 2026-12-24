@@ -43,7 +43,7 @@ function middlePart(s,m){
   const all=middle(s,m), small=t=>`<small class="change">${t}</small>`;
   return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>${MIDDLE}${all.length>1?" The casts are exactly opposite, so there are two midpoints.":""}</p>${all.map(r=>`
   <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
-  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?r.why:[MIDDLE_STILL]).map(small).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}</ul>`).join("")}</div>`;
+  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${r.why.map(small).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}</ul>`).join("")}</div>`;
 }
 $("out").onclick=e=>{
   const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;

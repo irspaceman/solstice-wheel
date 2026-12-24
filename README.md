@@ -10,7 +10,7 @@ Each cast lands on one of the wheel's 360 degrees and gives you:
 
 - **Tarot:** the card of that decan, its ruling planet and the sign's major arcana card.
 - **Yijing:** the hexagram at that degree, and its shadow from the opposite side of the wheel. A planet within 3.5° of an aspect to your cast moves the line it sits on, so a hexagram can have several moving lines or none.
-- **Sun-Moon dialogue:** the aspect between your two casts, what their signs share, and their hexagrams compared line by line, with an open question to reflect on. You can also calculate their midpoint. A line moves in its hexagram where both casts show the same energy, yin or yang, before and after their own changes.
+- **Sun-Moon dialogue:** the aspect between your two casts, what their signs share, and their hexagrams compared line by line, with an open question to reflect on. You can also calculate their midpoint. A line moves in its hexagram where both casts show the same energy, yin or yang, before and after their own changes. If either cast is still, so is the midpoint.
 - **Considerations:** contacts with the planets now, and with your birth chart if you enter one.
 
 You can add your reflections and save the reading as a Markdown note. Everything runs in your browser. Your questions, birth chart and notes are never uploaded.
