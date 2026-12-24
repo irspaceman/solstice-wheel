@@ -79,14 +79,24 @@ function hex(v){
   const n=kw[order.indexOf(v>>3)][order.indexOf(v&7)];
   return {n,v,label:`<span class="hex">${String.fromCodePoint(0x4DBF+n)}</span>${n}, ${names[n-1]} <span lang="zh-Hant">${zh[n-1][0]}</span><br><span lang="zh-Hant">${zh[n-1][1]}</span>`,tri:`${tri[v&7]} over ${tri[v>>3]}`};
 }
-function reading(d){
+// Fu Xi circle: Return (24) starts at 0° Capricorn, the December solstice.
+// Gives the hexagram a degree falls in, and which of its six lines, counted from the bottom.
+function seat(d){const arc=((d+90)%360)/5.625, i=Math.floor(arc);return {v:i<32?32+i:63-i,line:Math.floor((arc-i)*6)+1}}
+// The sky moves the lines: a planet in aspect to the cast degree changes the line it is sitting on itself.
+// An orb of 3.5° gives none, one or several moving lines about as often as coins or yarrow stalks do.
+const ASPECTS=[[0,"conjunct"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposite"]], LINE_ORB=3.5;
+function movers(d,now){
+  return bodies.flatMap(body=>{
+    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=LINE_ORB);
+    return hit?[{body,aspect:hit[1],off:Math.abs(apart-hit[0]),line:seat(now[body]).line}]:[];
+  }).sort((a,b)=>a.line-b.line||a.off-b.off);
+}
+function reading(d,now){
   const s=Math.floor(d/30), dec=Math.floor(d/10), inSign=d%30;
   const rank=[2,5,8][s%3]+Math.floor(inSign/10);
-  // Fu Xi circle: Return (24) starts at 0° Capricorn, the December solstice
-  const arc=((d+90)%360)/5.625, i=Math.floor(arc), v=i<32?32+i:63-i;
-  const line=Math.floor((arc-i)*6)+1;
-  const changed=v^(1<<(6-line));
-  return {d,s,inSign,line,now:hex(v),next:hex(changed),shadow:hex(63-v),
+  const {v}=seat(d), moved=movers(d,now), lines=[...new Set(moved.map(m=>m.line))];
+  const changed=lines.reduce((x,line)=>x^(1<<(6-line)),v);
+  return {d,s,inSign,moved,lines,now:hex(v),next:lines.length?hex(changed):null,shadow:hex(63-v),
     card:`${rank} of ${suits[s%4]}`,major:majors[s],ruler:rulers[dec%7]};
 }
 const degName=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}° (wheel degree ${Math.floor(d)+1})`;
@@ -149,21 +159,25 @@ function aspect(a,b){
   return {title:`How they meet (${x.toFixed(1)}° apart)`,text:t?t[1]:"No major aspect: the two move independently. Read the situation first, then ask what your response is actually aimed at."};
 }
 
-// draws a hexagram; `mark` is the moving line, counted from the bottom
-function figure(h,mark){
+// draws a hexagram; `marks` are the moving lines, counted from the bottom
+function figure(h,marks=[]){
   let bars="";
-  for(let line=6;line>=1;line--)bars+=`<i class="${h.v>>(6-line)&1?"yang":"yin"}${line===mark?" moving":""}"></i>`;
+  for(let line=6;line>=1;line--)bars+=`<i class="${h.v>>(6-line)&1?"yang":"yin"}${marks.includes(line)?" moving":""}"></i>`;
   return `<div class="hexagram" aria-hidden="true">${bars}</div>`;
 }
-function hexagram(role,h,mark,note){
+function hexagram(role,h,marks,note){
   const [name,text]=zh[h.n-1];
-  return `<li>${figure(h,mark)}<div><small>${role}</small><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${name}</span></b><p lang="zh-Hant">${text}</p>${note?`<small>${note}</small>`:""}</div></li>`;
+  return `<li>${figure(h,marks)}<div><small>${role}</small><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${name}</span></b><p lang="zh-Hant">${text}</p>${note||""}</div></li>`;
 }
+const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degree, so no line moves. Read this hexagram on its own.`;
+const cause=m=>`${m.body==="Sun"||m.body==="Moon"?"the sky’s "+m.body:m.body}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
+// one entry per moving line, with every planet that moves it
+const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.line===line).map(cause).join("; ")}`);
 function block(title,r){
   return `<section class="${title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>
   <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
   <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p>
-  <ul class="hexes">${hexagram("Now",r.now,r.line,`${r.now.tri}. Moving line ${r.line}.`)}${hexagram("Becoming",r.next,r.line)}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul></section>`;
+  <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul></section>`;
 }
 // flat wheel, only drawn when the 3D world cannot run
 function flatWheel(a,b){
@@ -204,7 +218,7 @@ function consider(){
     tr.forEach(t=>hit.forEach(([n])=>lines.push(`Transit focus: current ${t} and your natal ${n} both meet cast ${who}. Read this as commentary on that transit.`)));
   }
   if(moon!=null){
-    const a=reading(sun),b=reading(moon);
+    const a=reading(sun,now),b=reading(moon,now);
     if(a.card.split(" ").pop()===b.card.split(" ").pop())lines.push(`Both cards are ${a.card.split(" ").pop()}: that suit’s element is emphasized.`);
     if(a.ruler===b.ruler)lines.push(`Both decans are ruled by ${a.ruler}: consider where it sits now and in your chart.`);
   }
@@ -216,14 +230,13 @@ function consider(){
 let sun=null,moon=null,stamp=null,notes=[],busy=false;
 
 function show(){
-  const s=reading(sun),m=moon!=null?reading(moon):null;
-  const {lines,now}=consider();notes=lines;
+  const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Sun",s)
     +(m?block("Moon",m)+(x=>`<section class="meet"><h2>${x.title}</h2><p>${x.text}</p></section>`)(aspect(sun,moon)):"")
     +`<section><h2>Considerations</h2><ul class="notes">${lines.map(l=>`<li>${esc(l)}</li>`).join("")||"<li>No further contacts.</li>"}</ul>
-    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${n}</dt><dd>${fmt(now[n])}</dd></div>`).join("")}</dl></details></section>`;
+    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
   $("status").textContent=`Sun at ${degName(sun)}.`+(m?` Moon at ${degName(moon)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   refreshFile();
@@ -263,7 +276,7 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bs").click()};
 
 function markdown(){
   const plain=h=>h.label.replace("</span>"," ").replace("<br>","\n  - ").replace(/<[^>]+>/g,"");
-  const part=(t,d)=>{const r=reading(d);return `## ${t}: ${degName(d)}\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${plain(r.now)}\n- Moving line: ${r.line}\n- Becoming: ${plain(r.next)}\n- Shadow: ${plain(r.shadow)}\n\n`};
+  const part=(t,d)=>{const r=reading(d,sky(stamp));return `## ${t}: ${degName(d)}\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${plain(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${plain(r.next)}\n`:""}- Shadow: ${plain(r.shadow)}\n\n`};
   const x=moon!=null?aspect(sun,moon):null;
   return `---\ndate: ${stamp.toISOString()}\ntags: [divination, solstice-wheel]\nsun: "${degName(sun)}"\n${moon!=null?`moon: "${degName(moon)}"\n`:""}---\n\n# Solstice Wheel cast\n\n**Question:** ${$("q").value||"(none)"}\n\n`
   +part("Sun",sun)+(moon!=null?part("Moon",moon):"")+(x?`## ${x.title}\n\n${x.text}\n\n`:"")
