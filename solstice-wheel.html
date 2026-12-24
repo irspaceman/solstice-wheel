@@ -144,8 +144,8 @@ dd{margin:0;font-variant-numeric:tabular-nums}
   .read #console>p{display:none}
 }
 @media(min-width:900px) and (prefers-reduced-motion:no-preference){
-  #sheet{animation:arrive .8s cubic-bezier(.2,.8,.2,1)}
-  @keyframes arrive{from{transform:translateX(100%)}}
+  #sheet{animation:arrive 1.2s cubic-bezier(.22,.7,.25,1) backwards}
+  @keyframes arrive{from{transform:translateX(100%);opacity:.4}}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -5669,7 +5669,7 @@ addEventListener("DOMContentLoaded",()=>{
     fail("");
     brought=b;sun=moon=null;stamp=time;id=newId();notes=[];$("note").value="";$("done").textContent="";
     window.World?.clear();showBrought();buttons();
-    $("sheet").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+    goTo($("sheet"));
   };
 });
 const natalChart=()=>({chart:fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null),orb:+$("orb").value||0});
@@ -5740,7 +5740,7 @@ async function readAll(list,dir=null){            // list: [{path, get}], get() 
   tell(list.length?"":"No Markdown notes were found there.");
   if(!list.length)return;
   look={files,lost,dir,tab:"patterns",symbol:null,days:30,from:"",to:"",who:"both",text:""};
-  sortNotes();showLook();$("sheet").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+  sortNotes();showLook();goTo($("sheet"));
 }
 const sortNotes=()=>{look.data=gather(look.files);look.data.skipped.push(...look.lost)};
 async function openFolder(){
@@ -5873,6 +5873,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const recall=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
+// Scrolls up or down to something, never sideways: scrollIntoView would chase the panel while it is still sliding in from the right.
+function goTo(e){
+  const top=e.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(e).scrollMarginTop)||0);
+  scrollTo({top,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+
 /* ---------- reading ---------- */
 
 // draws a hexagram; `marks` are the moving lines, counted from the bottom
@@ -6002,8 +6008,7 @@ async function turn(newSun,newMoon,fresh){
   show();
   busy=false;buttons();
   const target=moon!=null&&!fresh?document.querySelector("section.moon"):$("sheet");
-  const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  target.scrollIntoView({behavior:still?"auto":"smooth",block:"start"});
+  goTo(target);
 }
 function buttons(){
   $("bs").disabled=$("read").disabled=$("explore").disabled=busy;

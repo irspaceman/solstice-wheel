@@ -15,7 +15,7 @@ async function readAll(list,dir=null){            // list: [{path, get}], get() 
   tell(list.length?"":"No Markdown notes were found there.");
   if(!list.length)return;
   look={files,lost,dir,tab:"patterns",symbol:null,days:30,from:"",to:"",who:"both",text:""};
-  sortNotes();showLook();$("sheet").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+  sortNotes();showLook();goTo($("sheet"));
 }
 const sortNotes=()=>{look.data=gather(look.files);look.data.skipped.push(...look.lost)};
 async function openFolder(){

@@ -6,6 +6,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const recall=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
+// Scrolls up or down to something, never sideways: scrollIntoView would chase the panel while it is still sliding in from the right.
+function goTo(e){
+  const top=e.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(e).scrollMarginTop)||0);
+  scrollTo({top,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+
 /* ---------- reading ---------- */
 
 // draws a hexagram; `marks` are the moving lines, counted from the bottom
@@ -135,8 +141,7 @@ async function turn(newSun,newMoon,fresh){
   show();
   busy=false;buttons();
   const target=moon!=null&&!fresh?document.querySelector("section.moon"):$("sheet");
-  const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  target.scrollIntoView({behavior:still?"auto":"smooth",block:"start"});
+  goTo(target);
 }
 function buttons(){
   $("bs").disabled=$("read").disabled=$("explore").disabled=busy;

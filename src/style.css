@@ -127,8 +127,8 @@ dd{margin:0;font-variant-numeric:tabular-nums}
   .read #console>p{display:none}
 }
 @media(min-width:900px) and (prefers-reduced-motion:no-preference){
-  #sheet{animation:arrive .8s cubic-bezier(.2,.8,.2,1)}
-  @keyframes arrive{from{transform:translateX(100%)}}
+  #sheet{animation:arrive 1.2s cubic-bezier(.22,.7,.25,1) backwards}
+  @keyframes arrive{from{transform:translateX(100%);opacity:.4}}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
