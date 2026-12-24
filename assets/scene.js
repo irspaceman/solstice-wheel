@@ -20,8 +20,8 @@ const P={
   Air:  {sky:["#1c2639","#4e6074","#9d9095","#c3b3a9"],ground:"#8a7378",rock:"#6f6070",key:"#eaded0",shade:"#5d6890",planet:"#a49f93",band:"#8d767a",stars:.4,css:["#1c212c","#dcd5d1","#c79ca4"]},
   Water:{sky:["#060b15","#132b37","#385b60","#7b9a8f"],ground:"#33505a",rock:"#2e4350",key:"#bfd6ca",shade:"#3a4a72",planet:"#8f9d90",band:"#567570",stars:.95,css:["#0e181e","#cad8d0","#80b2ab"]}
 };
-const ELEMENTS=["Fire","Earth","Air","Water"], TINT=["#b4573c","#a5853f","#7f9db0","#3f7f80"];
-const BONE="#a89c8a", INK="#17171d";
+const ELEMENTS=["Fire","Earth","Air","Water"];
+const STONE="#9b9186";
 const keys=["ground","rock","key","shade","planet","band"];
 const live={sky:P.idle.sky.map(c=>new T.Color(c)),stars:{value:P.idle.stars}};
 keys.forEach(k=>live[k]=new T.Color(P.idle[k]));
@@ -116,7 +116,7 @@ planet(9,-60,232,-690,0,live.band,live.band);
 const groundMat=mat("#fff",{vertexColors:true});groundMat.color=live.ground;
 const rockMat=stone("#fff");rockMat.color=live.rock;
 const wave=(x,z)=>Math.sin(x*.021+z*.012)*Math.sin(z*.034+1.3)+Math.sin(x*.05-z*.03)*.35;
-// a shallow dig: spoil heaped round the rim, sand still lying against the ring
+// a shallow basin, with sand banked against the ring
 function height(x,z){
   const r=Math.hypot(x,z*1.15),a=Math.atan2(z,x),far=Math.min(1,Math.max(0,(r-34)/90));
   const rim=Math.exp(-(((r-25-2.5*Math.sin(a*3+1))/4.5)**2))*(1.25+.6*Math.sin(a*5+2)+.3*Math.sin(a*11))*(z>4?.45:1);
@@ -140,7 +140,7 @@ function put(name,m,x,z,k=1,turn=0,sink=0,tilt=0){const o=mesh(model(name),m);o.
  ["butte",-150,-250,1.9,2.2],["spire",-112,-290,2.1,5],["butte",118,-270,1.8,.3],["spire",182,-320,2.4,1.2],["stack",30,-330,2.2,2],["butte",265,-350,2.3,4],["butte",-310,-370,2.8,5.4],["spire",-28,-360,1.5,.8]
 ].forEach(([n,x,z,k,t])=>put(n,rockMat,x,z,k,t,2.5*k));
 
-/* ---------- what was found here ---------- */
+/* ---------- what remains ---------- */
 
 const old=stone("#8d857b"),older=stone("#6b6a6e");
 put("relic",old,31,-60,.82,-.75,2.2,.16);
@@ -148,20 +148,32 @@ put("relic",old,31,-60,.82,-.75,2.2,.16);
 {const o=put("mono",old,15.5,8.5,.42,.9,-.2);o.rotation.set(1.46,.3,.9)}                     // a fallen piece
 
 const HUB=10.6, wheel=new T.Group();wheel.position.y=HUB;wheel.rotation.set(-.035,.34,.0);scene.add(wheel);
-mesh(model("ring"),stone("#9b9186"),wheel);
+mesh(model("ring"),stone(STONE),wheel);
 const at=(d,r)=>{const a=(180+d)*Math.PI/180;return [r*Math.cos(a),r*Math.sin(a)]};
 const GLYPH="♈♉♊♋♌♍♎♏♐♑♒♓";
-const plates=[],glyphs=[];
-for(let i=0;i<12;i++){ // worn inlay at the bottom of each carved cell
-  const s=new T.Shape(),a0=rad(180+i*30+1.9),a1=rad(180+i*30+28.1);s.absarc(0,0,9.62,a0,a1,false);s.absarc(0,0,8.32,a1,a0,true);
-  const pl=mesh(new T.ShapeGeometry(s,24),mat(new T.Color(TINT[i%4]).lerp(new T.Color("#4a4744"),.45),{roughness:.8}),wheel);pl.castShadow=false;pl.position.z=.88;plates.push(pl);
-  const g=mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,128,c=>{c.fillStyle="#fff";c.font='92px "Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans","Segoe UI Symbol",sans-serif';c.textAlign="center";c.textBaseline="middle";c.fillText(GLYPH[i]+"\uFE0E",64,70)})}),wheel,false);
-  const [x,y]=at(i*30+15,8.97);g.position.set(x,y,.92);glyphs.push(g);
-}
-{ // 64 scored marks, one per hexagram, starting from the December solstice
-  const t=new T.InstancedMesh(new T.BoxGeometry(.3,.05,.05),mat(INK),64),m=new T.Object3D();
-  for(let i=0;i<64;i++){const d=270+i*5.625,[x,y]=at(d,7.86);m.position.set(x,y,1.12);m.rotation.z=rad(180+d);m.scale.set(i%8?1:1.5,i%8?1:2,1);m.updateMatrix();t.setMatrixAt(i,m.matrix)}
-  wheel.add(t);
+const glyphs=[];
+{ // height of the carved face under any point, read from the ring's own grid of vertices
+  const [cols,r0,dr]=MODELS.ring.face,p=model("ring").attributes.position;
+  const face=(x,y)=>{
+    const u=((Math.atan2(y,x)/Math.PI/2+1)%1)*cols,v=(Math.hypot(x,y)-r0)/dr,i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j;
+    const z=(a,b)=>p.getZ(b*cols+a%cols);
+    return (z(i,j)*(1-f)+z(i+1,j)*f)*(1-g)+(z(i,j+1)*(1-f)+z(i+1,j+1)*f)*g;
+  };
+  // lays a thin skin on the stone whose shading is that of a chiselled groove
+  const carve=(x,y,w,h,turn,draw)=>{
+    const g=new T.PlaneGeometry(w,h,14,14),q=g.attributes.position,c=Math.cos(turn),s=Math.sin(turn);
+    for(let i=0;i<q.count;i++){const a=x+q.getX(i)*c-q.getY(i)*s,b=y+q.getX(i)*s+q.getY(i)*c;q.setXYZ(i,a,b,face(a,b)+.02)}
+    g.computeVertexNormals();
+    const art=(back,ink,wide,soft)=>{const t=paint(256,256,k=>{k.fillStyle=back;k.fillRect(0,0,256,256);k.filter=`blur(${soft}px)`;k.fillStyle=k.strokeStyle=ink;k.lineWidth=wide;k.lineJoin=k.lineCap="round";draw(k)});return t};
+    const raw=t=>{t.colorSpace=T.NoColorSpace;return t};
+    const m=new T.MeshStandardMaterial({color:STONE,roughness:1,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+      map:art("#d0d0d0","#4c4a48",5,3),alphaMap:raw(art("#000","#fff",16,4)),bumpMap:raw(art("#fff","#000",7,4)),bumpScale:9,emissive:"#f3dfbd",emissiveIntensity:0,emissiveMap:art("#000","#fff",4,2)});
+    const o=mesh(g,m,wheel);o.castShadow=false;return o;
+  };
+  for(let i=0;i<12;i++){const [x,y]=at(i*30+15,8.93);
+    glyphs.push(carve(x,y,1.5,1.5,0,k=>{k.font='178px "Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans","Segoe UI Symbol",sans-serif';k.textAlign="center";k.textBaseline="middle";const c=GLYPH[i]+"\uFE0E";k.fillText(c,128,138);k.strokeText(c,128,138)}))}
+  // 64 scored marks, one per hexagram, starting from the December solstice
+  for(let i=0;i<64;i++){const d=270+i*5.625,[x,y]=at(d,7.8),l=i%8?46:78;carve(x,y,.5,.5,rad(180+d),k=>{k.lineWidth+=i%8?8:16;k.beginPath();k.moveTo(128-l,128);k.lineTo(128+l,128);k.stroke()})}
 }
 const hub=mesh(new T.SphereGeometry(.62,40,28),mat("#0b0b10",{roughness:.22}),wheel);
 
@@ -182,28 +194,7 @@ function stretch(o,a,b){const v=b.clone().sub(a),l=v.length();o.position.copy(a)
 function place(k,d){k.d=d;const [x,y]=at(d,6.1);k.g.position.set(x,y,.9);k.g.visible=k.spoke.visible=true;k.lamp.intensity=k===S?95:45;stretch(k.spoke,new T.Vector3(0,0,.3),k.g.position)}
 function join(){beam.visible=S.g.visible&&M.g.visible;if(beam.visible)stretch(beam,S.g.position,M.g.position)}
 
-/* ---------- vessels, travellers, mist ---------- */
-
-const hullMat=stone("#8f8a82",{roughness:.85});
-const vessel=mesh(model("vessel"),hullMat);vessel.scale.setScalar(1.25);
-{ // a few lit ports, the only sign that anyone is aboard
-  const pos=[];for(let i=0;i<46;i++){const x=-14+rnd()*22,t=Math.max(0,(x+4)/19);pos.push(x,(rnd()-.4)*.9+.4*t,2.95-1.35*t+.15)}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
-  vessel.add(new T.Points(g,new T.PointsMaterial({color:"#ffdca6",size:1.6,sizeAttenuation:false,transparent:true,opacity:.75,fog:false})));
-}
-const lander=put("lander",hullMat,-17.5,-7,.72,-.5);
-const lampGlow=halo("#ffd9a0");lampGlow.scale.setScalar(1.7);lampGlow.position.set(2.1,3.1,0);lander.add(lampGlow);
-const lampLight=new T.PointLight("#ffcf94",14,14,1.6);lampLight.position.set(5,2,1);lander.add(lampLight);
-
-// survey stakes, each with a small light, mark out the dig
-for(let i=0;i<9;i++){const a=.32+i*.335,x=Math.cos(a)*(16.5+i%2),z=Math.sin(a)*13,y=height(x,z);
-  mesh(new T.CylinderGeometry(.025,.025,1.5,6),INK).position.set(x,y+.7,z);const h=halo("#ffc98a");h.scale.setScalar(.75);h.position.set(x,y+1.5,z);scene.add(h)}
-
-// two travellers, small enough to show how large it is
-[[-4.6,9.6,.1],[-3.7,10.1,-.25]].forEach(([x,z,turn])=>{const g=new T.Group(),suit="#6d675f";scene.add(g);g.position.set(x,height(x,z),z);g.rotation.y=Math.PI+turn;g.scale.setScalar(.62);
-  mesh(new T.CapsuleGeometry(.2,.55,6,16),suit,g).position.y=1.12;mesh(new T.SphereGeometry(.18,20,16),"#8d867a",g).position.y=1.72;
-  mesh(new T.BoxGeometry(.34,.6,.2),"#3d3b3c",g).position.set(0,1.2,-.24);
-  for(const s of [-1,1])mesh(new T.CapsuleGeometry(.075,.6,4,10),suit,g).position.set(s*.11,.4,0)});
+/* ---------- mist ---------- */
 
 // low mist, drifting between the layers of the land
 const fogTex=paint(1024,256,(c,w,h)=>{for(let i=0;i<150;i++){const x=rnd()*w,y=h*(.45+.4*rnd()),r=30+rnd()*85;for(const o of [-w,0,w]){const g=c.createRadialGradient(x+o,y,0,x+o,y,r);g.addColorStop(0,"#ffffff18");g.addColorStop(1,"#ffffff00");c.fillStyle=g;c.fillRect(x+o-r,y-r,r*2,r*2)}}
@@ -243,10 +234,8 @@ function aim(){
 let run=null;                     // the cast in progress
 const ease=t=>1-(1-t)**4, soft=t=>t*t*(3-2*t);
 function settle(sun,moon){place(S,sun);if(moon!=null)place(M,moon);join();glow()}
-function glow(){plates.forEach((p,i)=>{
-  const on=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i);
-  p.material.emissive.set(TINT[i%4]);p.material.emissiveIntensity=on?.85:.03;
-  glyphs[i].material.color.set(on?"#fff0d2":"#b9ac98");glyphs[i].material.opacity=on?1:.78})}
+function glow(){glyphs.forEach((g,i)=>{ // the sign a marker rests in wakes with a pale light
+  g.material.emissiveIntensity=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i)?1.15:0})}
 window.World={cast(sun,moon,fresh){
   if(run)run.end();
   if(fresh){M.g.visible=M.spoke.visible=false;beam.visible=false}
@@ -266,10 +255,8 @@ tint();glow();
 
 const clock={last:0,t:0};
 function craft(t){
-  // the vessel hangs behind the wheel and barely moves
-  vessel.position.set(-37+Math.sin(t*.017)*9,27+Math.sin(t*.11)*.5,-105);vessel.rotation.set(.1,.24,.035+Math.sin(t*.07)*.008);
   mists.forEach((m,i)=>m.offset.x=i*.37+t*(.0011-.0002*i));
-  const breath=.85+.15*Math.sin(t*.9);lampGlow.material.opacity=breath;S.ball.scale.setScalar(1+Math.sin(t*1.1)*.015);
+  S.ball.scale.setScalar(1+Math.sin(t*1.1)*.015);
 }
 function step(dt){
   clock.t+=dt;craft(clock.t);

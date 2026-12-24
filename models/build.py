@@ -7,8 +7,7 @@ Coordinates are the page's own: x right, y up, z toward the viewer.
 import base64, json, math, random, sys
 from array import array
 from pathlib import Path
-import bmesh, bpy
-from mathutils import Matrix, Vector, noise
+from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).parent
@@ -58,19 +57,16 @@ def ring():
         bite = max(0, fbm(X * r * .42 + 9, Y * r * .42, z * .3, 3) - .12) * 2.1 * (1 - step(0, .75, edge))
         round_ = .16 * (1 - step(0, .22, edge))
         cut = 0
-        if side == "front":
+        if side == "front":                       # one face of stone, scored with fine worn lines
             deg = math.degrees(a) % 30
             across = min(deg, 30 - deg) * math.pi / 180 * r
-            cell = step(.10, .24, across) * step(8.12, 8.26, r) * (1 - step(9.68, 9.82, r))
-            cut = .34 * cell
-            seam = 1 - step(.0, .09, across)
-            cut += .3 * seam
-            tone *= 1 - .3 * seam
-            n *= 1 - .85 * cell
-        elif side == "rim":
-            deg = math.degrees(a) % 30
-            cut = .28 * (1 - step(0, .12, min(deg, 30 - deg) * math.pi / 180 * r)) + .2 * (1 - step(.12, .2, abs(z)))
-        crack = max(0, ridge(X * r * .3 + 4, Y * r * .3, z * .3) - .955) * 5 * (cut < .2)
+            band = step(8.0, 8.12, r) * (1 - step(9.74, 9.86, r))
+            line = max((1 - step(.03, .13, across)) * band, 1 - step(.03, .13, abs(r - 8.06)), 1 - step(.03, .13, abs(r - 9.8)))
+            line *= .55 + .45 * step(-.3, .15, fbm(X * r * .5 + 20, Y * r * .5, 2, 2))
+            cut = .13 * line
+            tone *= 1 - .22 * line
+            n *= 1 - .5 * band
+        crack = max(0, ridge(X * r * .3 + 4, Y * r * .3, z * .3) - .88) * 1.9 * (side != "front")
         depth = cut + bite + round_ + crack * .8 - n * .07
         if side == "front": z -= depth; r += (bite + round_) * (.5 if r < 8.7 else -.5)
         elif side == "back": z += depth
@@ -78,7 +74,7 @@ def ring():
         else: r += depth; z -= round_ * (1 if z > 0 else -1)
         tone *= 1 - .5 * min(1, crack * 4)
         return (X * r, Y * r, z), (tone, tone * .985, tone * .96)
-    return grid(480, 84, fn, True)
+    return grid(640, 84, fn, True)
 
 def rock(seed, R, H, waist, lean):
     def fn(u, v):
@@ -134,85 +130,6 @@ def mono(seed=2):
         return (x * 1.5 * q, y, z * (.62 - groove) * q), (tone, tone * .98, tone * .96)
     return grid(96, 90, fn)
 
-# ---------------------------------------------------------------- vessels
-
-HULL, DARK, FADED = (.78, .76, .7), (.2, .2, .22), (.55, .33, .25)
-
-class Kit:
-    def __init__(self): self.v, self.c, self.f = [], [], []
-    def add(self, bm, colour, bevel=.05):
-        if bevel:
-            sharp = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > .5]
-            bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=1, affect="EDGES", clamp_overlap=True)
-        for _ in range(5):                       # enough vertices to hold soft shading
-            long = [e for e in bm.edges if e.calc_length() > 1.1]
-            if not long: break
-            bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
-        bmesh.ops.triangulate(bm, faces=bm.faces)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.verts.index_update(); o = len(self.v)
-        for v in bm.verts:
-            self.v.append(v.co.copy()); self.c.append(colour(v.co) if callable(colour) else colour)
-        self.f += [tuple(o + v.index for v in f.verts) for f in bm.faces]; bm.free()
-    def box(self, at, size, colour, bevel=.05, turn=None):
-        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
-        m = Matrix.Translation(at) @ (turn or Matrix()) @ Matrix.Diagonal((*size, 1))
-        bm.transform(m); self.add(bm, colour, bevel)
-    def loft(self, stations, outline, colour, bevel=.05):
-        """stations are (x, half height, half width, y offset); outline is a unit polygon in (y, z)."""
-        bm = bmesh.new()
-        loops = [[bm.verts.new((x, y * h + oy, z * w)) for y, z in outline] for x, h, w, oy in stations]
-        n = len(outline)
-        for a, b in zip(loops, loops[1:]):
-            for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
-        bm.faces.new(loops[0]); bm.faces.new(loops[-1][::-1]); self.add(bm, colour, bevel)
-    def tube(self, a, b, r, colour, sides=16, r2=None):
-        a, b = Vector(a), Vector(b); bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=r, radius2=r if r2 is None else r2, depth=(b - a).length)
-        bm.transform(Matrix.Translation((a + b) / 2) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4()); self.add(bm, colour, 0)
-    def done(self): return self.v, self.c, self.f
-
-BLADE = [(1, .28), (.55, .8), (-.15, 1), (-.75, .62), (-1, .15), (-1, -.15), (-.75, -.62), (-.15, -1), (.55, -.8), (1, -.28)]
-
-def vessel():
-    """Long, silent and far too large. Mostly silhouette, with fine plating for scale."""
-    k, rnd = Kit(), random.Random(11)
-    def paint(p):
-        worn = .86 + .3 * fbm(p.x * .3, p.y * .6, p.z * .5)
-        c = FADED if -7.6 < p.x < -4.4 or -3.8 < p.x < -3.3 else HULL
-        return tuple(x * worn for x in c)
-    k.loft([(-17, 1.5, 1.7, 0), (-14, 2.1, 2.5, 0), (-4, 2.3, 2.9, .1), (5, 1.7, 2.3, .35), (15, .8, 1.2, .75), (24, .16, .3, 1.05)], BLADE, paint)
-    k.loft([(-13, 1.0, .5, -3.1), (-6, 1.7, .7, -3.3), (6, .9, .4, -2.2), (13, .25, .15, -.9)], BLADE, DARK)
-    k.loft([(-15.5, .3, .22, 9.4), (-12.4, .3, .22, 9.6)], BLADE, DARK)
-    bm = bmesh.new()                              # the sail: a tall blade standing off-centre
-    q = [bm.verts.new((x, y, z)) for z in (-.28, .28) for x, y in ((-15.8, 1), (-7.2, 1.6), (-11.8, 9.6), (-15.2, 9.6))]
-    for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([q[i] for i in f])
-    k.add(bm, paint)
-    for z in (-1.35, 0, 1.35): k.tube((-19.2, -.1, z), (-16.6, -.1, z), .78, DARK, 20, .5)
-    for s in (-1, 1): k.loft([(-12, .5, .35, -.4), (-9, .75, .5, -.4), (1, .5, .35, -.2)], [(y, z + s * 6.4) for y, z in BLADE], HULL)
-    for i in range(190):                          # plating and plant along the spine and flanks
-        x = rnd.uniform(-15.5, 9); t = max(0, (x + 4) / 19)
-        lx, ly, lz = rnd.uniform(.25, 1.7), rnd.uniform(.12, .5), rnd.uniform(.15, .6)
-        if rnd.random() < .5: at = (x, 2.25 - 1.0 * t + .1, rnd.uniform(-.6, .6) * (1 - .5 * t))
-        else: at = (x, rnd.uniform(-.7, .5) + .4 * t, rnd.choice((-1, 1)) * (2.72 - 1.35 * t))
-        k.box(at, (lx, ly, lz), DARK if rnd.random() < .35 else paint(Vector(at)), 0)
-    for x in (-2, 1.5, 7): k.tube((x, 1.5, 0), (x - .3, 3.6 + (x == 1.5) * 1.6, 0), .05, DARK, 6)
-    return k.done()
-
-def lander():
-    k, rnd = Kit(), random.Random(4)
-    oct_ = [(math.sin(a), math.cos(a)) for a in (tau * (i + .5) / 8 for i in range(8))]
-    k.loft([(-2, .75, .9, 3), (-1.5, 1.15, 1.35, 3), (1.1, 1.15, 1.35, 3), (2.1, .6, .75, 2.75)], oct_, HULL)
-    k.box((-.3, 4.3, 0), (1.5, .5, 1.1), DARK); k.box((1.75, 3.1, 0), (.5, .4, 1.0), DARK)
-    k.tube((-2.7, 3, 0), (-1.9, 3, 0), .7, DARK, 16, .4)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            k.tube((sx * 1.1, 2.4, sz * .9), (sx * 2.3, .1, sz * 2.2), .07, DARK, 8)
-            k.tube((sx * .5, 2, sz * .6), (sx * 1.85, .95, sz * 1.7), .05, DARK, 8); k.tube((sx * 2.3, 0, sz * 2.2), (sx * 2.3, .1, sz * 2.2), .38, DARK, 12)
-    k.tube((-.8, 4.5, .3), (-.9, 7.6, .3), .035, DARK, 6)
-    for i in range(34): k.box((rnd.uniform(-1.5, 1), 3 + rnd.uniform(-.7, .7), rnd.choice((-1, 1)) * 1.27), (rnd.uniform(.15, .6), rnd.uniform(.1, .3), .16), DARK if i % 3 else FADED, 0)
-    return k.done()
-
 # ---------------------------------------------------------------- shading and packing
 
 def occlusion(pts, faces, reach, rays=36):
@@ -236,7 +153,7 @@ def occlusion(pts, faces, reach, rays=36):
     return out
 
 KINDS = {  # name: (builder, how far shading reaches, faceted)
-    "ring": (ring, 2.2, False), "vessel": (vessel, 3, True), "lander": (lander, 1.2, True), "relic": (relic, 6, False), "mono": (mono, 1, False),
+    "ring": (ring, 2.2, False), "relic": (relic, 6, False), "mono": (mono, 1, False),
     "spire": (lambda: rock(3.7, 5, 44, .5, .03), 6, False), "butte": (lambda: rock(8.2, 11, 34, .74, 0), 7, False), "stack": (lambda: rock(14.9, 6, 27, .4, -.05), 5, False),
 }
 
@@ -255,7 +172,7 @@ def make(name):
     tri = array("H" if len(pts) < 65536 else "I", (i for f in faces for k in range(1, len(f) - 1) for i in (f[0], f[k], f[k + 1])))
     b = lambda x: base64.b64encode(bytes(x)).decode()
     PARTS.mkdir(exist_ok=True)
-    (PARTS / f"{name}.json").write_text(json.dumps({"size": size, "flat": faceted, "wide": tri.typecode == "I", "p": b(pos.tobytes()), "c": b(col), "i": b(tri.tobytes())}))
+    (PARTS / f"{name}.json").write_text(json.dumps({**({"face": [640, 7.45, 9.8 / 84]} if name == "ring" else {}), "size": size, "flat": faceted, "wide": tri.typecode == "I", "p": b(pos.tobytes()), "c": b(col), "i": b(tri.tobytes())}))
     print("built", name, len(pts), "vertices")
 
 def pack():
