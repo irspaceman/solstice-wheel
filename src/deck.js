@@ -61,8 +61,9 @@ const turned=(h,lines)=>hex(lines.reduce((v,l)=>v^(1<<(6-l)),h.v));
 /* ---------- in words, for the page and the note ---------- */
 
 const spanWords=s=>`${fmt(s.from)} up to ${fmt(s.from+s.len)}`;
-const theBody=b=>b==="Sun"||b==="Moon"?"the sky’s "+b:b;
+const theBody=b=>b==="Sun"||b==="Moon"?"the "+b:b;
 const touchWords=t=>[...new Set(t.map(x=>x.line))].map(l=>`Line ${l}: ${t.filter(x=>x.line===l).map(x=>`${theBody(x.body)}, ${x.aspect}${x.off===undefined?` to ${fmt(x.at)}`:` (${x.off.toFixed(1)}° off)`}`).join("; ")}`);
 const planetWords=p=>`${theBody(p.body)} at ${fmt(p.at)}`;
 const aspectWords=p=>`${theBody(p.body)}, ${p.aspect} to ${fmt(p.at)}`;
+const seasonsIn=(spans,h)=>[0,1,2,3].filter(k=>spans.some(s=>touches(s,span(k*90,90)))).map(k=>season(k*90,h).name);
 const shareWords=x=>x>=.05?`${Math.round(x*100)}% of the wheel`:`${(x*100).toFixed(1)}% of the wheel`;

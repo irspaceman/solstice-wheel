@@ -34,7 +34,7 @@ test("old notes are previewed, backed up, updated once, and links follow them",t
   run(v,"--apply");
   const after=tree(v),saved=fs.readdirSync(top).find(f=>f.startsWith("vault backup"));
   assert.deepEqual(tree(path.join(top,saved)),before);
-  const one="2026/December/2026-12-23 1810 - Is it “time”.md",two="2026/December/2026-12-23 1810 - Sun Aries 1.md",three="2026/December/2026-12-23 1810 - Sun Aries 1 (2).md",four="2026/12 - December/2026-12-05 - Sun Aries 1.md";
+  const one="2026/December/2026-12-23 1810 - Is it “time”.md",two="2026/December/2026-12-23 1810 - Yang Aries 1.md",three="2026/December/2026-12-23 1810 - Yang Aries 1 (2).md",four="2026/12 - December/2026-12-05 - Yang Aries 1.md";
   for(const f of [one,two,three,four])assert.ok(after[f],f+"\n"+Object.keys(after).join("\n"));
   const body=s=>s.slice(s.indexOf("---\n",4)+4);
   assert.equal(body(after[one]),body(before["2026/December/23rd - 1.md"]));assert.equal(body(after[two]),body(before["2026/December/23rd - 2.md"]));

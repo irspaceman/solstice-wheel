@@ -83,13 +83,24 @@ function hex(v){
 // Gives the hexagram a degree falls in, and which of its six lines, counted from the bottom.
 function seat(d){const arc=((d+90)%360)/5.625, i=Math.floor(arc);return {v:i<32?32+i:63-i,line:Math.floor((arc-i)*6)+1}}
 // The sky moves the lines: a planet in aspect to the cast degree changes the line it is sitting on itself.
-// An orb of 3.5° gives none, one or several moving lines about as often as coins or yarrow stalks do.
-const ASPECTS=[[0,"conjunct"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposite"]], LINE_ORB=3.5;
-function movers(d,now){
+// Coins and yarrow stalks move 1.5 lines a cast on average. The planets alone, at 3.5°, move 1.4. Chiron and the
+// asteroids have a narrow orb, and the four goddesses move one line between them, which brings the average to 1.5.
+const ASPECTS=[[0,"conjunct"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposite"]], LINE_ORB=3.5, MINOR_ORB=.75;
+const lineOrb=body=>minor.includes(body)?MINOR_ORB:LINE_ORB;
+// Every body in aspect to a degree. corner: which way round the wheel it stands from there, 0 to 300; exact: where the aspect would be perfect.
+function contacts(d,now){
   return bodies.flatMap(body=>{
-    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=LINE_ORB);
-    return hit?[{body,aspect:hit[1],off:Math.abs(apart-hit[0]),line:seat(now[body]).line}]:[];
-  }).sort((a,b)=>a.line-b.line||a.off-b.off);
+    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=lineOrb(body));
+    if(!hit)return [];
+    const corner=hit[0]%180&&mod(now[body]-d)>180?360-hit[0]:hit[0];
+    return [{body,aspect:hit[1],off:Math.abs(apart-hit[0]),line:seat(now[body]).line,corner,exact:mod(d+corner)}];
+  });
+}
+function movers(d,now){
+  const all=contacts(d,now);
+  // of the goddesses, only the one closest to exact speaks
+  const voice=all.filter(m=>goddesses.includes(m.body)).sort((a,b)=>a.off-b.off)[0];
+  return all.filter(m=>m===voice||!goddesses.includes(m.body)).sort((a,b)=>a.line-b.line||a.off-b.off);
 }
 function reading(d,now){
   const s=Math.floor(d/30), dec=Math.floor(d/10), inSign=d%30;
@@ -101,9 +112,10 @@ function reading(d,now){
 }
 const degName=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}° (wheel degree ${Math.floor(d)+1})`;
 
-const bodies="Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn,Uranus,Neptune,Pluto".split(",");
-const points=[...bodies,"Ascendant","Midheaven"];
-const outer=["Jupiter","Saturn","Uranus","Neptune","Pluto"];
+const planets="Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn,Uranus,Neptune,Pluto".split(",");
+const goddesses=["Ceres","Pallas","Juno","Vesta"], minor=["Chiron",...goddesses], bodies=[...planets,...minor];
+const points=[...planets,"Ascendant","Midheaven",...minor];
+const outer=["Jupiter","Saturn","Uranus","Neptune","Pluto","Chiron"];
 // JPL approximate elements (1800-2050): a,e,I,L,peri,node, then change per century
 const el={
 Mercury:[.38709927,.20563593,7.00497902,252.2503235,77.45779628,48.33076593,3.7e-7,1.906e-5,-.00594749,149472.67411175,.16047689,-.12534081],
@@ -118,9 +130,19 @@ Pluto:[39.48211675,.2488273,17.14001206,238.92903833,224.06891629,110.30393684,-
 const R=Math.PI/180, mod=x=>((x%360)+360)%360, sin=x=>Math.sin(x*R), cos=x=>Math.cos(x*R);
 function helio(n,T){
   const [a,e,I,L,w,O]=el[n].slice(0,6).map((v,i)=>v+el[n][i+6]*T);
-  const M=mod(L-w)*R;let E=M;
+  return onOrbit(a,e,I,L-w,w-O,O);
+}
+// Chiron and the asteroids: follow the orbits known just before and just after, and blend from one to the other
+function small(n,T){
+  const {start,step}=ORBITS, all=ORBITS[n], at=(T*36525+2451545-start)/step, i=Math.max(0,Math.min(all.length-2,Math.floor(at))), t=Math.max(0,Math.min(1,at-i));
+  const [p,q]=[i,i+1].map(k=>{const [a,e,I,M,w,O]=all[k];return onOrbit(a,e,I,M+(at-k)*step*.9856076686/a**1.5,w,O)});
+  return p.map((x,k)=>x+(q[k]-x)*t);
+}
+// a, e, inclination, mean anomaly, argument of perihelion, node
+function onOrbit(a,e,I,anomaly,p,O){
+  const M=mod(anomaly)*R;let E=M;
   for(let k=0;k<8;k++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
-  const x=a*(Math.cos(E)-e), y=a*Math.sqrt(1-e*e)*Math.sin(E), p=w-O;
+  const x=a*(Math.cos(E)-e), y=a*Math.sqrt(1-e*e)*Math.sin(E);
   const u=x*cos(p)-y*sin(p), v=x*sin(p)+y*cos(p);
   return [u*cos(O)-v*sin(O)*cos(I), u*sin(O)+v*cos(O)*cos(I)];
 }
@@ -131,11 +153,24 @@ function sky(date){
       const M=134.963+477198.868*T,D=297.850+445267.112*T;
       out[n]=mod(218.316+481267.881*T+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(357.529+35999.05*T)-.114*sin(2*(93.272+483202.018*T)));
     }else{
-      const P=n==="Sun"?[0,0]:helio(n,T);
+      const P=n==="Sun"?[0,0]:minor.includes(n)?small(n,T):helio(n,T);
       out[n]=mod(Math.atan2(P[1]-E[1],P[0]-E[0])/R+1.397*T);
     }
   }
   return out;
+}
+// Fixed stars: ecliptic longitude in 2000, and what tradition gives them. Only a Yang or Yin cast meets them,
+// only by conjunction, and they never move a line: they hardly shift, so they would favour the same lines for good.
+const STAR_ORB=2, STARS={
+Algol:[56.168,"facing what is feared, and the strength in it"],
+Aldebaran:[69.789,"integrity, courage and beginnings"],
+Sirius:[104.082,"brilliance, devotion and the sacred in the ordinary"],
+Regulus:[149.829,"leadership and honour, kept by letting go of revenge"],
+Spica:[203.841,"gifts, skill and protection"],
+Antares:[249.762,"passion, intensity and going all the way"]};
+function starsNear(d,date){
+  const T=(date/864e5+2440587.5-2451545)/36525;
+  return Object.entries(STARS).map(([name,[lon,theme]])=>{const at=mod(lon+1.397*T);return {name,theme,at,off:gap(d,at)}}).filter(s=>s.off<=STAR_ORB);
 }
 const fmt=d=>{const m=Math.floor(mod(d)*60);return `${Math.floor(m/60)%30} ${signs[Math.floor(m/1800)]} ${String(m%60).padStart(2,"0")}`};
 function parse(t){
@@ -155,12 +190,79 @@ function aspect(a,b){
 }
 
 // the lines in words
-const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degree, so no line moves. Read this hexagram on its own.`;
-const cause=m=>`${m.body==="Sun"||m.body==="Moon"?"the sky’s "+m.body:m.body}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
+const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degree, nor Chiron or an asteroid within ${MINOR_ORB}°, so no line moves. Read this hexagram on its own.`;
+const cause=m=>`${m.body==="Sun"||m.body==="Moon"?"the "+m.body:m.body}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
 // one entry per moving line, with every planet that moves it
 const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.line===line).map(cause).join("; ")}`);
 
-/* ---------- Sun-Moon dialogue ---------- */
+/* ---------- aspects to the sky, and the patterns they make ---------- */
+
+const theName=b=>b==="Sun"||b==="Moon"?"the "+b:b;
+// one line for each body in aspect, closest first
+const aspectLines=(d,now)=>aspectList(d,now).map(x=>x.text);
+function aspectList(d,now){
+  const moving=movers(d,now).map(m=>m.body), voice=moving.find(b=>goddesses.includes(b));
+  return contacts(d,now).sort((a,b)=>a.off-b.off).map(c=>({body:c.body,text:`${c.aspect[0].toUpperCase()+c.aspect.slice(1)} ${theName(c.body)} at ${fmt(now[c.body])}: exact at ${fmt(c.exact)}, ${c.off.toFixed(1)}° off. ${moving.includes(c.body)?`Moves line ${c.line}.`:`Moves no line, as ${voice} is closer.`}`}));
+}
+// The corners that must be filled for each pattern, counted round the wheel from the cast, which is itself a corner.
+const PATTERNS=[
+  ["Grand sextile",[[60,120,180,240,300]],"six points in even flow, with many openings at once"],
+  ["Grand cross",[[90,180,270]],"tension from four sides, asking for a steady centre"],
+  ["Kite",[[120,180,240],[60,120,240],[120,240,300],[60,180,300]],"a grand trine with one point opposite, which gives its ease a direction"],
+  ["Mystic rectangle",[[60,180,240],[120,180,300]],"two oppositions held together by trines and sextiles"],
+  ["Grand trine",[[120,240]],"a closed circle of support, easy to rest in"],
+  ["T-square",[[90,270],[90,180],[180,270]],"an opposition that presses on the point between"]];
+// Only the largest patterns: a grand cross is not also reported as three T-squares.
+function patternsAt(d,now){
+  const all=contacts(d,now), full=new Set(all.map(c=>c.corner));
+  const found=PATTERNS.flatMap(([name,shapes,meaning])=>shapes.filter(s=>s.every(c=>full.has(c))).map(corners=>({name,corners,meaning})));
+  return found.filter(p=>!found.some(q=>q.corners.length>p.corners.length&&p.corners.every(c=>q.corners.includes(c)))).map(p=>{
+    const at=p.corners.map(c=>all.filter(x=>x.corner===c)), missing=p.name==="T-square"?[90,180,270].find(c=>!p.corners.includes(c)):null;
+    return {...p,at,lines:[...new Set(at.flat().map(x=>x.line))].sort(),open:missing===null?null:mod(d+missing)};
+  });
+}
+const patternLines=(d,now)=>patternsAt(d,now).map(p=>`${p.name} with ${join(p.at.map(g=>g.map(x=>theName(x.body)).join(" or ")))}, ${p.lines.length>1?`on lines ${join(p.lines)}`:`all on line ${p.lines[0]}`}: ${p.meaning}.${p.open===null?"":` The open corner, which would make it a grand cross, is ${fmt(p.open)}.`}`);
+// The lines of a pattern, as pairs of degrees: from the cast and between the planets. hard: a square or an opposition.
+function patternEdges(d,now,p){
+  const spots=[[0,d],...p.corners.map((c,i)=>[c,now[[...p.at[i]].sort((a,b)=>a.off-b.off)[0].body]])];
+  return spots.flatMap(([c,from],i)=>spots.slice(i+1).flatMap(([e,to])=>{const apart=gap(c,e);return ASPECTS.some(([a])=>a===apart)?[{from,to,hard:apart===90||apart===180}]:[]}));
+}
+// the planets' symbols, drawn on a 24 by 24 grid, because phones often have no letters for the asteroids
+const dot=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`, cross="V22M8 18H16";
+const GLYPHS={Sun:dot(12,12,8.5)+dot(12,12,.9),Moon:"M16 3.5A8.7 8.7 0 1 0 16 20.5A10.5 10.5 0 0 1 16 3.5Z",
+  Mercury:dot(12,10,4)+"M7.5 1.8A4.5 4.5 0 0 0 16.5 1.8M12 14"+cross,Venus:dot(12,8,5.3)+"M12 13.3"+cross,Mars:dot(10,14,6)+"M14.3 9.7L20 4M14.5 4H20V9.5",
+  Jupiter:"M6 7.5C6 2.5 12.5 2.5 12.5 7.5C12.5 12 8.5 14 5 16.5H19.5M16 5V21.5",Saturn:"M8 2.5V17M4.8 6.5H12.5M8 12C10 8.5 16.5 8.5 16.5 12.8C16.5 16 13 17 13.4 19.5C13.7 21.3 15.6 21.6 17.2 20.2",
+  Uranus:"M6 3V13M18 3V13M6 8H18M12 3V16"+dot(12,18.7,2.6),Neptune:"M5 4V8A7 7 0 0 0 19 8V4M12 3V21.5M8 18H16",Pluto:"M7.5 21V3H12.5A4.6 4.6 0 0 1 12.5 12.2H7.5M7.5 21H17",
+  Chiron:"M12 2V13.6M17.5 2.5L12 7.5L17.5 12.5"+dot(12,17.6,4),Ceres:"M7.5 5A5.7 5.7 0 1 1 12 14.3"+cross,Pallas:"M12 2L17 8L12 14L7 8ZM12 14"+cross,
+  Juno:"M12 2"+cross+"M6.5 8H17.5M8 4L16 12M16 4L8 12",Vesta:"M4.5 11H8L12 20.5L16 11H19.5M12 13.5C8.5 10.5 11.5 7 12 3C12.5 7 15.5 10.5 12 13.5Z"};
+const noAspects="No aspects to the sky at the time.";
+
+/* ---------- seasons ---------- */
+
+// Each quarter of the zodiac is a season, from the equinox or solstice that opens it. South of the equator they are reversed.
+const SEASONS=[
+  {name:"spring",west:"Air, warm and moist, the sanguine temper, childhood",east:"Wood, the east, sprouting"},
+  {name:"summer",west:"Fire, hot and dry, the choleric temper, youth",east:"Fire, the south, growing"},
+  {name:"autumn",west:"Earth, cold and dry, the melancholic temper, maturity",east:"Metal, the west, gathering in"},
+  {name:"winter",west:"Water, cold and moist, the phlegmatic temper, old age",east:"Water, the north, storing"}];
+// the 24 solar terms of the Chinese calendar, 15° each, from the spring equinox
+const TERMS="Spring Equinox 春分,Clear and Bright 清明,Grain Rain 穀雨,Start of Summer 立夏,Grain Full 小滿,Grain in Ear 芒種,Summer Solstice 夏至,Minor Heat 小暑,Major Heat 大暑,Start of Autumn 立秋,End of Heat 處暑,White Dew 白露,Autumn Equinox 秋分,Cold Dew 寒露,Frost Descent 霜降,Start of Winter 立冬,Minor Snow 小雪,Major Snow 大雪,Winter Solstice 冬至,Minor Cold 小寒,Major Cold 大寒,Start of Spring 立春,Rain Water 雨水,Awakening of Insects 驚蟄".split(",");
+function season(d,hemisphere="north"){
+  const at=mod(d+(hemisphere==="south"?180:0)), i=Math.floor(at/90), s=SEASONS[i], next=SEASONS[Math.floor(mod(at+45)/90)];
+  const growing=at<90||at>=270?"yang":"yin";                  // yang is born at the winter solstice, yin at the summer solstice
+  return {i,...s,growing,term:TERMS[Math.floor(at/15)],title:`${["Opening","Heart","Turning"][Math.floor(at%90/30)]} of ${s.name}`,
+    light:growing==="yang"?"The light is returning and yang grows.":"The light is waning and yin grows.",
+    // the Chinese seasons begin halfway between a solstice and an equinox, half a season before the zodiac's
+    ahead:next===s?"":`By the Chinese calendar ${next.name} has begun.`};
+}
+const seasonLines=x=>[`${x.title}. ${x.light}`,`Western: ${x.west}. Chinese: ${x.east}.`,`Solar term: ${x.term}.${x.ahead?" "+x.ahead:""}`];
+// how the season of the Yin cast stands to that of the Yang cast
+function seasonsMeet(a,b){
+  const up=t=>t[0].toUpperCase()+t.slice(1);
+  return [`Both casts are in ${a.name}.`,`${up(b.name)} follows ${a.name}: the Yin cast moves the year on.`,`${up(a.name)} and ${b.name} are opposite seasons.`,`${up(b.name)} comes before ${a.name}: the Yin cast looks back to what led here.`][(b.i-a.i+4)%4];
+}
+
+/* ---------- Yin-Yang dialogue ---------- */
 
 const elements=["Fire","Earth","Air","Water"], modes=["Cardinal","Fixed","Mutable"], poles=["yang","yin"];
 const join=a=>a.length<2?a.join(""):`${a.slice(0,-1).join(", ")} and ${a.at(-1)}`;
@@ -199,7 +301,7 @@ const steady=(s,m)=>!s.next||!m.next?[]:[1,2,3,4,5,6].filter(line=>new Set([s.no
 // The midpoint reading or readings of two casts. Its moving lines are the steady ones, not lines touched by planets.
 function middle(s,m){
   const lines=steady(s,m), why=lines.map(l=>`Line ${l} moves: ${lineOf(s.now,l)} in both casts, before and after`);
-  const calm=[["Sun",s],["Moon",m]].filter(([,r])=>!r.next).map(x=>x[0]);
+  const calm=[["Yang",s],["Yin",m]].filter(([,r])=>!r.next).map(x=>x[0]);
   const quiet=calm.length?`Still. The ${join(calm)} ${calm.length>1?"casts are":"cast is"} still, so nothing further moves here.`:"Still. The casts share no line that stays the same throughout, so no line moves here.";
   return midpoints(s.d,m.d).map(derived).map(r=>({...r,lines,why:lines.length?why:[quiet],next:lines.length?hex(lines.reduce((v,l)=>v^(1<<(6-l)),r.now.v)):null}));
 }

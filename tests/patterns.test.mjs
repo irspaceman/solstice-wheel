@@ -25,7 +25,7 @@ test("counts match a set worked out by hand",()=>{
   assert.deepEqual(t.kinds.decan.map(x=>[x.v,x.count]),[[0,2],[6,2],[1,1]]);
   assert.equal(t.kinds.hexagram.find(x=>x.v===W.derived(5).now.n).count,2);assert.equal(t.kinds.hexagram[0].expected,5/64);
   assert.deepEqual(t.kinds.aspect.map(x=>[x.v,x.count]),[["sextile",1],["none",1]].sort((a,b)=>0)&&t.kinds.aspect.map(x=>[x.v,x.count]));assert.equal(t.kinds.aspect.find(x=>x.v==="sextile").count,1);
-  assert.deepEqual(W.tally(g.casts,"Moon").kinds.sign.map(x=>[x.v,x.count]),[[2,2]]);assert.equal(W.tally(g.casts,"Sun").total,3);assert.equal(W.tally([]).total,0);
+  assert.deepEqual(W.tally(g.casts,"Yin").kinds.sign.map(x=>[x.v,x.count]),[[2,2]]);assert.equal(W.tally(g.casts,"Yang").total,3);assert.equal(W.tally([]).total,0);
   const lines=[5,65,5.1,15,65].flatMap(d=>W.reading(d,now).lines);for(const x of t.kinds.line)assert.equal(x.count,lines.filter(l=>l===x.v).length);
 });
 test("expected counts are what random casting gives",()=>{
@@ -36,6 +36,11 @@ test("expected counts are what random casting gives",()=>{
   assert.ok(Math.abs(asp.none/N-264/360)<.01&&Math.abs(asp.trine/N-24/360)<.01&&Math.abs(asp.opposition/N-12/360)<.01);
   assert.ok(Math.abs(W.rarity(1,1)-(1-Math.exp(-1)))<1e-12);assert.equal(W.rarity(0,3),1);assert.equal(W.tally(pair).kinds.sign[0].expected,2/12);
 });
+test("notes from before the asteroids are measured by the planets alone",()=>{
+  const only=Object.fromEntries(W.planets.map(b=>[b,now[b]])), t=note({moon:null,sun:5}), old=t.replace("line_rule: sky-asteroids","line_rule: sky").replace(/^- (Chiron|Ceres|Pallas|Juno|Vesta): .*\n/gm,"");
+  assert.notEqual(t,old);
+  for(const [text,s] of [[t,now],[old,only]]){const p=W.lineChance(s),k=W.tally(W.gather([f("1",text)]).casts).kinds.line;assert.ok(k.length);for(const x of k)assert.ok(Math.abs(x.expected-p[x.v-1])<1e-4)}
+});
 test("rarer things rank above common ones seen as often",()=>{
   const g=W.gather([1,2,3,4].map(i=>f(""+i,note({sun:5+i/100,moon:null})))), s=W.standsOut(W.tally(g.casts));
   assert.equal(s[0].kind,"hexagram");assert.ok(s.findIndex(x=>x.kind==="decan")<s.findIndex(x=>x.kind==="sign"));
@@ -43,8 +48,8 @@ test("rarer things rank above common ones seen as often",()=>{
 test("filters and threads",()=>{
   const g=W.gather([f("1",note({sun:5,moon:null,question:"Où est l'été?"})),f("2",note({sun:100,moon:5,castAt:"2025-01-01T09:00:00Z",question:"work"}))]);
   assert.deepEqual(W.chosen(g.casts,{text:"ete"}).length,1);assert.equal(W.chosen(g.casts,{from:"2025-01-01",to:"2025-01-01"}).length,1);assert.equal(W.chosen(g.casts,{from:"2027-01-01"}).length,0);
-  assert.deepEqual(g.casts.map(c=>W.where(c,"sign",0)),[["Moon"],["Sun"]]);assert.deepEqual(g.casts.map(c=>W.where(c,"sign",0,"Sun")),[[],["Sun"]]);
-  const s=W.reading(5,now);assert.ok(s.next&&W.where(g.casts[1],"hexagram",s.next.n).includes("Sun, becoming"));
+  assert.deepEqual(g.casts.map(c=>W.where(c,"sign",0)),[["Yin"],["Yang"]]);assert.deepEqual(g.casts.map(c=>W.where(c,"sign",0,"Yang")),[[],["Yang"]]);
+  const s=W.reading(5,now);assert.ok(s.next&&W.where(g.casts[1],"hexagram",s.next.n).includes("Yang, becoming"));
   assert.equal(W.waiting(g.casts,30,+new Date("2027-01-02T00:00Z")).length,1);assert.equal(W.waiting(g.casts,1,+new Date("2027-01-02T00:00Z")).length,2);
 });
 test("readings from elsewhere stay out of the counts, and match only on what was given",()=>{

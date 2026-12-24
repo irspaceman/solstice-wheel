@@ -51,7 +51,7 @@ function showLook(){
     ${skipped.length||unrelated||copies?`<details><summary>What was left out</summary><ul class="plain">${unrelated?`<li>${plural(unrelated,"other note")}, not from this wheel</li>`:""}${copies?`<li>${copies} further ${copies===1?"copy":"copies"} of the same casts</li>`:""}${skipped.map(s=>`<li>${esc(s.path)}: ${esc(s.why)}</li>`).join("")}</ul></details>`:""}
     ${sun!=null||brought?'<button type="button" class="quiet" id="lookout">Back to your reading</button>':""}
     <form id="sift"><div class="pair"><label>From<input type="date" name="from" value="${look.from}"></label><label>To<input type="date" name="to" value="${look.to}"></label></div>
-      <div class="pair"><label>Degrees<select name="who"><option value="both">Sun and Moon</option><option>Sun</option><option>Moon</option></select></label><label>Question contains<input name="text" value="${esc(look.text)}" autocomplete="off"></label></div></form>
+      <div class="pair"><label>Degrees<select name="who"><option value="both">Yang and Yin</option><option>Yang</option><option>Yin</option></select></label><label>Question contains<input name="text" value="${esc(look.text)}" autocomplete="off"></label></div></form>
     <div class="tabs" role="group" aria-label="View">${Object.entries({patterns:"Patterns",wheel:"Wheel",thread:"Thread",hindsight:"Hindsight"}).map(([k,t])=>`<button type="button" class="quiet" data-tab="${k}">${t}</button>`).join("")}</div></section>
     <div id="lookat"></div>`;
   const form=$("sift");form.who.value=look.who;form.onsubmit=e=>e.preventDefault();
@@ -82,14 +82,14 @@ function patternsPart(casts){
     ${Object.entries(t.kinds).map(([kind,rows])=>!rows.length?"":`<section>${table(kind,rows.slice(0,6))}${rows.length>6?`<details><summary>${rows.length-6} more</summary>${table(kind,rows.slice(6))}</details>`:""}</section>`).join("")}`;
 }
 function wheelPart(casts){
-  const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)].map(n=>+n.toFixed(2))};let g="",n={Sun:0,Moon:0};
+  const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)].map(n=>+n.toFixed(2))};let g="",n={Yang:0,Yin:0};
   for(let k=0;k<12;k++)g+=`<path d="M${p(k*30,96)}L${p(k*30,80)}" stroke="currentColor"/><text class="glyph" transform="translate(${p(k*30+15,88)})">${String.fromCodePoint(0x2648+k)}\uFE0E</text>`;
   for(const c of casts)for(const s of sides(c,look.who)){
-    n[s.who]++;const title=`<title>${esc(`${degreeWords(s)}, ${when(c)}${c.question?", "+c.question:""}`)}</title>`,[x,y]=p(s.d,s.who==="Sun"?70:54);
-    g+=s.who==="Sun"?`<circle cx="${x}" cy="${y}" r="3.2" fill="var(--sun)" fill-opacity=".75">${title}</circle>`:`<path d="M${x} ${y-4}L${x+4} ${y}L${x} ${y+4}L${x-4} ${y}Z" fill="none" stroke="var(--moon)" stroke-width="1.5">${title}</path>`;
+    n[s.who]++;const title=`<title>${esc(`${degreeWords(s)}, ${when(c)}${c.question?", "+c.question:""}`)}</title>`,[x,y]=p(s.d,s.who==="Yang"?70:54);
+    g+=s.who==="Yang"?`<circle cx="${x}" cy="${y}" r="3.2" fill="var(--sun)" fill-opacity=".75">${title}</circle>`:`<path d="M${x} ${y-4}L${x+4} ${y}L${x} ${y+4}L${x-4} ${y}Z" fill="none" stroke="var(--moon)" stroke-width="1.5">${title}</path>`;
   }
-  return `<section><svg class="flat wide" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${plural(n.Sun,"Sun degree")} and ${plural(n.Moon,"Moon degree")}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="80" fill="none" stroke="currentColor"/>${g}</svg>
-    <p>Sun casts are filled circles on the outer ring (${n.Sun}). Moon casts are open diamonds on the inner ring (${n.Moon}).</p>
+  return `<section><svg class="flat wide" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${plural(n.Yang,"Yang degree")} and ${plural(n.Yin,"Yin degree")}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="80" fill="none" stroke="currentColor"/>${g}</svg>
+    <p>Yang casts are filled circles on the outer ring (${n.Yang}). Yin casts are open diamonds on the inner ring (${n.Yin}).</p>
     <details><summary>As a list</summary><ul class="plain">${casts.map(c=>`<li>${when(c)}: ${sides(c,look.who).map(degreeWords).join(", ")||"no degree of this kind"}</li>`).join("")}</ul></details></section>`;
 }
 function castItem(c,note=""){

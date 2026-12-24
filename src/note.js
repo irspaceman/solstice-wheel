@@ -23,10 +23,10 @@ function shortQuestion(q){
   if(out!==clean&&clean[out.length]!==" "&&out.lastIndexOf(" ")>20)out=out.slice(0,out.lastIndexOf(" "));
   return out.replace(/[. ]+$/,"");
 }
-// title: used when there is no question, instead of the Sun degree
+// title: used when there is no question, instead of the Yang degree
 function noteName({castAt,question,sun,title}){
   const time=castAt.length>10?` ${castAt.slice(11,13)}${castAt.slice(14,16)}`:"";
-  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||shortQuestion(title||"")||`Sun ${place(sun)}`}.md`;
+  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||shortQuestion(title||"")||`Yang ${place(sun)}`}.md`;
 }
 function noteFolders(castAt,style="name"){
   const [y,m]=castAt.split("-"), name=MONTHS[m-1];
@@ -35,30 +35,34 @@ function noteFolders(castAt,style="name"){
 
 /* ---------- writing ---------- */
 
-const NOTE_TAGS=["divination","solstice-wheel"];
+const NOTE_TAGS=["divination","solstice-wheel"], LINE_RULE="sky-asteroids";
 const yaml=props=>`---\n${jsyaml.dump(props,{lineWidth:-1})}---\n`;
 function half(who,d,r){
   return {[who+"_longitude"]:d,[who+"_sign"]:r&&signs[r.s],[who+"_major"]:r&&r.major,[who+"_minor"]:r&&r.card,[who+"_hexagram"]:r&&r.now.n,
     [who+"_changing_lines"]:r?r.lines:[],[who+"_resulting_hexagram"]:r&&r.next?r.next.n:null};
 }
-// c: {id, castAt, question, sun, moon or null, sky, natal, transits, both, midpoint (true if asked for), journal, hindsight}
+// The Yang and Yin casts were once called Sun and Moon. The properties keep those names, so that old and new notes are found together.
+// c: {id, castAt, question, sun, moon or null, sky, hemisphere, natal, transits, stars, both, midpoint (true if asked for), journal, hindsight}
 function writeNote(c){
   const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon), mid=M&&c.midpoint?middle(S,M):null;
-  const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,...half("sun",c.sun,S),...half("moon",M?c.moon:null,M),
-    sun_moon_aspect:meet?meet.name:null,...(mid?{midpoint_longitude:mid.length>1?mid.map(r=>r.d):mid[0].d,midpoint_changing_lines:mid[0].lines,midpoint_resulting_hexagram:mid[0].next?mid[0].next.n:null}:{}),line_rule:"sky",tags:NOTE_TAGS};
+  const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,hemisphere:c.hemisphere||"north",...half("sun",c.sun,S),...half("moon",M?c.moon:null,M),
+    sun_moon_aspect:meet?meet.name:null,...(mid?{midpoint_longitude:mid.length>1?mid.map(r=>r.d):mid[0].d,midpoint_changing_lines:mid[0].lines,midpoint_resulting_hexagram:mid[0].next?mid[0].next.n:null}:{}),line_rule:LINE_RULE,tags:NOTE_TAGS};
   const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}\n  - ${zh[h.n-1][1]}`;
-  const part=(d,r)=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${figure(r.next)}\n`:""}- Shadow: ${figure(r.shadow)}`;
+  const part=(d,r)=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${figure(r.next)}\n`:""}- Shadow: ${figure(r.shadow)}\n- Season: ${seasonLines(season(d,c.hemisphere)).join("\n  - ")}`;
   const list=a=>a.map(t=>"- "+t).join("\n");
-  const parts=[`# ${c.question||`Sun ${place(c.sun)}`}`,`## Sun: initial response\n\n${part(c.sun,S)}`];
+  const parts=[`# ${c.question||`Yang ${place(c.sun)}`}`,`## Yang: initial response\n\n${part(c.sun,S)}`];
   if(M){
-    parts.push(`## Moon: clarification\n\n${part(c.moon,M)}`);
+    parts.push(`## Yin: clarification\n\n${part(c.moon,M)}`);
     const pair=(a,b)=>`${a.n}, ${names[a.n-1]} and ${b.n}, ${names[b.n-1]}. ${compared(a,b)}`;
-    parts.push(`## Sun-Moon dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(S.s,M.s).text}`,`Hexagrams: ${pair(S.now,M.now)}`,
+    parts.push(`## Yin-Yang dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(S.s,M.s).text}`,`Seasons: ${seasonsMeet(season(c.sun,c.hemisphere),season(c.moon,c.hemisphere))}`,`Hexagrams: ${pair(S.now,M.now)}`,
       ...(S.next||M.next?[`Resulting hexagrams: ${pair(S.next||S.now,M.next||M.now)}`]:[]),...c.both||[]])+`\n\n*${wondering(S.now,M.now)}*`);
     if(mid)parts.push(`### Midpoint\n\n${MIDDLE}${mid.length>1?" The casts are exactly opposite, so there are two midpoints.":""}`,
-      ...mid.map(r=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?r.why.map(t=>"\n  - "+t).join(""):" none. "+r.why[0]}${r.next?`\n- Becoming: ${figure(r.next)}`:""}`));
+      ...mid.map(r=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?r.why.map(t=>"\n  - "+t).join(""):" none. "+r.why[0]}${r.next?`\n- Becoming: ${figure(r.next)}`:""}\n- Season: ${season(r.d,c.hemisphere).title}`));
   }
-  parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}Planets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
+  const met=(who,d)=>`**${who} cast**\n\n${list([...patternLines(d,c.sky),...aspectLines(d,c.sky)])||noAspects}`;
+  parts.push(`## Aspects to the sky\n\n${[met("Yang",c.sun),...(M?[met("Yin",c.moon)]:[])].join("\n\n")}`);
+  parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}${seasonNow(c.sky,c.hemisphere)}\n\nPlanets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
+  if(c.stars?.length)parts.push(`## Fixed stars\n\n${list(c.stars)}`);
   if(c.natal?.length)parts.push(`## Natal contacts\n\n${list(c.natal)}`);
   parts.push(`## Journal\n\n${c.journal||""}`);
   // the last Hindsight heading is the real one, even if someone writes the same words in their journal
@@ -66,11 +70,14 @@ function writeNote(c){
   return yaml(props)+"\n"+parts.join("\n\n")+"\n";
 }
 
+// the season outside, which is wherever the Sun in the sky is
+function seasonNow(now,h){const x=season(now.Sun,h);return `Season at the time: ${x.title.toLowerCase()}, ${x.term}.`}
+
 // A reading brought from elsewhere, explored on the wheel.
-// b: {id, castAt (when it was given), question, kind, original, words, lines, place, chosen, sky, natal, chart, orb, hexagram, journal, hindsight}
+// b: {hemisphere, id, castAt (when it was given), question, kind, original, words, lines, place, chosen, sky, natal, chart, orb, hexagram, journal, hindsight}
 function writeExpansion(b){
   const x=explore(b.place,b.sky,b), h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null, next=h&&b.lines.length?turned(h,b.lines):null;
-  const props={type:"divination-expansion",schema_version:1,id:b.id,read_at:b.castAt,question:b.question,original_reading:b.original,original_kind:b.kind,
+  const props={type:"divination-expansion",schema_version:1,id:b.id,read_at:b.castAt,question:b.question,original_reading:b.original,original_kind:b.kind,hemisphere:b.hemisphere||"north",
     ...(h?{original_hexagram:h.n,original_changing_lines:b.lines,original_resulting_hexagram:next?next.n:null}:{}),
     wheel_spans:x.spans.map(s=>`${s.from} to ${mod(s.from+s.len)}`),wheel_degree:x.point??null,chosen_longitude:b.chosen??null,tags:NOTE_TAGS};
   const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}`, list=a=>a.map(t=>"- "+t).join("\n"), parts=[`# ${b.question||b.original}`];
@@ -78,9 +85,9 @@ function writeExpansion(b){
   parts.push(`## Original reading\n\n**${b.original}**${h?`\n\n- Yijing: ${figure(h)}\n- Changing lines, as given: ${b.lines.join(", ")||"none"}${next?`\n- Becoming: ${figure(next)}`:""}`:""}${b.words?"\n\n"+b.words.split("\n").map(l=>("> "+l).trimEnd()).join("\n"):""}`);
   if(x.point!=null){
     const r=derived(x.point);
-    parts.push(`## On the wheel\n\n${b.place.why?b.place.why+"\n\n":""}**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}`);
+    parts.push(`## On the wheel\n\n${b.place.why?b.place.why+"\n\n":""}**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Season: ${seasonLines(season(x.point,b.hemisphere)).join("\n  - ")}`);
   }else if(x.spans.length)parts.push(`## On the wheel\n\n${b.place.why}\n\n${list(x.spans.map(spanWords))}\n\nThis is ${shareWords(x.share)}, not one exact degree.\n\n`
-    +list([`Sign cards: ${x.majors.join(", ")}`,`Decan cards: ${x.cards.join(", ")}`,`Hexagrams: ${x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]}${k.whole?"":" (partly)"}`).join("; ")}`]));
+    +list([`Sign cards: ${x.majors.join(", ")}`,`Decan cards: ${x.cards.join(", ")}`,`Seasons: ${seasonsIn(x.spans,b.hemisphere).join(", ")}`,`Hexagrams: ${x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]}${k.whole?"":" (partly)"}`).join("; ")}`]));
   else parts.push("## On the wheel\n\nUnplaced. This card has no place on the wheel, so nothing is claimed for it.");
   if(x.point!=null||x.spans.length){
     const at=[];
@@ -92,7 +99,7 @@ function writeExpansion(b){
   }
   if(b.chosen!=null){
     const r=reading(b.chosen,b.sky);
-    parts.push(`## Chosen degree\n\nPicked from inside the span to explore. It was neither cast nor given.\n\n**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}${r.next?`\n- Becoming: ${figure(r.next)}`:""}`);
+    parts.push(`## Chosen degree\n\nPicked from inside the span to explore. It was neither cast nor given.\n\n**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}${r.next?`\n- Becoming: ${figure(r.next)}`:""}\n- Season: ${seasonLines(season(b.chosen,b.hemisphere)).join("\n  - ")}`);
   }
   parts.push(`## Journal\n\n${b.journal||""}`);
   if(b.hindsight||/^## Hindsight$/m.test(b.journal||""))parts.push(`## Hindsight\n\n${b.hindsight||""}`);
@@ -132,7 +139,7 @@ function readNote(text){
   const sky={}, transits=[];
   for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
   return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude,moon:props.moon_longitude??null,
-    sky:Object.keys(sky).length?sky:null,transits,natal:lines("Natal contacts"),both:lines("Sun-Moon dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,...ownWords(body)};
+    sky:Object.keys(sky).length?sky:null,transits,stars:lines("Fixed stars"),natal:lines("Natal contacts"),both:lines("(?:Yin-Yang|Sun-Moon) dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,...ownWords(body)};
 }
 
 /* ---------- notes saved before the format had a version ---------- */

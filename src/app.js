@@ -24,21 +24,26 @@ function hexagram(role,h,marks,note){
   const [name,text]=zh[h.n-1];
   return `<li>${figure(h,marks)}<div><small>${role}</small><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${name}</span></b><p lang="zh-Hant">${text}</p>${note||""}</div></li>`;
 }
+const hemisphere=()=>$("hemi").value;
+function seasonPart(d){
+  const [first,...rest]=seasonLines(season(d,hemisphere())), cut=first.indexOf(". ")+1;
+  return `<div class="season"><p><b>${first.slice(0,cut)}</b>${first.slice(cut)}</p>${rest.map(t=>`<small>${t}</small>`).join("")}</div>`;
+}
 function block(title,r){
-  return `<section class="${title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>
+  return `<section class="${{Yang:"sun",Yin:"moon"}[title]||title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>
   <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
   <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p>
-  <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul></section>`;
+  <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul>${seasonPart(r.d)}</section>`;
 }
 // the two casts side by side; everything here is worked out in core.js
 function dialogue(s,m){
   const x=aspect(s.d,m.d), later=resulting&&(s.next||m.next), a=later&&s.next||s.now, b=later&&m.next||m.now, d=differing(a,b);
   const bar=(h,line)=>`<i class="${h.v>>(6-line)&1?"yang":"yin"}"></i>`;
   const top=(who,h,r)=>`<div><small>${who}${later&&!r.next?", still":""}</small><b>${h.n}, ${names[h.n-1]}</b></div>`;
-  return `<h2>Sun-Moon dialogue</h2>
+  return `<h2>Yin-Yang dialogue</h2>
   <p class="card"><b>${x.title}</b></p><p>${x.text}${x.off===null?"":` It is ${x.off.toFixed(1)}° from exact.`}</p>
-  <p>${shared(s.s,m.s).text}</p>
-  <div class="versus">${top("Sun",a,s)}<span></span>${top("Moon",b,m)}</div>
+  <p>${shared(s.s,m.s).text}</p><p>${seasonsMeet(season(s.d,hemisphere()),season(m.d,hemisphere()))}</p>
+  <div class="versus">${top("Yang",a,s)}<span></span>${top("Yin",b,m)}</div>
   ${d.length?`<div class="versus lines" aria-hidden="true">${[6,5,4,3,2,1].map(l=>`${bar(a,l)}<span${d.includes(l)?' class="differs"':""}>${l} ${d.includes(l)?"≠":"="}</span>${bar(b,l)}`).join("")}</div>`:figure(a)}
   <p>${compared(a,b)}</p>
   ${s.next||m.next?`<button id="later" type="button" class="quiet">${later?"Compare the hexagrams as cast":"Compare what they become"}</button>`:""}
@@ -49,9 +54,10 @@ function middlePart(s,m){
   const all=middle(s,m), small=t=>`<small class="change">${t}</small>`;
   return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>${MIDDLE}${all.length>1?" The casts are exactly opposite, so there are two midpoints.":""}</p>${all.map(r=>`
   <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
-  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${r.why.map(small).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}</ul>`).join("")}</div>`;
+  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${r.why.map(small).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}</ul><p>${season(r.d,hemisphere()).title}.</p>`).join("")}</div>`;
 }
 $("out").onclick=e=>{
+  const pick=e.target.closest("[data-shape]");if(pick&&!busy)return toggleShape(pick);
   const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;
   if(b.id==="mid")midpoint=true;else resulting=!resulting;
   const now=sky(stamp);$("meet").innerHTML=dialogue(reading(sun,now),reading(moon,now));
@@ -59,24 +65,34 @@ $("out").onclick=e=>{
   refreshFile();
 };
 // flat wheel, only drawn when the 3D world cannot run
-function flatWheel(a,b){
+function flatWheel(a,b,now=null,shown=null){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
   let g="";
   for(let k=0;k<12;k++){const [x,y]=p(k*30,90),[u,w]=p(k*30,78);g+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
-  const dot=(d,c)=>{if(d==null)return "";const [x,y]=p(d,66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="8" fill="${c}"/>`};
-  return `<svg class="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="90" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}</svg>`;
+  if(now){
+    const seats=[];
+    for(const n of bodies){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
+      const [x,y]=p(now[n],r),[u,w]=p(now[n],78),[s,t]=p(now[n],74);seats.push([x,y]);
+      g+=`<path d="M${u} ${w}L${s} ${t}" stroke="currentColor"/><g opacity="${shown&&!shown.bodies.includes(n)?.35:1}" transform="translate(${x-5} ${y-5}) scale(.42)" fill="none" stroke="currentColor" stroke-width="2"><title>${n} at ${fmt(now[n])}</title><path d="${GLYPHS[n]}"/></g>`}
+    for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":"#8fd0c8"}" stroke-width="1.6"/>`}
+  }
+  const dot=(d,c)=>{if(d==null)return "";const [x,y]=p(d,now?84:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"/>`};
+  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="90" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}</svg>`;
 }
 
 /* ---------- birth chart and sky ---------- */
 
 $("natal").innerHTML=points.map(n=>`<label>${n}<input data-p="${n}" autocomplete="off"></label>`).join("");
 const fields=[...document.querySelectorAll("[data-p]")];
-const saveChart=()=>{remember("wheelChart",JSON.stringify([...fields.map(f=>f.value),$("orb").value]));chartState()};
+const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value}));chartState()};
 function chartState(){
   const n=fields.filter(f=>parse(f.value)!=null).length, bad=fields.filter(f=>f.value&&parse(f.value)==null).length;
   $("chartis").textContent=bad?`${bad} could not be read`:n?`${n} of ${fields.length} placements added`:"Not added yet";
 }
-try{const v=JSON.parse(recall("wheelChart"));if(v){fields.forEach((f,i)=>f.value=v[i]||"");$("orb").value=v[12]||5}}catch(e){}
+try{const v=JSON.parse(recall("wheelChart"));
+  // charts saved before the asteroids were a plain list: the first twelve fields in order, then the orb
+  if(v){const old=Array.isArray(v);fields.forEach((f,i)=>f.value=(old?i<12&&v[i]:v.places[f.dataset.p])||"");$("orb").value=(old?v[12]:v.orb)||5}
+}catch(e){}
 chartState();
 $("fill").onclick=()=>{
   if(!$("born").value)return $("born").focus();
@@ -85,22 +101,78 @@ $("fill").onclick=()=>{
   saveChart();again();
 };
 [...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();again()});
+const hemiState=()=>$("hemiis").textContent=$("hemi").selectedOptions[0].textContent;
+if(recall("wheelHemisphere")==="south")$("hemi").value="south";
+hemiState();
+$("hemi").onchange=()=>{remember("wheelHemisphere",hemisphere());hemiState();again()};
 function again(){if(looking)return;if(brought)showBrought();else if(sun!=null)show()}
 
+const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
+let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast and its place in patternsAt
+const shapeOf=now=>{if(!shape)return null;const d=shape.who==="Yang"?sun:moon,p=patternsAt(d,now)[shape.i];return p&&{edges:patternEdges(d,now,p),bodies:p.at.flat().map(x=>x.body),text:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`}};
+// puts the sky, and any chosen pattern, on the wheel
+function dress(){
+  const now=sky(stamp||new Date), p=shapeOf(now);
+  document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
+  if(window.World){World.sky(bodies.map(name=>({name,deg:now[name],path:GLYPHS[name],small:minor.includes(name)})));World.pattern(p)}
+  else if($("flat"))$("flat").outerHTML=flatWheel(sun,moon,now,p);
+  caption();
+}
+const caption=body=>{const now=sky(stamp||new Date), p=shapeOf(now);
+  $("lenstext").textContent=body?`${body} at ${fmt(now[body])}`:p?p.text:`The sky ${stamp?"at the time of your reading":"now"}. Point at or tap a symbol to name it.`};
+function toggleShape(b){
+  const [who,i]=b.dataset.shape.split(":"), off=b.getAttribute("aria-pressed")==="true";
+  shape=off?null:{who,i:+i};dress();
+  if(off)return;
+  if(!window.World)goTo($("flat"));else if(innerWidth<900)lens(true,b);      // on a phone the reading covers the wheel
+}
+
+/* ---------- looking closer ---------- */
+
+let lensFrom=null;
+function lens(on,from){
+  if(!window.World||document.body.classList.contains("close")===on)return;
+  document.body.classList.toggle("close",on);document.documentElement.style.overflow=on?"hidden":"";$("lens").hidden=!on;
+  World.close(on);caption();
+  if(on){lensFrom=from;$("lensback").focus({preventScroll:true})}else lensFrom?.focus({preventScroll:true});
+}
+$("closer3d").onclick=e=>lens(true,e.currentTarget);
+$("lensback").onclick=()=>lens(false);
+$("lensin").onclick=()=>World.zoom(1.5);$("lensout").onclick=()=>World.zoom(1/1.5);
+addEventListener("keydown",e=>{if(!document.body.classList.contains("close"))return;
+  if(e.key==="Escape")lens(false);else if(e.key==="+"||e.key==="=")World.zoom(1.5);else if(e.key==="-")World.zoom(1/1.5);
+  else if(e.key.startsWith("Arrow")){World.pan(...{ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key]);e.preventDefault()}});
+{const c=$("world"), held=new Map;                      // fingers or mouse buttons on the wheel
+c.addEventListener("wheel",e=>{e.preventDefault();World.zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*.0025),e.clientX,e.clientY)},{passive:false});
+c.addEventListener("pointerdown",e=>{c.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);caption(World.near(e.clientX,e.clientY))});
+c.addEventListener("pointermove",e=>{
+  const was=held.get(e.pointerId);if(!was){caption(World.near(e.clientX,e.clientY));return}
+  const other=[...held].find(([k])=>k!==e.pointerId)?.[1], at=[e.clientX,e.clientY];
+  if(other){const far=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);World.zoom(far(at)/Math.max(20,far(was)),(at[0]+other[0])/2,(at[1]+other[1])/2,true);World.pan((at[0]-was[0])/2,(at[1]-was[1])/2)}
+  else World.pan(at[0]-was[0],at[1]-was[1]);
+  held.set(e.pointerId,at)});
+for(const k of ["pointerup","pointercancel"])c.addEventListener(k,e=>held.delete(e.pointerId))}
+
+// each cast's aspects to the sky, after any pattern they make
+function aspectsPart(who,d,now){
+  const shapes=patternLines(d,now), list=aspectList(d,now);
+  return `<h3>${who} cast, aspects to the sky</h3>${shapes.map((t,i)=>`<p class="shape">${t.replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${noAspects}</p>`}`;
+}
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
   const orb=+$("orb").value||0, now=sky(stamp), lines=[], add=(kind,text)=>lines.push({kind,text});
   const chart=fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null);
   const bad=fields.filter(f=>f.value&&parse(f.value)==null).map(f=>f.dataset.p);
   if(bad.length)add("page",`Could not read: ${bad.join(", ")}.`);
-  for(const [who,d] of [["Sun",sun],["Moon",moon]]){
+  for(const [who,d] of [["Yang",sun],["Yin",moon]]){
     if(d==null)continue;
     const hit=chart.filter(([,x])=>gap(d,x)<=orb), tr=bodies.filter(n=>gap(d,now[n])<=orb);
-    hit.forEach(([n,x])=>add("natal",`Cast ${who} conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`));
-    if(!chart.length)add("page",`Cast ${who}: no birth chart entered, so natal contacts were not checked.`);
-    else if(!hit.length)add("natal",`Cast ${who} touches no natal placement: take a mental, focused reading of the content.`);
-    tr.forEach(n=>add("sky",`Cast ${who} conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`));
-    tr.forEach(t=>hit.forEach(([n])=>add("natal",`Transit focus: current ${t} and your natal ${n} both meet cast ${who}. Read this as commentary on that transit.`)));
+    hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`));
+    if(!chart.length)add("page",`${who} cast: no birth chart entered, so natal contacts were not checked.`);
+    else if(!hit.length)add("natal",`${who} cast touches no natal placement: take a mental, focused reading of the content.`);
+    tr.forEach(n=>add("sky",`${who} cast conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`));
+    starsNear(d,stamp).forEach(s=>add("star",`${who} cast conjunct the fixed star ${s.name} at ${fmt(s.at)} (${s.off.toFixed(1)}°): ${s.theme}.`));
+    tr.forEach(t=>hit.forEach(([n])=>add("natal",`Transit focus: current ${t} and your natal ${n} both meet the ${who} cast. Read this as commentary on that transit.`)));
   }
   if(moon!=null){
     const a=reading(sun,now),b=reading(moon,now);
@@ -121,13 +193,13 @@ function show(){
   const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
-  $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Sun",s)
-    +(m?block("Moon",m)+`<section id="meet">${dialogue(s,m)}</section>`:"")
-    +`<section><h2>Considerations</h2><ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")||"<li>No further contacts.</li>"}</ul>
-    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
-  $("status").textContent=`Sun at ${degName(sun)}.`+(m?` Moon at ${degName(moon)}.`:"");
+  $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yang",s)
+    +(m?block("Yin",m)+`<section id="meet">${dialogue(s,m)}</section>`:"")
+    +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${aspectsPart("Yang",sun,now)}${m?aspectsPart("Yin",moon,now):""}<h3>Other contacts</h3><ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")||"<li>No further contacts.</li>"}</ul>
+    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${icon(n)}${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
+  $("status").textContent=`Yang at ${degName(sun)}.`+(m?` Yin at ${degName(moon)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
-  refreshFile();
+  dress();refreshFile();
 }
 
 // sends the markers round the ring, then opens the reading
@@ -135,7 +207,7 @@ async function turn(newSun,newMoon,fresh){
   if(busy)return;
   busy=true;buttons();
   if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId();brought=null}
-  midpoint=resulting=false;
+  midpoint=resulting=false;shape=null;window.World?.pattern(null);
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
   show();
@@ -154,7 +226,7 @@ $("bm").onclick=()=>turn(sun,draw(),false);
 $("byhand").onsubmit=e=>{
   e.preventDefault();
   const ok=v=>v!==""&&+v>=1&&+v<361, a=$("ms").value, b=$("mm").value;
-  if(!ok(a)||(b!==""&&!ok(b))){$("handerr").textContent="Enter a Sun degree from 1 to 360. The Moon degree is optional.";return}
+  if(!ok(a)||(b!==""&&!ok(b))){$("handerr").textContent="Enter a Yang degree from 1 to 360. The Yin degree is optional.";return}
   $("handerr").textContent="";
   const at=v=>Math.round((v-1)*1e6)/1e6%360;   // 134.7-1 is not quite 133.7 to a computer
   turn(at(a),b===""?null:at(b),true);
@@ -163,8 +235,8 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bs").click()};
 
 /* ---------- journal ---------- */
 
-const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
-  transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
+const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),hemisphere:hemisphere(),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
+  transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),stars:notes.filter(l=>l.kind==="star").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
 const markdown=()=>brought?writeExpansion(expansion()):writeNote(cast()), fileName=()=>noteName(brought?{...expansion(),title:brought.original}:cast()), folders=()=>noteFolders(localTime(stamp),$("months").value);
 const say=t=>$("done").textContent=t;
 
@@ -231,3 +303,6 @@ if(!served&&picker)store("readonly",k=>k.get("dir")).then(d=>{folder=folder||d;l
 if(web&&!served)navigator.serviceWorker?.register("sw.js").catch(e=>console.warn("No offline copy",e));
 
 buttons();
+// before anything is cast, the wheel shows the sky as it is now
+$("closer3d").hidden=!window.World;
+dress();setInterval(()=>{if(!stamp)dress()},6e5);

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A private divination wheel: cast the Sun and Moon for a tarot decan, Yijing hexagrams and the sky of the moment.">
+<meta name="description" content="A private divination wheel: cast Yang and Yin for a tarot decan, Yijing hexagrams, a season and the sky of the moment.">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
@@ -19,26 +19,31 @@
 
 <main>
 <div id="console">
-  <p>Hold your question in mind. Cast the Sun for the situation, then the Moon for your response to it.</p>
+  <p>Hold your question in mind. Cast Yang for the situation, then Yin for your response to it.</p>
   <details name="console" id="chart"><summary>Your birth chart (optional)<small id="chartis"></small></summary>
     <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
-    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets; add Ascendant and Midheaven yourself.</p>
+    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron and the asteroids; add Ascendant and Midheaven yourself.</p>
     <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
     <button id="fill" type="button">Fill planets</button>
     <div class="grid" id="natal"></div>
     <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
   </details>
+  <details name="console" id="seasons"><summary>Your seasons<small id="hemiis"></small></summary>
+    <p>Each quarter of the wheel is a season. South of the equator they are reversed: Cancer opens winter there, not summer.</p>
+    <label>Where you are<select id="hemi"><option value="north">Northern hemisphere</option><option value="south">Southern hemisphere</option></select></label>
+  </details>
   <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
   <div class="keys">
-    <button id="bs" type="button"><i class="disc sun"></i>Cast Sun</button>
-    <button id="bm" type="button" disabled><i class="disc moon"></i>Cast Moon</button>
+    <button id="bs" type="button"><i class="disc sun"></i>Cast Yang</button>
+    <button id="bm" type="button" disabled><i class="disc moon"></i>Cast Yin</button>
   </div>
+  <button id="closer3d" type="button" class="quiet">Look closer at the wheel</button>
   <details name="console"><summary>Enter degrees by hand</summary>
     <form id="byhand" novalidate>
       <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces).</p>
       <div class="pair">
-        <label>Sun degree<input id="ms" type="number" min="1" max="360" step="any"></label>
-        <label>Moon degree<input id="mm" type="number" min="1" max="360" step="any"></label>
+        <label>Yang degree<input id="ms" type="number" min="1" max="360" step="any"></label>
+        <label>Yin degree<input id="mm" type="number" min="1" max="360" step="any"></label>
       </div>
       <button id="read">Read these degrees</button>
       <p id="handerr" role="alert"></p>
@@ -111,6 +116,10 @@
   </section>
 </article>
 </main>
+<div id="lens" role="group" aria-label="Close view of the wheel" hidden>
+  <p id="lenstext" role="status"></p>
+  <div><button id="lensout" type="button" aria-label="Zoom out">−</button><button id="lensin" type="button" aria-label="Zoom in">+</button><button id="lensback" type="button">Back</button></div>
+</div>
 <p id="status" role="status"></p>
 <div id="fade" aria-hidden="true"></div>
 
@@ -120,6 +129,7 @@
 <script src="space.js"></script>
 <script src="views.js"></script>
 <script src="yaml.min.js"></script>
+<script src="asteroids.js"></script>
 <script src="core.js"></script>
 <script src="deck.js"></script>
 <script src="note.js"></script>

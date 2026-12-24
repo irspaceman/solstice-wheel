@@ -49,7 +49,7 @@ test("a midpoint line moves only where both casts hold one energy, before and af
   assert.deepEqual(r.why,["Line 1 moves: yin in both casts, before and after","Line 2 moves: yang in both casts, before and after","Line 6 moves: yin in both casts, before and after"]);
   // a still cast on either side, or both, keeps the midpoint still, and says which
   const calm=cast(0,"111111"),busy=cast(9,"111111","011111");
-  for(const [a,b,who] of [[calm,busy,"The Sun cast is"],[busy,calm,"The Moon cast is"],[calm,calm,"The Sun and Moon casts are"]]){
+  for(const [a,b,who] of [[calm,busy,"The Yang cast is"],[busy,calm,"The Yin cast is"],[calm,calm,"The Yang and Yin casts are"]]){
     const [q]=W.middle(a,b);assert.deepEqual([q.lines,q.next,q.why.length],[[],null,1]);assert.ok(q.why[0].startsWith("Still. "+who),q.why[0]);
   }
   assert.deepEqual(W.steady(cast(0,"111111","011111"),cast(9,"111111","011111")),[2,3,4,5,6]);

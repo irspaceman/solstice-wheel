@@ -26,12 +26,12 @@ addEventListener("DOMContentLoaded",()=>{
     }
     fail("");
     brought=b;sun=moon=null;stamp=time;id=newId();notes=[];$("note").value="";$("done").textContent="";
-    window.World?.clear();showBrought();buttons();
+    shape=null;window.World?.clear();showBrought();dress();buttons();
     goTo($("sheet"));
   };
 });
 const natalChart=()=>({chart:fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null),orb:+$("orb").value||0});
-const expansion=()=>({...brought,...natalChart(),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
+const expansion=()=>({...brought,hemisphere:hemisphere(),...natalChart(),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
 
 function spanWheel(x,chosen){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)].map(n=>n.toFixed(2)).join(" ")};
@@ -53,9 +53,9 @@ function showBrought(){
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram here",r.now,[],`<small>${r.now.tri}</small>`)}</ul>`}
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram here",r.now,[],`<small>${r.now.tri}</small>`)}</ul>${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
-      <p><b>Sign cards:</b> ${x.majors.join(", ")}</p><p><b>Decan cards:</b> ${x.cards.join(", ")}</p>
+      <p><b>Sign cards:</b> ${x.majors.join(", ")}</p><p><b>Decan cards:</b> ${x.cards.join(", ")}</p><p><b>Seasons:</b> ${seasonsIn(x.spans,hemisphere()).join(", ")}</p>
       <details${x.hexagrams.length<9?" open":""}><summary>Hexagrams here (${x.hexagrams.length})</summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;
     parts.push(`<section><h2>On the wheel</h2>${b.place.why?`<p>${b.place.why}</p>`:""}${spanWheel(x,b.chosen)}${here}</section>`);
     const at=[];

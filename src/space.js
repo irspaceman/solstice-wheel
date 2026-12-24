@@ -68,6 +68,32 @@ const S=marker("#f6e3a1","#e6b45e",.9,130),M=marker("#dbe9ea","#8fc4d2",.62,60);
 function place(k,deg){const [x,y]=at(deg,6.1);k.g.position.set(x,y,.9);k.line.geometry.setFromPoints([V(0,0,.3),k.g.position]);k.d=deg;k.g.visible=k.line.visible=true}
 const beam=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:"#efe3cc",transparent:true,opacity:.5}));beam.frustumCulled=false;wheel.add(beam);
 
+/* the sky on the wheel: each planet's symbol inside the ring, with a mark at its exact degree */
+const signs15=new Map(),leads=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:"#efe3cc",transparent:true,opacity:.5,fog:false}));leads.frustumCulled=false;wheel.add(leads);
+const symbol=path=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCap=k.lineJoin="round";const p=new Path2D(path);k.shadowColor="#000";k.shadowBlur=26;k.strokeStyle="#0009";k.lineWidth=5;k.stroke(p);k.stroke(p);k.shadowBlur=0;k.strokeStyle="#fff";k.lineWidth=1.9;k.stroke(p)});
+function seatSky(){                                                    // symbols that would overlap, or sit on a cast, step inward
+  const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.5:1.2]);
+  for(const o of [...signs15.values()].sort((a,b)=>a.deg-b.deg)){
+    let r=6.4;while(r>2.6&&taken.some(([x,y,far])=>Math.hypot(x-at(o.deg,r)[0],y-at(o.deg,r)[1])<far))r-=.5;
+    o.to=V(...at(o.deg,r),.75);taken.push([o.to.x,o.to.y,1.08])}
+}
+function moveSky(k){
+  const p=[];for(const o of signs15.values()){o.mesh.position.lerp(o.to,k);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)?1:.4)-m.opacity)*k;
+    const q=o.mesh.position,r=Math.hypot(q.x,q.y)+.5;p.push(...at(o.deg,7.42),.6,...at(o.deg,Math.min(7.1,r)),.6)}
+  leads.geometry.setAttribute("position",new T.Float32BufferAttribute(p,3));
+}
+/* a pattern, drawn from degree to degree: cool lines flow, warm lines press */
+const soften=paint(4,64,(k,w,h)=>{const g=k.createLinearGradient(0,0,0,h);g.addColorStop(0,"#000");g.addColorStop(.5,"#fff");g.addColorStop(1,"#000");k.fillStyle=g;k.fillRect(0,0,w,h)},true);
+const web=new T.Group();wheel.add(web);let lit=null,webT=0;
+function weave(p){
+  for(const o of [...web.children]){web.remove(o);o.geometry.dispose();o.material.dispose()}
+  lit=p?new Set(p.bodies):null;webT=0;if(!p)return;
+  for(const e of p.edges){const a=V(...at(e.from,7.2),.45),b=V(...at(e.to,7.2),.45),l=a.distanceTo(b);
+    for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.hard?"#f0906a":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
+      m.userData.o=o;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
+}
+const showWeb=()=>web.children.forEach(m=>{m.material.opacity=m.userData.o*webT});
+
 /* light, one hard source and almost no fill, so shadow falls to black */
 const key=new T.DirectionalLight("#fff",3);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.normalBias=.06;key.shadow.bias=-.0006;
 Object.assign(key.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:120});const fill=new T.HemisphereLight("#7fa6b8","#3a1c16",.35);key.target=wheel;scene.add(key,fill);
@@ -250,8 +276,13 @@ function pick(name){
 /* ---------- framing: the whole picture is scaled and slid as one, so its composition holds ---------- */
 
 let W=1,H=1;const view={x:0,y:0,r:100},goal={...view},box=id=>document.getElementById(id).getBoundingClientRect();
+// close view: the wheel fills the window, turned to face you, and can be enlarged and moved
+let near=false,facing=0;const NEAREST=7,whole=()=>Math.min(W*.47,(H-90)*.47);
+function hold(){goal.r=Math.min(Math.max(goal.r,whole()),whole()*NEAREST);const far=(goal.r-whole())*1.2,mx=W/2,my=(H-70)/2;goal.x=Math.min(Math.max(goal.x,mx-far),mx+far);goal.y=Math.min(Math.max(goal.y,my-far),my+far)}
+function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;wheel.rotation.set(x*k,y*k,z*k);wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert()}
 function frame(snap){
   W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H;
+  if(near){hold();if(snap)Object.assign(view,goal);return}
   const read=document.body.classList.contains("read"),c=box("console"),sheet=read?box("sheet").width:0;
   let x0=0,x1=W,y0=H*.1,y1=H*.8;
   if(W>=1200){x0=read?c.right:W*.22;x1=read?W-sheet:W*.84}
@@ -262,7 +293,7 @@ function frame(snap){
   else{goal.r=Math.min((x1-x0)*.41,(y1-y0)*.42);goal.y=(y0+y1)/2-goal.r*.05}
   if(snap)Object.assign(view,goal);
 }
-const mouse={x:0,y:0,a:0,b:0};addEventListener("pointermove",e=>{if(e.pointerType==="mouse"){mouse.a=e.clientX/innerWidth-.5;mouse.b=e.clientY/innerHeight-.5}});
+const mouse={x:0,y:0,a:0,b:0};addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&!near){mouse.a=e.clientX/innerWidth-.5;mouse.b=e.clientY/innerHeight-.5}});
 function aim(){
   const s=sets[v],f=H/2/Math.tan(rad(16)),d=s.cam[2]-s.ring[2];
   cam.zoom=view.r*d/(10.05*f);cam.position.set(mouse.x*5,s.cam[1]-mouse.y*1.5,s.cam[2]);cam.lookAt(0,s.cam[1],0);
@@ -278,13 +309,15 @@ function tint(name){edgeFrom.copy(edge);edgeTo.set(EDGE[name]);landFrom=land.map
 function join(){beam.visible=S.g.visible&&M.g.visible;if(beam.visible)beam.geometry.setFromPoints([S.g.position,M.g.position]);
   glyphs.forEach((g,i)=>g.material.emissiveIntensity=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i)?1.1:0)}
 const clear=(...ks)=>ks.forEach(k=>k.g.visible=k.line.visible=false);
-function settle(a,b){place(S,a);if(b!=null)place(M,b);join()}
+function settle(a,b){place(S,a);if(b!=null)place(M,b);join();seatSky()}
 function draw(){aim();gl.render(scene,cam)}
 function blend(t){edge.lerpColors(edgeFrom,edgeTo,t);land.forEach((c,i)=>c.lerpColors(landFrom[i],landTo[i],t))}
 function step(dt){
   if(mixT<1){mixT=Math.min(1,mixT+dt/2.8);blend(soft(mixT))}
   if(run){run.t=Math.min(1,run.t+dt/3.1);for(const [k,a,span] of run.legs)place(k,(a+span*ease(run.t))%360);join();if(run.t>=1)run.end()}
-  const k=1-Math.exp(-dt*2.6);for(const n in goal)view[n]+=(goal[n]-view[n])*k;
+  const k=1-Math.exp(-dt*2.6),q=near?1-Math.exp(-dt*9):k;for(const n in goal)view[n]+=(goal[n]-view[n])*q;
+  if(facing!==+near){facing=near?Math.min(1,facing+dt/1.1):Math.max(0,facing-dt/1.1);face()}
+  moveSky(k);if(web.children.length&&webT<1){webT=Math.min(1,webT+dt/.9);showWeb()}
   mouse.x+=(mouse.a-mouse.x)*k;mouse.y+=(mouse.b-mouse.y)*k;
   mists.forEach((m,i)=>m.offset.x+=dt*(.0011-.0002*i));
   if(built.asteroid)built.asteroid.children[0].rotation.y+=dt*.0016;     // the belt creeps past
@@ -292,7 +325,17 @@ function step(dt){
 let loop=0;                                                            // only the newest loop may draw
 function tick(now,mine){if(!active||still.matches||mine!==loop)return;step(Math.min(.05,(now-last)/1000));last=now;draw();requestAnimationFrame(t=>tick(t,mine))}
 function start(){const mine=++loop;if(still.matches){mixT=1;blend(1);frame(true);draw()}else requestAnimationFrame(t=>{last=t;tick(t,mine)})}
+const now=()=>{if(active&&still.matches){facing=+near;face();webT=1;showWeb();moveSky(1);Object.assign(view,goal);draw()}};   // without motion, go straight to the result
 const api={
+  sky(list){for(const {name,deg,path,small} of list){let o=signs15.get(name);
+      if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=3;mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh})}
+      o.deg=deg}
+    seatSky();for(const o of signs15.values())if(!o.seen){o.seen=true;o.mesh.position.copy(o.to)}now()},
+  pattern(p){weave(p);now()},
+  close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
+  zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},
+  pan(x,y){if(!near)return;goal.x+=x;goal.y+=y;hold();Object.assign(view,goal);now()},
+  near(x,y){let best=null,d=view.r*.075;for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best=o.name}}return best},
   cast(a,b,fresh){
     if(run)run.end();if(fresh)clear(M);join();tint(signOf(a,b));
     if(still.matches){mixT=1;blend(1);settle(a,b);draw();return Promise.resolve()}
@@ -301,7 +344,7 @@ const api={
       run={t:0,legs:move.map(([k,p,q])=>[k,p,((q-p)%360+360)%360+720]),end(){clearTimeout(run.guard);run=null;settle(a,b);done()}};
       run.guard=setTimeout(()=>run&&run.end(),4200);                  // a hidden tab draws nothing, so never wait on it
     })},
-  show(a,b,name){active=true;pick(name);tint(a==null?"idle":signOf(a,b));mixT=1;blend(1);clear(S,M);if(a!=null)settle(a,b);else join();frame(true);draw();start()}
+  show(a,b,name){active=true;pick(name);tint(a==null?"idle":signOf(a,b));mixT=1;blend(1);clear(S,M);if(a!=null)settle(a,b);else{join();seatSky()}face();frame(true);moveSky(1);draw();start()}
 };
 const resize=snap=>{if(!active)return;frame(snap||still.matches);if(still.matches)draw()};
 new ResizeObserver(()=>resize()).observe(document.getElementById("console"));

@@ -11,13 +11,13 @@ function castFrom(n,path){
   const p=n.props, half=(who,d)=>{
     if(d==null)return null;
     const r=derived(d), given=p[who+"_changing_lines"], lines=[...new Set(Array.isArray(given)?given:[])].filter(l=>Number.isInteger(l)&&l>=1&&l<=6).sort();
-    return {who:who==="sun"?"Sun":"Moon",d,sign:r.s,decan:Math.floor(d/10),card:r.card,major:r.major,now:r.now.n,lines,next:lines.length?turned(r.now,lines).n:null};
+    return {who:who==="sun"?"Yang":"Yin",d,sign:r.s,decan:Math.floor(d/10),card:r.card,major:r.major,now:r.now.n,lines,next:lines.length?turned(r.now,lines).n:null};
   };
   const parts=[half("sun",n.sun),half("moon",n.moon)].filter(Boolean);
   // the recorded aspect is kept where there is one: older notes only know whole degrees
   const names=["conjunction","sextile","square","trine","opposition","none"];
   return {path,id:n.id==null?null:String(n.id),castAt:n.castAt,day:n.castAt.slice(0,10),time:+time,timed:n.castAt.length>10,question:String(n.question??""),parts,
-    aspect:n.moon==null?null:names.includes(p.sun_moon_aspect)?p.sun_moon_aspect:aspect(n.sun,n.moon).name,rule:p.line_rule==="degree"?"degree":"sky",sky:n.sky,
+    aspect:n.moon==null?null:names.includes(p.sun_moon_aspect)?p.sun_moon_aspect:aspect(n.sun,n.moon).name,rule:["degree",LINE_RULE].includes(p.line_rule)?p.line_rule:"sky",sky:n.sky,
     journal:n.journal,hindsight:n.hindsight};
 }
 // files: [{path, text}], text null when it was not plain UTF-8
@@ -40,7 +40,7 @@ function gather(files){
       else unrelated++;
     }catch(e){skipped.push({path,why:e.message.split("\n")[0]})}
   }
-  // One cast can have several files: saved twice, saved again with its Moon, or an older copy. Keep the fullest.
+  // One cast can have several files: saved twice, saved again with its Yin cast, or an older copy. Keep the fullest.
   // Ids decide; time and degree are only used to pair a note that has an id with an older copy that has none.
   const once=(list,mark)=>{
     const kept=[],ids=new Map,loose=new Map,all=new Map;
@@ -64,17 +64,22 @@ const sides=(c,who)=>c.parts.filter(p=>who==="both"||p.who===who);
 
 /* ---------- counting ---------- */
 
-// how much of the wheel would have had this line moved, under a given sky
+// How much of the wheel would have had each line moved, under a given sky. Between one cut and the next nothing changes,
+// so one look at the middle of each piece is enough. The goddesses also need a cut halfway between their neighbouring places.
 function lineChance(now){
-  const spans=[[],[],[],[],[],[]];
-  for(const b of bodies)for(const a of [0,60,90,120,180,240,270,300]){const c=mod(now[b]+a)-LINE_ORB,l=seat(now[b]).line-1;spans[l].push(...(c<0?[[c+360,360],[0,c+2*LINE_ORB]]:c+2*LINE_ORB>360?[[c,360],[0,c+2*LINE_ORB-360]]:[[c,c+2*LINE_ORB]]))}
-  return spans.map(s=>{let end=0,sum=0;for(const [a,b] of s.sort((x,y)=>x[0]-y[0])){if(b>end){sum+=b-Math.max(a,end);end=b}}return sum/360});
+  const cuts=[0,360], sum=[0,0,0,0,0,0], places=b=>now[b]==null?[]:[0,60,90,120,180,240,270,300].map(a=>mod(now[b]+a));
+  for(const b of bodies)for(const x of places(b))cuts.push(mod(x-lineOrb(b)),mod(x+lineOrb(b)));
+  const g=goddesses.flatMap(places).sort((a,b)=>a-b);
+  g.forEach((x,i)=>cuts.push(mod(x+mod(g[(i+1)%g.length]-x)/2)));
+  cuts.sort((a,b)=>a-b);
+  for(let i=1;i<cuts.length;i++){const wide=cuts[i]-cuts[i-1];if(wide>1e-9)for(const l of new Set(movers(cuts[i-1]+wide/2,now).map(m=>m.line)))sum[l-1]+=wide/360}
+  return sum;
 }
 const ASPECT_CHANCE={conjunction:12/360,sextile:24/360,square:24/360,trine:24/360,opposition:12/360,none:264/360};
 // chance of seeing this many or more when the average is `mean`
 function rarity(count,mean){let p=Math.exp(-mean),sum=0;for(let k=0;k<count;k++){sum+=p;p*=mean/(k+1)}return Math.max(0,1-sum)}
 
-const KINDS={sign:"Signs",decan:"Decan cards",hexagram:"Hexagrams",line:"Changing lines",aspect:"Sun-Moon aspects"};
+const KINDS={sign:"Signs",decan:"Decan cards",hexagram:"Hexagrams",line:"Changing lines",aspect:"Yin-Yang aspects"};
 const symbolName=(kind,v)=>kind==="sign"?`${signs[v]}, ${majors[v]}`:kind==="decan"?`${decans[v].card}, ${signs[Math.floor(v/3)]}`:kind==="hexagram"?`${v}, ${names[v-1]}`:kind==="line"?`Line ${v}`:v==="none"?"No major aspect":v[0].toUpperCase()+v.slice(1);
 // {total: degrees counted, casts, kinds: {sign: [{v, count, expected, rare}], ...}}
 function tally(casts,who="both"){
@@ -83,7 +88,10 @@ function tally(casts,who="both"){
   const line=[0,0,0,0,0,0], skies=new Map;
   for(const p of all){
     if(p.c.rule==="degree"){for(let i=0;i<6;i++)line[i]+=1/6;continue}
-    if(!skies.has(p.c))skies.set(p.c,lineChance(p.c.sky&&bodies.every(b=>degreeOk(p.c.sky[b]))?p.c.sky:sky(new Date(p.c.time))));
+    if(!skies.has(p.c)){
+      const who=p.c.rule===LINE_RULE?bodies:planets, now=p.c.sky&&who.every(b=>degreeOk(p.c.sky[b]))?p.c.sky:sky(new Date(p.c.time));
+      skies.set(p.c,lineChance(Object.fromEntries(who.map(b=>[b,now[b]]))));          // "sky" notes are from before the asteroids
+    }
     skies.get(p.c).forEach((x,i)=>line[i]+=x);
   }
   const range=k=>Array.from({length:k},(_,i)=>i), done=(list,expected)=>list.map((x,i)=>({...x,expected:expected(x.v,i)})).filter(x=>x.count).map(x=>({...x,rare:rarity(x.count,x.expected)})).sort((a,b)=>b.count-a.count||a.rare-b.rare);
@@ -95,9 +103,9 @@ function tally(casts,who="both"){
 // Across every kind, what came up more than chance would suggest, rarest first, so common things do not crowd out rare ones.
 const standsOut=t=>Object.entries(t.kinds).flatMap(([kind,list])=>list.map(x=>({kind,...x}))).filter(x=>x.count>=2&&x.count>x.expected&&x.rare<.1&&!(x.kind==="aspect"&&x.v==="none")).sort((a,b)=>a.rare-b.rare).slice(0,5);
 
-// where a symbol appears in a cast: ["Sun", "Moon, becoming"]
+// where a symbol appears in a cast: ["Yang", "Yin, becoming"]
 function where(c,kind,v,who="both"){
-  if(kind==="aspect")return c.aspect===v?["between Sun and Moon"]:[];
+  if(kind==="aspect")return c.aspect===v?["between Yang and Yin"]:[];
   return sides(c,who).flatMap(p=>kind==="sign"?p.sign===v?[p.who]:[]:kind==="decan"?p.decan===v?[p.who]:[]:kind==="line"?p.lines.includes(v)?[p.who]:[]
     :[...(p.now===v?[p.who]:[]),...(p.next===v?[p.who+", becoming"]:[])]);
 }
