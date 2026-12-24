@@ -24,6 +24,8 @@ summary{font-size:.8rem;padding:.8rem 0;cursor:pointer}
 
 main{position:relative}
 #console,#sheet{background:var(--panel);transition:background-color 2.4s,color 2.4s}
+/* the panel and the black edge round it arrive together */
+#console{transition:background-color .25s,box-shadow .25s,color 2.4s}
 #console{padding:1.1rem 1.3rem .5rem;border-radius:6px}
 #console>p{margin-top:0;line-height:1.4}
 
@@ -68,6 +70,7 @@ ul{list-style:none;padding:0;margin:0}
 .hexes b span{display:inline;font-weight:400}
 .hexes p{margin:.15rem 0;line-height:1.5}
 .hexes .change{color:var(--accent);margin-top:.15rem}
+.hexes .calm{display:block}
 .hexagram{display:grid;gap:6px;padding-top:5px}
 .hexagram i{height:8px;background:var(--ink)}
 .hexagram .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}
@@ -79,7 +82,7 @@ h3{font-size:1.05rem;font-weight:600;margin:1.3rem 0 .4rem}
 .ico{flex:none;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .with{display:flex;gap:.6rem}.with .ico{margin-top:.22em;color:var(--accent)}
 dt{display:flex;align-items:center;gap:.45rem}
-#closer3d{width:100%;margin:.2rem 0 .7rem}
+#closer3d,#dial{width:100%;margin:.2rem 0 .7rem}#dial{margin-top:0}
 /* close view: the page steps aside and the wheel can be moved */
 .close :is(header,main,#eye){visibility:hidden;pointer-events:none}.close main>*{pointer-events:none}
 .close #world{pointer-events:auto;touch-action:none;cursor:grab}.close #world:active{cursor:grabbing}
@@ -158,7 +161,7 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 }
 /* with room to spare, the controls sit bare in the empty sky */
 @media(min-width:1200px){
-  [data-sky=space] #console{top:calc(3.4vw + 4.6rem);bottom:auto;width:308px;margin:-4px;padding:4px;background:none;max-height:calc(100vh - 3.4vw - 6rem)}
+  [data-sky=space] #console{top:calc(3.4vw + 4.6rem);bottom:auto;width:308px;margin:-4px;padding:4px;background:transparent;box-shadow:0 0 0 1.1rem transparent;max-height:calc(100vh - 3.4vw - 6rem)}
   [data-sky=space] #console:has(details[open]){background:var(--panel);box-shadow:0 0 0 1.1rem var(--panel)}
   [data-sky=space] #sheet{width:min(38vw,600px)}
 }

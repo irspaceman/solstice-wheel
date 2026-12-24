@@ -75,11 +75,11 @@ function seatSky(){                                                    // symbol
   const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.5:1.2]);
   for(const o of [...signs15.values()].sort((a,b)=>a.deg-b.deg)){
     let r=6.4;while(r>2.6&&taken.some(([x,y,far])=>Math.hypot(x-at(o.deg,r)[0],y-at(o.deg,r)[1])<far))r-=.5;
-    o.to=V(...at(o.deg,r),.75);taken.push([o.to.x,o.to.y,1.08])}
+    o.goal=r;taken.push([...at(o.deg,r),1.08])}
 }
 function moveSky(k){
-  const p=[];for(const o of signs15.values()){o.mesh.position.lerp(o.to,k);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)?1:.4)-m.opacity)*k;
-    const q=o.mesh.position,r=Math.hypot(q.x,q.y)+.5;p.push(...at(o.deg,7.42),.6,...at(o.deg,Math.min(7.1,r)),.6)}
+  const p=[];for(const o of signs15.values()){o.g=(o.g+((o.deg-o.g+540)%360-180)*k+360)%360;o.r+=(o.goal-o.r)*k;o.mesh.position.set(...at(o.g,o.r),.75);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)?1:.4)-m.opacity)*k;
+    p.push(...at(o.g,7.42),.6,...at(o.g,Math.min(7.1,o.r+.5)),.6)}
   leads.geometry.setAttribute("position",new T.Float32BufferAttribute(p,3));
 }
 /* a pattern, drawn from degree to degree: cool lines flow, warm lines press */
@@ -327,10 +327,11 @@ function tick(now,mine){if(!active||still.matches||mine!==loop)return;step(Math.
 function start(){const mine=++loop;if(still.matches){mixT=1;blend(1);frame(true);draw()}else requestAnimationFrame(t=>{last=t;tick(t,mine)})}
 const now=()=>{if(active&&still.matches){facing=+near;face();webT=1;showWeb();moveSky(1);Object.assign(view,goal);draw()}};   // without motion, go straight to the result
 const api={
-  sky(list){for(const {name,deg,path,small} of list){let o=signs15.get(name);
+  sky(list,natal){for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
+    for(const {name,deg,path,small} of list){let o=signs15.get(name);
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=3;mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh})}
-      o.deg=deg}
-    seatSky();for(const o of signs15.values())if(!o.seen){o.seen=true;o.mesh.position.copy(o.to)}now()},
+      o.mesh.material.color.set(natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
+    seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},
   close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
   zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},

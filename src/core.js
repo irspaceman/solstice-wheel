@@ -84,12 +84,13 @@ function hex(v){
 function seat(d){const arc=((d+90)%360)/5.625, i=Math.floor(arc);return {v:i<32?32+i:63-i,line:Math.floor((arc-i)*6)+1}}
 // The sky moves the lines: a planet in aspect to the cast degree changes the line it is sitting on itself.
 // Coins and yarrow stalks move 1.5 lines a cast on average. The planets alone, at 3.5°, move 1.4. Chiron and the
-// asteroids have a narrow orb, and the four goddesses move one line between them, which brings the average to 1.5.
+// asteroids (and Lilith) have a narrow orb, and the four goddesses move one line between them, which brings the average to 1.5.
 const ASPECTS=[[0,"conjunct"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposite"]], LINE_ORB=3.5, MINOR_ORB=.75;
 const lineOrb=body=>minor.includes(body)?MINOR_ORB:LINE_ORB;
 // Every body in aspect to a degree. corner: which way round the wheel it stands from there, 0 to 300; exact: where the aspect would be perfect.
+// now: the sky, or a birth chart, which can also hold the Ascendant and Midheaven
 function contacts(d,now){
-  return bodies.flatMap(body=>{
+  return points.flatMap(body=>{
     const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=lineOrb(body));
     if(!hit)return [];
     const corner=hit[0]%180&&mod(now[body]-d)>180?360-hit[0]:hit[0];
@@ -113,7 +114,7 @@ function reading(d,now){
 const degName=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}° (wheel degree ${Math.floor(d)+1})`;
 
 const planets="Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn,Uranus,Neptune,Pluto".split(",");
-const goddesses=["Ceres","Pallas","Juno","Vesta"], minor=["Chiron",...goddesses], bodies=[...planets,...minor];
+const goddesses=["Ceres","Pallas","Juno","Vesta"], minor=["Chiron",...goddesses,"Lilith"], bodies=[...planets,...minor];
 const points=[...planets,"Ascendant","Midheaven",...minor];
 const outer=["Jupiter","Saturn","Uranus","Neptune","Pluto","Chiron"];
 // JPL approximate elements (1800-2050): a,e,I,L,peri,node, then change per century
@@ -138,6 +139,11 @@ function small(n,T){
   const [p,q]=[i,i+1].map(k=>{const [a,e,I,M,w,O]=all[k];return onOrbit(a,e,I,M+(at-k)*step*.9856076686/a**1.5,w,O)});
   return p.map((x,k)=>x+(q[k]-x)*t);
 }
+// Mean Black Moon Lilith: the average place of the Moon's farthest point from the Earth, brought from the Moon's tilted path onto the zodiac
+function lilith(T){
+  const far=263.3532465+4069.0137287*T-.01032*T*T-T**3/80053, node=125.0445479-1934.1362891*T+.0020754*T*T, u=far-node;
+  return mod(node+Math.atan2(sin(u)*cos(5.145396),cos(u))/R);
+}
 // a, e, inclination, mean anomaly, argument of perihelion, node
 function onOrbit(a,e,I,anomaly,p,O){
   const M=mod(anomaly)*R;let E=M;
@@ -152,7 +158,8 @@ function sky(date){
     if(n==="Moon"){
       const M=134.963+477198.868*T,D=297.850+445267.112*T;
       out[n]=mod(218.316+481267.881*T+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(357.529+35999.05*T)-.114*sin(2*(93.272+483202.018*T)));
-    }else{
+    }else if(n==="Lilith")out[n]=lilith(T);
+    else{
       const P=n==="Sun"?[0,0]:minor.includes(n)?small(n,T):helio(n,T);
       out[n]=mod(Math.atan2(P[1]-E[1],P[0]-E[0])/R+1.397*T);
     }
@@ -190,14 +197,14 @@ function aspect(a,b){
 }
 
 // the lines in words
-const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degree, nor Chiron or an asteroid within ${MINOR_ORB}°, so no line moves. Read this hexagram on its own.`;
-const cause=m=>`${m.body==="Sun"||m.body==="Moon"?"the "+m.body:m.body}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
+const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degree, nor Chiron, Lilith or an asteroid within ${MINOR_ORB}°, so no line moves. Read this hexagram on its own.`;
+const cause=m=>`${theName(m.body)}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
 // one entry per moving line, with every planet that moves it
 const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.line===line).map(cause).join("; ")}`);
 
 /* ---------- aspects to the sky, and the patterns they make ---------- */
 
-const theName=b=>b==="Sun"||b==="Moon"?"the "+b:b;
+const theName=b=>["Sun","Moon","Ascendant","Midheaven"].includes(b)?"the "+b:b;
 // one line for each body in aspect, closest first
 const aspectLines=(d,now)=>aspectList(d,now).map(x=>x.text);
 function aspectList(d,now){
@@ -222,6 +229,18 @@ function patternsAt(d,now){
   });
 }
 const patternLines=(d,now)=>patternsAt(d,now).map(p=>`${p.name} with ${join(p.at.map(g=>g.map(x=>theName(x.body)).join(" or ")))}, ${p.lines.length>1?`on lines ${join(p.lines)}`:`all on line ${p.lines[0]}`}: ${p.meaning}.${p.open===null?"":` The open corner, which would make it a grand cross, is ${fmt(p.open)}.`}`);
+// Every pattern in a birth chart, once each. from and i find it again with patternsAt, seen from that placement.
+function chartPatterns(chart){
+  const seen=new Set;
+  return Object.keys(chart).flatMap(from=>{
+    const rest={...chart};delete rest[from];
+    return patternsAt(chart[from],rest).flatMap((p,i)=>{
+      const who=[from,...p.at.map(g=>[...g].sort((a,b)=>a.off-b.off)[0].body)], key=p.name+[...who].sort();
+      if(seen.has(key))return [];seen.add(key);
+      return [{from,i,name:p.name,who,text:`between ${join(who.map(theName))}: ${p.meaning}.${p.open===null?"":` The open corner is ${fmt(p.open)}.`}`}];
+    });
+  });
+}
 // The lines of a pattern, as pairs of degrees: from the cast and between the planets. hard: a square or an opposition.
 function patternEdges(d,now,p){
   const spots=[[0,d],...p.corners.map((c,i)=>[c,now[[...p.at[i]].sort((a,b)=>a.off-b.off)[0].body]])];
@@ -234,7 +253,9 @@ const GLYPHS={Sun:dot(12,12,8.5)+dot(12,12,.9),Moon:"M16 3.5A8.7 8.7 0 1 0 16 20
   Jupiter:"M6 7.5C6 2.5 12.5 2.5 12.5 7.5C12.5 12 8.5 14 5 16.5H19.5M16 5V21.5",Saturn:"M8 2.5V17M4.8 6.5H12.5M8 12C10 8.5 16.5 8.5 16.5 12.8C16.5 16 13 17 13.4 19.5C13.7 21.3 15.6 21.6 17.2 20.2",
   Uranus:"M6 3V13M18 3V13M6 8H18M12 3V16"+dot(12,18.7,2.6),Neptune:"M5 4V8A7 7 0 0 0 19 8V4M12 3V21.5M8 18H16",Pluto:"M7.5 21V3H12.5A4.6 4.6 0 0 1 12.5 12.2H7.5M7.5 21H17",
   Chiron:"M12 2V13.6M17.5 2.5L12 7.5L17.5 12.5"+dot(12,17.6,4),Ceres:"M7.5 5A5.7 5.7 0 1 1 12 14.3"+cross,Pallas:"M12 2L17 8L12 14L7 8ZM12 14"+cross,
-  Juno:"M12 2"+cross+"M6.5 8H17.5M8 4L16 12M16 4L8 12",Vesta:"M4.5 11H8L12 20.5L16 11H19.5M12 13.5C8.5 10.5 11.5 7 12 3C12.5 7 15.5 10.5 12 13.5Z"};
+  Juno:"M12 2"+cross+"M6.5 8H17.5M8 4L16 12M16 4L8 12",Vesta:"M4.5 11H8L12 20.5L16 11H19.5M12 13.5C8.5 10.5 11.5 7 12 3C12.5 7 15.5 10.5 12 13.5Z",
+  Lilith:"M14.5 2A6.3 6.3 0 1 0 14.5 13.4A7.4 7.4 0 0 1 14.5 2ZM12 14"+cross,
+  Ascendant:"M2.5 18L6.5 6L10.5 18M4 14H9M21 8.6A4.6 5.8 0 1 0 21 15.4",Midheaven:"M2.5 18V6L6.8 12.5L11 6V18M21.5 8.6A4 5.8 0 1 0 21.5 15.4"};
 const noAspects="No aspects to the sky at the time.";
 
 /* ---------- seasons ---------- */

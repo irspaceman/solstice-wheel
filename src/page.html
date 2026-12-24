@@ -22,7 +22,7 @@
   <p>Hold your question in mind. Cast Yang for the situation, then Yin for your response to it.</p>
   <details name="console" id="chart"><summary>Your birth chart (optional)<small id="chartis"></small></summary>
     <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
-    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron and the asteroids; add Ascendant and Midheaven yourself.</p>
+    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids and Lilith; add Ascendant and Midheaven yourself.</p>
     <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
     <button id="fill" type="button">Fill planets</button>
     <div class="grid" id="natal"></div>
@@ -38,6 +38,7 @@
     <button id="bm" type="button" disabled><i class="disc moon"></i>Cast Yin</button>
   </div>
   <button id="closer3d" type="button" class="quiet">Look closer at the wheel</button>
+  <button id="dial" type="button" class="quiet dial" hidden></button>
   <details name="console"><summary>Enter degrees by hand</summary>
     <form id="byhand" novalidate>
       <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces).</p>
@@ -66,6 +67,14 @@
       <label>Notes from the original reading<textarea id="words" rows="2"></textarea></label>
       <button id="explore">Explore this reading</button>
       <p id="bringerr" role="alert"></p>
+    </form>
+  </details>
+  <details name="console"><summary>Review your birth chart</summary>
+    <form id="natform">
+      <p>Read your chart on the wheel: all of it, one placement, or one sign. Nothing new is cast.</p>
+      <label>What would you like to review?<select id="nat"></select></label>
+      <p id="natempty">Add your placements under “Your birth chart” first.</p>
+      <button id="natgo">Review</button>
     </form>
   </details>
   <details name="console"><summary>Look back through your notes</summary>
@@ -118,7 +127,7 @@
 </main>
 <div id="lens" role="group" aria-label="Close view of the wheel" hidden>
   <p id="lenstext" role="status"></p>
-  <div><button id="lensout" type="button" aria-label="Zoom out">−</button><button id="lensin" type="button" aria-label="Zoom in">+</button><button id="lensback" type="button">Back</button></div>
+  <div><button id="lensout" type="button" aria-label="Zoom out">−</button><button id="lensin" type="button" aria-label="Zoom in">+</button><button type="button" class="dial" hidden></button><button id="lensback" type="button">Back</button></div>
 </div>
 <p id="status" role="status"></p>
 <div id="fade" aria-hidden="true"></div>
@@ -135,6 +144,7 @@
 <script src="note.js"></script>
 <script src="patterns.js"></script>
 <script src="bring.js"></script>
+<script src="natal.js"></script>
 <script src="look.js"></script>
 <script src="app.js"></script>
 </body>

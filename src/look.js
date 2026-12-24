@@ -52,7 +52,7 @@ function showLook(){
     ${sun!=null||brought?'<button type="button" class="quiet" id="lookout">Back to your reading</button>':""}
     <form id="sift"><div class="pair"><label>From<input type="date" name="from" value="${look.from}"></label><label>To<input type="date" name="to" value="${look.to}"></label></div>
       <div class="pair"><label>Degrees<select name="who"><option value="both">Yang and Yin</option><option>Yang</option><option>Yin</option></select></label><label>Question contains<input name="text" value="${esc(look.text)}" autocomplete="off"></label></div></form>
-    <div class="tabs" role="group" aria-label="View">${Object.entries({patterns:"Patterns",wheel:"Wheel",thread:"Thread",hindsight:"Hindsight"}).map(([k,t])=>`<button type="button" class="quiet" data-tab="${k}">${t}</button>`).join("")}</div></section>
+    <div class="tabs" role="group" aria-label="View">${Object.entries({patterns:"Patterns",wheel:"Wheel",thread:"Thread",revisit:"Revisit",hindsight:"Hindsight"}).map(([k,t])=>`<button type="button" class="quiet" data-tab="${k}">${t}</button>`).join("")}</div></section>
     <div id="lookat"></div>`;
   const form=$("sift");form.who.value=look.who;form.onsubmit=e=>e.preventDefault();
   form.oninput=()=>{for(const k of ["from","to","who","text"])look[k]=form[k].value;lookAt()};
@@ -61,12 +61,17 @@ function showLook(){
   lookAt();
 }
 // put the page back to showing a reading
-function endLook(){looking=false;$("journalbox").hidden=false}
+function endLook(){unstage();looking=false;$("journalbox").hidden=false}
+// take a revisited cast off the wheel and put back whatever was there
+function unstage(){if(!staged)return;staged=shape=null;if(!window.World)return;sun!=null?World.cast(sun,moon,true):World.clear()}
 
 function lookAt(){
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.tab===look.tab);b.onclick=()=>{look.tab=b.dataset.tab;lookAt()}});
   const casts=chosen(look.data.casts,look), others=chosen(look.data.brought,look);
-  $("lookat").innerHTML=!look.data.casts.length&&look.tab!=="thread"?"<section><p>There are no casts from this wheel here yet.</p></section>":{patterns:patternsPart,wheel:wheelPart,thread:threadPart,hindsight:hindsightPart}[look.tab](casts,others);
+  $("lookat").innerHTML=!look.data.casts.length&&look.tab!=="thread"?"<section><p>There are no casts from this wheel here yet.</p></section>":{patterns:patternsPart,wheel:wheelPart,thread:threadPart,revisit:revisitPart,hindsight:hindsightPart}[look.tab](casts,others);
+  if(look.tab!=="revisit")unstage();
+  dress();bindRevisit();
+  $("lookat").querySelectorAll("[data-revisit]").forEach(b=>b.onclick=()=>{look.again={path:b.dataset.revisit,when:"",then:false};look.tab="revisit";lookAt();goTo($("lookat"));$("recast").focus({preventScroll:true})});
   $("lookat").querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{look.symbol=[b.dataset.kind,b.dataset.kind==="aspect"?b.dataset.v:+b.dataset.v];look.tab="thread";lookAt();$("symbol").focus({preventScroll:true})});
   if($("symbol"))$("symbol").onchange=e=>{const [k,v]=e.target.value.split(":");look.symbol=[k,k==="aspect"?v:+v];lookAt();$("symbol").focus({preventScroll:true})};
   if($("days"))$("days").onchange=e=>{const n=Math.floor(+e.target.value);look.days=n>=0?n:30;lookAt();$("days").focus({preventScroll:true})};
@@ -94,7 +99,7 @@ function wheelPart(casts){
 }
 function castItem(c,note=""){
   return `<p><b>${esc(when(c))}</b>${note?` <span>${esc(note)}</span>`:""}</p><p>${esc(c.question||c.original||"No question")}</p>${c.parts?`<p><small>${c.parts.map(s=>`${degreeWords(s)}, ${s.card}, hexagram ${s.now}`).join("; ")}</small></p>`:c.original&&c.question?`<p><small>${esc(c.original)}</small></p>`:""}
-    ${c.journal.trim()?`<p class="said">${esc(excerpt(c.journal))}</p>`:""}${c.hindsight.trim()?`<p class="said"><b>Hindsight:</b> ${esc(excerpt(c.hindsight.replace(/^### /gm,"")))}</p>`:""}`;
+    ${c.journal.trim()?`<p class="said">${esc(excerpt(c.journal))}</p>`:""}${c.hindsight.trim()?`<p class="said"><b>Hindsight:</b> ${esc(excerpt(c.hindsight.replace(/^### /gm,"")))}</p>`:""}${c.parts&&look.tab!=="revisit"?`<button type="button" class="quiet little" data-revisit="${esc(c.path)}">Read again under today’s sky</button>`:""}`;
 }
 function threadPart(casts,others){
   const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i), all={sign:range(0,11),decan:range(0,35),hexagram:range(1,64),line:range(1,6),aspect:Object.keys(ASPECT_CHANCE)};
@@ -110,13 +115,44 @@ function hindsightPart(casts){
     <p>${list.length?`${plural(list.length,"cast")} with no hindsight yet. What do you see now?`:"Nothing is waiting for hindsight."}</p>
     ${list.length&&!direct?`<p><small>“Add through Obsidian” uses the vault name in Saving options, or the last vault you opened.</small></p>`:""}
     <ul class="notes">${list.map(c=>`<li>${castItem(c)}<form class="later" data-path="${esc(c.path)}"><textarea name="words" rows="3" aria-label="Hindsight for ${esc(when(c))}" placeholder="With hindsight"></textarea>
-      <div class="row">${direct?'<button value="note">Add to note</button>':'<button value="obsidian">Add through Obsidian</button><button value="file" class="quiet">Download updated note</button>'}</div><output></output></form></li>`).join("")}</ul></section>`;
+      ${keepButtons()}<output></output></form></li>`).join("")}</ul></section>`;
+}
+
+/* ---------- reading an older cast again ---------- */
+
+function revisitPart(casts){
+  if(!casts.length){unstage();return "<section><p>No casts match these filters.</p></section>"}
+  const ask=look.again??={path:null,when:"",then:false}, list=[...casts].reverse(), c=list.find(x=>x.path===ask.path)||list[0], date=ask.when?new Date(ask.when):new Date(), now=sky(date), {then,parts}=revisit(c,now), at=localTime(date).slice(0,16).replace("T"," ");
+  const fresh=staged?.path!==c.path, sunAt=c.parts[0].d, moonAt=c.parts[1]?.d??null;
+  staged={path:c.path,sun:sunAt,moon:moonAt,now:ask.then?then:now,said:ask.then?"at the time of the cast":`on ${at}`};
+  if(fresh){shape=null;dial="sky";window.World?.cast(sunAt,moonAt,true)}
+  const small=t=>`<small class="change">${t}</small>`, days=Math.round((date-c.time)/864e5), shapesOf=(d,k)=>patternsAt(d,k).map(p=>p.name).join(", ")||"none";
+  return `<section><label>Cast to read again<select id="recast">${list.map(x=>`<option value="${esc(x.path)}"${x===c?" selected":""}>${esc(`${when(x)}: ${excerpt(x.question||"No question",60)}`)}</option>`).join("")}</select></label>
+    <label>Under the sky of<input id="resky" type="datetime-local" min="1800-01-01T00:00" max="2050-12-31T23:59" value="${ask.when}"><small>Leave empty for now.</small></label>
+    <p>The degrees stay as they were cast. The planets have moved ${days>=0?`on by ${plural(days,"day")}`:`back by ${plural(-days,"day")}`}, so other lines may move.</p>${revisitCaveat(c).map(t=>`<p><small>${t}</small></p>`).join("")}
+    ${window.World?"":flatWheel(sunAt,moonAt,staged.now)}
+    <div class="tabs" role="group" aria-label="Sky on the wheel"><button type="button" class="quiet" data-then="1" aria-pressed="${ask.then}">Wheel as it was then</button><button type="button" class="quiet" data-then="" aria-pressed="${!ask.then}">Wheel as it is now</button></div></section>
+    ${parts.map(p=>`<section class="${p.who==="Yang"?"sun":"moon"}"><h2><i class="disc"></i>${p.who}</h2><p class="degree">${signs[p.r.s]} ${Math.floor(p.r.inSign)+1}°</p><p class="card"><b>${p.r.card}</b>, under <b>${p.r.major}</b></p>
+      <ul class="hexes">${hexagram("Then",p.r.now,p.was,small(p.was.length?`Moving: ${p.was.length>1?"lines":"line"} ${join(p.was)}`:"Still"))}${p.wasNext?hexagram("It became",turned(p.r.now,p.was),p.was):""}${hexagram("Now",p.r.now,p.r.lines,p.lines.map(small).join(""))}${p.r.next?hexagram("It becomes",p.r.next,p.r.lines):""}</ul>
+      <p>Pattern then: ${shapesOf(p.d,then)}. Now: ${shapesOf(p.d,now)}.</p>${ask.then?"":aspectsPart(p.who,p.d,now,"Aspects to this sky")}</section>`).join("")}
+    <section><h2>What you wrote</h2>${castItem(c)}<p>${seasonNow(then,hemisphere())} ${seasonNow(now,hemisphere()).replace("Season at the time","This time")}</p>
+      <form class="later" data-path="${esc(c.path)}" data-extra="${esc(revisitText(c,now,at,hemisphere()))}"><textarea name="words" rows="4" aria-label="Reflections on reading it again" placeholder="What do you see this time?"></textarea>
+      <p><small>This is added to the note under Hindsight, with the changes listed above.</small></p>${keepButtons()}<output></output></form></section>`;
+}
+function bindRevisit(){
+  if(look.tab!=="revisit"||!$("recast"))return;
+  const go=(change,focus)=>{Object.assign(look.again,change);lookAt();const e=focus();e?.focus({preventScroll:true})};
+  $("recast").onchange=e=>go({path:e.target.value,then:false},()=>$("recast"));
+  $("resky").onchange=e=>{const t=new Date(e.target.value),y=t.getFullYear();if(!e.target.value||y>=1800&&y<=2050)go({when:e.target.value,then:false},()=>$("resky"))};
+  $("lookat").querySelectorAll("[data-then]").forEach(b=>b.onclick=()=>{const words=$("lookat").querySelector("form.later").words.value;shape=null;go({then:!!b.dataset.then},()=>$("lookat").querySelector(`[data-then="${b.dataset.then}"]`));$("lookat").querySelector("form.later").words.value=words});
 }
 
 /* ---------- adding hindsight ---------- */
 
+const keepButtons=()=>`<div class="row">${look.dir?'<button value="note">Add to note</button>':'<button value="obsidian">Add through Obsidian</button><button value="file" class="quiet">Download updated note</button>'}</div>`;
+
 async function keep(form,how){
-  const say=t=>form.querySelector("output").textContent=t, f=look.files.find(x=>x.path===form.dataset.path), words=form.words.value;
+  const say=t=>form.querySelector("output").textContent=t, f=look.files.find(x=>x.path===form.dataset.path), words=[form.words.value.trim(),form.dataset.extra].filter(Boolean).join("\n\n");
   if(!words.trim())return say("Write something first.");
   const day=localTime(new Date()).slice(0,10), name=f.path.split("/").pop();
   if(how==="note"){

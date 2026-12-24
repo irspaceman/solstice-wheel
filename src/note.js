@@ -35,7 +35,9 @@ function noteFolders(castAt,style="name"){
 
 /* ---------- writing ---------- */
 
-const NOTE_TAGS=["divination","solstice-wheel"], LINE_RULE="sky-asteroids";
+const NOTE_TAGS=["divination","solstice-wheel"], LINE_RULE="sky-lilith";
+// whose aspects moved the lines, by the rule a note names
+const RULES={sky:planets,"sky-asteroids":bodies.filter(b=>b!=="Lilith"),[LINE_RULE]:bodies};
 const yaml=props=>`---\n${jsyaml.dump(props,{lineWidth:-1})}---\n`;
 function half(who,d,r){
   return {[who+"_longitude"]:d,[who+"_sign"]:r&&signs[r.s],[who+"_major"]:r&&r.major,[who+"_minor"]:r&&r.card,[who+"_hexagram"]:r&&r.now.n,
@@ -74,7 +76,7 @@ function writeNote(c){
 function seasonNow(now,h){const x=season(now.Sun,h);return `Season at the time: ${x.title.toLowerCase()}, ${x.term}.`}
 
 // A reading brought from elsewhere, explored on the wheel.
-// b: {hemisphere, id, castAt (when it was given), question, kind, original, words, lines, place, chosen, sky, natal, chart, orb, hexagram, journal, hindsight}
+// b: {natalLines (aspects within the birth chart, when a placement is read), hemisphere, id, castAt (when it was given), question, kind, original, words, lines, place, chosen, sky, natal, chart, orb, hexagram, journal, hindsight}
 function writeExpansion(b){
   const x=explore(b.place,b.sky,b), h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null, next=h&&b.lines.length?turned(h,b.lines):null;
   const props={type:"divination-expansion",schema_version:1,id:b.id,read_at:b.castAt,question:b.question,original_reading:b.original,original_kind:b.kind,hemisphere:b.hemisphere||"north",
@@ -86,6 +88,8 @@ function writeExpansion(b){
   if(x.point!=null){
     const r=derived(x.point);
     parts.push(`## On the wheel\n\n${b.place.why?b.place.why+"\n\n":""}**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Yijing: ${figure(r.now)}\n- Season: ${seasonLines(season(x.point,b.hemisphere)).join("\n  - ")}`);
+    const turn=(by,now)=>{const t=reading(x.point,now);return `- By ${by}: ${t.next?`${changes(t).join("; ")}. Becoming ${figure(t.next)}`:"no line moves"}`};
+    parts.push(`### What it becomes\n\n${[...b.natal?[turn("your birth chart",Object.fromEntries(b.chart))]:[],turn("the sky at the time",b.sky)].join("\n")}`);
   }else if(x.spans.length)parts.push(`## On the wheel\n\n${b.place.why}\n\n${list(x.spans.map(spanWords))}\n\nThis is ${shareWords(x.share)}, not one exact degree.\n\n`
     +list([`Sign cards: ${x.majors.join(", ")}`,`Decan cards: ${x.cards.join(", ")}`,`Seasons: ${seasonsIn(x.spans,b.hemisphere).join(", ")}`,`Hexagrams: ${x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]}${k.whole?"":" (partly)"}`).join("; ")}`]));
   else parts.push("## On the wheel\n\nUnplaced. This card has no place on the wheel, so nothing is claimed for it.");
@@ -95,7 +99,7 @@ function writeExpansion(b){
     if(x.planets.length)at.push("Planets here at the time of the reading:\n\n"+list(x.planets.map(planetWords)));
     if(x.aspects.length)at.push("Aspects that are exact here:\n\n"+list(x.aspects.map(aspectWords)));
     if(at.length)parts.push("## Transits\n\n"+at.join("\n\n"));
-    if(x.natal.length)parts.push("## Natal contacts\n\n"+list(x.natal));
+    const born=[...x.natal,...b.natalLines||[]];if(born.length)parts.push("## Natal contacts\n\n"+list(born));
   }
   if(b.chosen!=null){
     const r=reading(b.chosen,b.sky);

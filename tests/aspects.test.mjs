@@ -31,5 +31,5 @@ test("a pattern is drawn with the right lines, and every body has a symbol",()=>
   const now=W.sky(new Date("2026-12-24T21:46Z")), [kite,tee]=W.patternsAt(182.5,now), count=p=>{const e=W.patternEdges(182.5,now,p);return [e.filter(x=>!x.hard).length,e.filter(x=>x.hard).length]};
   assert.deepEqual([count(kite),count(tee)],[[5,1],[0,3]]);
   assert.deepEqual(W.patternEdges(0,{Mars:120,Venus:240,Sun:241},W.patternsAt(0,{Mars:120,Venus:240,Sun:241})[0]).map(e=>[e.from,e.to]),[[0,120],[0,240],[120,240]]);
-  assert.deepEqual(Object.keys(W.GLYPHS),W.bodies);for(const g of Object.values(W.GLYPHS))assert.doesNotMatch(g,/NaN|undefined/);
+  assert.deepEqual(Object.keys(W.GLYPHS).sort(),[...W.points].sort());for(const g of Object.values(W.GLYPHS))assert.doesNotMatch(g,/NaN|undefined/);
 });

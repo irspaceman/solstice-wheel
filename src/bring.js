@@ -25,13 +25,13 @@ addEventListener("DOMContentLoaded",()=>{
       const at=Math.floor(d*1e6+1e-3)/1e6;b.place={spans:[],point:at,why:""};b.original=`${fmt(at)}`;
     }
     fail("");
-    brought=b;sun=moon=null;stamp=time;id=newId();notes=[];$("note").value="";$("done").textContent="";
+    brought=b;staged=null;dial="sky";sun=moon=null;stamp=time;id=newId();notes=[];$("note").value="";$("done").textContent="";
     shape=null;window.World?.clear();showBrought();dress();buttons();
     goTo($("sheet"));
   };
 });
 const natalChart=()=>({chart:fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null),orb:+$("orb").value||0});
-const expansion=()=>({...brought,hemisphere:hemisphere(),...natalChart(),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
+const expansion=()=>({...brought,hemisphere:hemisphere(),...chartFor(brought),natalLines:natalAspects(brought),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
 
 function spanWheel(x,chosen){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)].map(n=>n.toFixed(2)).join(" ")};
@@ -45,23 +45,25 @@ function spanWheel(x,chosen){
 }
 function showBrought(){
   endLook();
-  const b=brought,now=sky(stamp),x=explore(b.place,now,{...natalChart(),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
+  if(brought.whole)return showChart();
+  const b=brought,now=sky(stamp),natal=b.kind==="natal",x=explore(b.place,now,{...chartFor(b),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
   const list=(a,c="plain")=>`<ul class="${c}">${a.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`, small=t=>`<small class="change">${esc(t)}</small>`;
-  const parts=[`<section class="brought"><h2>Your reading</h2><p class="degree">${esc(b.original)}</p>
+  const parts=[`<section class="brought"><h2>${natal?"From your birth chart":"Your reading"}</h2><p class="degree">${esc(b.original)}</p>
     ${h?`<ul class="hexes">${hexagram("As given",h,b.lines,`<small>${h.tri}</small>`+small(b.lines.length?`Changing lines, as given: ${b.lines.join(", ")}`:"No changing lines were given."))}${b.lines.length?hexagram("Becoming",turned(h,b.lines),b.lines):""}</ul>`:""}
     ${b.words?`<p style="white-space:pre-wrap">${esc(b.words)}</p>`:""}</section>`];
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram here",r.now,[],`<small>${r.now.tri}</small>`)}</ul>${seasonPart(x.point)}`}
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram here",r.now,[],`<small>${r.now.tri}</small>`)}${becomings(x.point,now,b.natal)}</ul>${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
       <p><b>Sign cards:</b> ${x.majors.join(", ")}</p><p><b>Decan cards:</b> ${x.cards.join(", ")}</p><p><b>Seasons:</b> ${seasonsIn(x.spans,hemisphere()).join(", ")}</p>
       <details${x.hexagrams.length<9?" open":""}><summary>Hexagrams here (${x.hexagrams.length})</summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;
-    parts.push(`<section><h2>On the wheel</h2>${b.place.why?`<p>${b.place.why}</p>`:""}${spanWheel(x,b.chosen)}${here}</section>`);
+    parts.push(`<section><h2>On the wheel</h2>${b.place.why?`<p>${b.place.why}</p>`:""}${natal&&!window.World?flatWheel(null,null,natalMap()):spanWheel(x,b.chosen)}${here}</section>`);
     const at=[];
-    if(b.hexagram||x.point!=null)at.push(`<h2>Lines touched by the sky</h2><p>${x.touched.length?"From the planets at the time of the reading. These are not part of what you were given.":"No planet touched a line here at the time of the reading."}</p>${x.touched.length?list(touchWords(x.touched)):""}`);
+    if(b.hexagram||x.point!=null)at.push(`<h2>Lines touched by the sky</h2><p>${x.touched.length?(natal?"From the planets in the sky now, not from your chart.":"From the planets at the time of the reading. These are not part of what you were given."):"No planet touched a line here at the time of the reading."}</p>${x.touched.length?list(touchWords(x.touched)):""}`);
     if(x.point==null)at.push(`<h2>Planets here</h2>${x.planets.length?list(x.planets.map(planetWords)):"<p>None at the time of the reading.</p>"}${x.aspects.length?`<details><summary>Aspects that are exact here (${x.aspects.length})</summary>${list(x.aspects.map(aspectWords))}</details>`:""}`);
-    if(natalChart().chart.length)at.push(`<h2>Natal contacts</h2>${x.natal.length?list(x.natal):"<p>None of your natal placements are here.</p>"}`);
+    if(b.natal)at.push(aspectsPart("Natal@"+b.natal,b.place.point,without(natalMap(),b.natal),`Aspects within your chart`,true));
+    if(chartFor(b).chart.length)at.push(`<h2>Natal contacts</h2>${x.natal.length?list(x.natal):`<p>${b.natal?"No other placement is":"None of your natal placements are"} here.</p>`}`);
     parts.push(...at.map(t=>`<section>${t}</section>`));
     if(x.spans.length){
       const total=x.spans.reduce((t,s)=>t+s.len,0), step=total>20?.5:.125;
@@ -77,5 +79,6 @@ function showBrought(){
     slide.oninput=tell;tell();
     $("closer").onclick=()=>{b.slide=+slide.value;b.chosen=along(b.place.spans,b.slide);showBrought();$("chosen").focus({preventScroll:true});$("chosen").scrollIntoView({block:"nearest"})};
   }
+  if(natal)$("out").insertAdjacentHTML("beforeend",`<section><button type="button" class="quiet" data-natal="all">See the whole chart</button><p><small>If you save this, the note will include this part of your birth chart.</small></p></section>`);
   $("status").textContent=`Exploring ${b.original}.`;$("sheet").hidden=false;document.body.classList.add("read");refreshFile();
 }

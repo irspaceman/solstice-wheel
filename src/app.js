@@ -57,6 +57,7 @@ function middlePart(s,m){
   <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${r.why.map(small).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}</ul><p>${season(r.d,hemisphere()).title}.</p>`).join("")}</div>`;
 }
 $("out").onclick=e=>{
+  const born=e.target.closest("[data-natal]");if(born&&!busy)return reviewNatal(born.dataset.natal);
   const pick=e.target.closest("[data-shape]");if(pick&&!busy)return toggleShape(pick);
   const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;
   if(b.id==="mid")midpoint=true;else resulting=!resulting;
@@ -71,7 +72,7 @@ function flatWheel(a,b,now=null,shown=null){
   for(let k=0;k<12;k++){const [x,y]=p(k*30,90),[u,w]=p(k*30,78);g+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
   if(now){
     const seats=[];
-    for(const n of bodies){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
+    for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],78),[s,t]=p(now[n],74);seats.push([x,y]);
       g+=`<path d="M${u} ${w}L${s} ${t}" stroke="currentColor"/><g opacity="${shown&&!shown.bodies.includes(n)?.35:1}" transform="translate(${x-5} ${y-5}) scale(.42)" fill="none" stroke="currentColor" stroke-width="2"><title>${n} at ${fmt(now[n])}</title><path d="${GLYPHS[n]}"/></g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":"#8fd0c8"}" stroke-width="1.6"/>`}
@@ -87,6 +88,7 @@ const fields=[...document.querySelectorAll("[data-p]")];
 const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value}));chartState()};
 function chartState(){
   const n=fields.filter(f=>parse(f.value)!=null).length, bad=fields.filter(f=>f.value&&parse(f.value)==null).length;
+  fitNatal();
   $("chartis").textContent=bad?`${bad} could not be read`:n?`${n} of ${fields.length} placements added`:"Not added yet";
 }
 try{const v=JSON.parse(recall("wheelChart"));
@@ -105,27 +107,46 @@ const hemiState=()=>$("hemiis").textContent=$("hemi").selectedOptions[0].textCon
 if(recall("wheelHemisphere")==="south")$("hemi").value="south";
 hemiState();
 $("hemi").onchange=()=>{remember("wheelHemisphere",hemisphere());hemiState();again()};
-function again(){if(looking)return;if(brought)showBrought();else if(sun!=null)show()}
+function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought)showBrought();else if(sun!=null)show();else dress()}
 
 const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
-let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast and its place in patternsAt
-const shapeOf=now=>{if(!shape)return null;const d=shape.who==="Yang"?sun:moon,p=patternsAt(d,now)[shape.i];return p&&{edges:patternEdges(d,now,p),bodies:p.at.flat().map(x=>x.body),text:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`}};
+let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast (or "Natal@Venus") and its place in patternsAt
+let dial="sky";                                         // whose planets stand on the wheel: "sky" or "natal"
+let staged=null;                                        // an older cast on the wheel while it is revisited: {path, sun, moon, now, said}
+const stage=()=>staged||{sun,moon,now:sky(stamp||new Date),said:stamp?"at the time of your reading":"now"};
+const onWheel=()=>dial==="natal"?natalMap():stage().now;
+// what is drawn between the planets: a chosen pattern, or the aspects of the natal placement being read
+function drawn(){
+  if(shape){
+    const st=stage(), own=shape.who.split("@")[1], now=own?without(natalMap(),own):st.now, d=own?natalMap()[own]:shape.who==="Yang"?st.sun:st.moon, p=d==null?null:patternsAt(d,now)[shape.i];
+    return p&&{edges:patternEdges(d,now,p),bodies:[...p.at.flat().map(x=>x.body),...own?[own]:[]],text:own?`Your birth chart: ${p.name} between ${join([own,...p.at.flat().map(x=>x.body)].map(theName))}.`:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`};
+  }
+  if(dial!=="natal"||looking||brought?.kind!=="natal")return null;
+  const map=natalMap(), own=brought.natal;
+  if(own){const c=contacts(map[own],without(map,own));return {edges:c.filter(x=>x.corner).map(x=>({from:map[own],to:map[x.body],hard:x.aspect==="square"||x.aspect==="opposite"})),bodies:[own,...c.map(x=>x.body)],text:`Natal ${own} at ${fmt(map[own])}, with its aspects in your chart.`}}
+  const here=brought.sign==null?[]:Object.keys(map).filter(n=>Math.floor(map[n]/30)===brought.sign);
+  return here.length?{edges:[],bodies:here,text:`${join(here)} in ${signs[brought.sign]}, in your birth chart.`}:null;
+}
 // puts the sky, and any chosen pattern, on the wheel
 function dress(){
-  const now=sky(stamp||new Date), p=shapeOf(now);
+  if(dial==="natal"&&!natalChart().chart.length){dial="sky";if(shape?.who.includes("@"))shape=null}
+  const map=onWheel(), st=stage(), p=drawn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
-  if(window.World){World.sky(bodies.map(name=>({name,deg:now[name],path:GLYPHS[name],small:minor.includes(name)})));World.pattern(p)}
-  else if($("flat"))$("flat").outerHTML=flatWheel(sun,moon,now,p);
+  if(window.World){World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name)})),dial==="natal");World.pattern(p)}
+  else if($("flat"))$("flat").outerHTML=flatWheel(st.sun,st.moon,map,p);
+  for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length||!window.World&&!$("flat");b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
   caption();
 }
-const caption=body=>{const now=sky(stamp||new Date), p=shapeOf(now);
-  $("lenstext").textContent=body?`${body} at ${fmt(now[body])}`:p?p.text:`The sky ${stamp?"at the time of your reading":"now"}. Point at or tap a symbol to name it.`};
+const caption=body=>{const map=onWheel(), p=drawn();
+  $("lenstext").textContent=body?`${dial==="natal"?"Natal ":""}${body} at ${fmt(map[body])}`:p?p.text:`${dial==="natal"?"Your birth chart":`The sky ${stage().said}`}. Point at or tap a symbol to name it.`};
 function toggleShape(b){
   const [who,i]=b.dataset.shape.split(":"), off=b.getAttribute("aria-pressed")==="true";
-  shape=off?null:{who,i:+i};dress();
+  shape=off?null:{who,i:+i};if(!off)dial=who.includes("@")?"natal":"sky";dress();
   if(off)return;
   if(!window.World)goTo($("flat"));else if(innerWidth<900)lens(true,b);      // on a phone the reading covers the wheel
 }
+
+document.querySelectorAll(".dial").forEach(b=>b.onclick=()=>{dial=dial==="natal"?"sky":"natal";shape=null;dress()});
 
 /* ---------- looking closer ---------- */
 
@@ -154,9 +175,9 @@ c.addEventListener("pointermove",e=>{
 for(const k of ["pointerup","pointercancel"])c.addEventListener(k,e=>held.delete(e.pointerId))}
 
 // each cast's aspects to the sky, after any pattern they make
-function aspectsPart(who,d,now){
+function aspectsPart(who,d,now,heading=`${who} cast, aspects to the sky`,natal=false){
   const shapes=patternLines(d,now), list=aspectList(d,now);
-  return `<h3>${who} cast, aspects to the sky</h3>${shapes.map((t,i)=>`<p class="shape">${t.replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${noAspects}</p>`}`;
+  return `<h3>${heading}</h3>${shapes.map((t,i)=>`<p class="shape">${(natal?t.replace(/, (?:all )?on lines? .*?:/,":"):t).replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${natal?"No aspects this close within your chart.":noAspects}</p>`}`;
 }
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
@@ -207,7 +228,7 @@ async function turn(newSun,newMoon,fresh){
   if(busy)return;
   busy=true;buttons();
   if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId();brought=null}
-  midpoint=resulting=false;shape=null;window.World?.pattern(null);
+  midpoint=resulting=false;shape=staged=null;dial="sky";window.World?.pattern(null);
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
   show();
@@ -216,7 +237,7 @@ async function turn(newSun,newMoon,fresh){
   goTo(target);
 }
 function buttons(){
-  $("bs").disabled=$("read").disabled=$("explore").disabled=busy;
+  $("bs").disabled=$("read").disabled=$("explore").disabled=busy;$("natgo").disabled=busy||!natalChart().chart.length;
   $("bm").disabled=busy||sun==null||moon!=null;
 }
 // mixes the moment you click with the system's random source

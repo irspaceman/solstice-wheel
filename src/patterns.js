@@ -17,7 +17,7 @@ function castFrom(n,path){
   // the recorded aspect is kept where there is one: older notes only know whole degrees
   const names=["conjunction","sextile","square","trine","opposition","none"];
   return {path,id:n.id==null?null:String(n.id),castAt:n.castAt,day:n.castAt.slice(0,10),time:+time,timed:n.castAt.length>10,question:String(n.question??""),parts,
-    aspect:n.moon==null?null:names.includes(p.sun_moon_aspect)?p.sun_moon_aspect:aspect(n.sun,n.moon).name,rule:["degree",LINE_RULE].includes(p.line_rule)?p.line_rule:"sky",sky:n.sky,
+    aspect:n.moon==null?null:names.includes(p.sun_moon_aspect)?p.sun_moon_aspect:aspect(n.sun,n.moon).name,rule:p.line_rule==="degree"||Object.hasOwn(RULES,p.line_rule)?p.line_rule:"sky",coarse:!!p.degree_precision,sky:n.sky,
     journal:n.journal,hindsight:n.hindsight};
 }
 // files: [{path, text}], text null when it was not plain UTF-8
@@ -89,8 +89,8 @@ function tally(casts,who="both"){
   for(const p of all){
     if(p.c.rule==="degree"){for(let i=0;i<6;i++)line[i]+=1/6;continue}
     if(!skies.has(p.c)){
-      const who=p.c.rule===LINE_RULE?bodies:planets, now=p.c.sky&&who.every(b=>degreeOk(p.c.sky[b]))?p.c.sky:sky(new Date(p.c.time));
-      skies.set(p.c,lineChance(Object.fromEntries(who.map(b=>[b,now[b]]))));          // "sky" notes are from before the asteroids
+      const who=RULES[p.c.rule], now=p.c.sky&&who.every(b=>degreeOk(p.c.sky[b]))?p.c.sky:sky(new Date(p.c.time));
+      skies.set(p.c,lineChance(Object.fromEntries(who.map(b=>[b,now[b]]))));          // older notes knew fewer bodies
     }
     skies.get(p.c).forEach((x,i)=>line[i]+=x);
   }
@@ -116,6 +116,27 @@ function broughtMatch(b,kind,v){
 }
 const DAY=864e5, waiting=(casts,days,now=Date.now())=>casts.filter(c=>!c.hindsight.trim()&&now-c.time>=days*DAY);
 const excerpt=(t,n=220)=>{const s=t.replace(/\s+/g," ").trim(),a=[...s];return a.length>n?a.slice(0,n).join("").replace(/\s\S*$/,"")+"…":s};
+
+/* ---------- the same degrees under another sky ---------- */
+
+// What each degree of an older cast does under the sky of `now`, beside the lines recorded at the time.
+function revisit(c,now){
+  const full=c.sky&&bodies.every(b=>degreeOk(c.sky[b]))?c.sky:{...sky(new Date(c.time)),...c.sky};
+  return {then:full,parts:c.parts.map(p=>{
+    const r=reading(p.d,now), kept=r.lines.filter(l=>p.lines.includes(l)), fresh=r.lines.filter(l=>!p.lines.includes(l)), gone=p.lines.filter(l=>!r.lines.includes(l));
+    const why=l=>changes(r)[r.lines.indexOf(l)].replace(/^Line \d moves: /,""), name=n=>`${n}, ${names[n-1]}`, next=r.next&&r.next.n;
+    const lines=[...kept.map(l=>`Line ${l} moves again: ${why(l)}`),...fresh.map(l=>`Line ${l} moves now, and did not then: ${why(l)}`),...gone.map(l=>`Line ${l} moved then, and is quiet now`)];
+    if(!lines.length)lines.push("It was still then, and it is still now");
+    else lines.push(next===p.next?`It becomes ${name(next)}, as it did then`:`${p.next?`It became ${name(p.next)}`:"It was still"}${next?`. Now it becomes ${name(next)}`:". Now it is still"}`);
+    return {who:p.who,d:p.d,was:p.lines,wasNext:p.next,r,kept,fresh,gone,lines};
+  })};
+}
+const revisitCaveat=c=>[c.rule==="degree"?"This cast is from the first version, which always moved one line by its degree and not by the sky, so its lines then and now follow different rules."
+  :c.rule==="sky"?"This cast was read before Chiron, the asteroids and Lilith were added, so lines they move now could not have moved then."
+  :c.rule!==LINE_RULE?"This cast was read before Lilith was added, so a line she moves now could not have moved then.":"",
+  c.coarse?"Its note recorded whole degrees, so an aspect near its limit may differ.":""].filter(Boolean);
+// the comparison as text, to keep with a hindsight entry. at: when the new sky was, in words
+const revisitText=(c,now,at,h)=>`Read again under the sky of ${at}, in the ${season(now.Sun,h).title.toLowerCase()}.\n\n${revisit(c,now).parts.map(p=>`**${p.who}, ${place(p.d)}°: ${p.r.now.n}, ${names[p.r.now.n-1]}**\n\n${[...p.lines,...patternLines(p.d,now)].map(t=>"- "+t).join("\n")}`).join("\n\n")}${revisitCaveat(c).map(t=>"\n\n"+t).join("")}`;
 
 /* ---------- hindsight ---------- */
 

@@ -28,7 +28,11 @@ test("a quiet sky moves nothing; planets move the line they sit on",()=>{
   assert.deepEqual(W.reading(0,{...far,Mars:90,Venus:60,Sun:180}).lines,[...new Set([90,60,180].map(d=>W.seat(d).line))].sort());
 });
 test("Chiron and the asteroids are where JPL Horizons puts them, from 1800 to 2050",()=>{
-  for(const [t,row] of Object.entries(HORIZONS)){const s=W.sky(new Date(t));W.minor.forEach((b,i)=>assert.ok(W.gap(s[b],row[i])<.04,`${b} at ${t}: ${s[b]} ${row[i]}`))}
+  for(const [t,row] of Object.entries(HORIZONS)){const s=W.sky(new Date(t));W.minor.filter(b=>b!=="Lilith").forEach((b,i)=>assert.ok(W.gap(s[b],row[i])<.04,`${b} at ${t}: ${s[b]} ${row[i]}`))}
+});
+test("mean Lilith is where the Swiss Ephemeris puts her",()=>{
+  const S={"1800-01-03T00:00Z":45.6235,"1850-07-01T12:00Z":300.2005,"1900-03-15T06:00Z":162.5392,"1950-06-15T06:30Z":47.1398,"1975-09-09T00:00Z":354.1354,"1990-05-05T12:00Z":230.3585,"2000-01-01T12:00Z":263.4643,"2026-12-24T07:00Z":281.2176,"2050-12-30T00:00Z":178.4143};
+  for(const [t,x] of Object.entries(S)){const y=W.sky(new Date(t)).Lilith;assert.ok(W.gap(x,y)<.02,`${t}: ${y} ${x}`)}
 });
 test("asteroids have a narrow orb, and the goddesses move one line between them",()=>{
   const far=Object.fromEntries(W.bodies.map(b=>[b,20])), who=now=>W.reading(0,now).moved.map(m=>m.body);
