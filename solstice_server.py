@@ -1,0 +1,48 @@
+"""Run this beside solstice-wheel.html, then use the page it opens."""
+import json, re, webbrowser
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+PORT = 8765
+PAGE = Path(__file__).with_name("solstice-wheel.html")
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self, code, body, kind="text/plain"):
+        self.send_response(code)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(body.encode("utf-8") if isinstance(body, str) else body)
+
+    def local(self):
+        return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
+
+    def do_GET(self):
+        if self.local() and self.path == "/":
+            self.reply(200, PAGE.read_bytes(), "text/html")
+        else:
+            self.reply(404, "Not found")
+
+    def do_POST(self):
+        # the custom header stops other websites from writing files through this server
+        if not (self.local() and self.path == "/save" and self.headers.get("X-Wheel") == "1"):
+            return self.reply(403, "Refused")
+        try:
+            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            folder = Path(data["folder"].strip().strip('"')).expanduser()
+            if not data["folder"].strip() or not folder.is_dir():
+                return self.reply(400, "That folder does not exist.")
+            if not re.fullmatch(r"solstice-[0-9T-]+\.md", data["name"]):
+                return self.reply(400, "Unexpected file name.")
+            target, n = folder / data["name"], 2
+            while target.exists():  # never overwrite an existing note
+                target = folder / f"{data['name'][:-3]}-{n}.md"
+                n += 1
+            target.write_text(data["text"], encoding="utf-8")
+            self.reply(200, f"Saved {target.name}")
+        except (OSError, ValueError, KeyError) as error:
+            self.reply(400, f"Could not save: {error}")
+
+server = HTTPServer(("127.0.0.1", PORT), Handler)
+print(f"Open http://127.0.0.1:{PORT}  (Ctrl+C to stop)")
+webbrowser.open(f"http://127.0.0.1:{PORT}")
+server.serve_forever()
