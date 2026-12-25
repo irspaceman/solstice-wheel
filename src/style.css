@@ -144,6 +144,22 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 .flat{display:block;width:min(100%,18rem);margin:0 auto 1.5rem}
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
+/* the still view: one flat drawing where the 3D wheel would be */
+#stillwheel{display:none}
+.no3d #stillwheel{display:block;position:fixed;color:#e8dcc6;pointer-events:none}
+#stillwheel .flat{width:100%;margin:0}
+#stillbox small{display:block;margin-top:.3rem}
+#stillbox{padding:.7rem 0;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+@media(max-width:899px){
+  .no3d h1{font-size:1.35rem;max-width:none}
+  .no3d #stillwheel{position:absolute;--w:min(88vw,calc(54svh - 86px));width:var(--w);left:calc(50vw - var(--w)/2);top:70px}
+}
+@media(min-width:900px){
+  .no3d h1{font-size:2rem;max-width:none;white-space:nowrap}
+  .no3d #stillwheel{--w:min(42vw,78vh);width:var(--w);right:6vw;top:calc(50vh - var(--w)/2)}
+  .no3d.read #stillwheel{display:none}
+}
+
 /* phones and narrow windows: the world fills the first screen, the reading scrolls up over it */
 @media(max-width:899px){
   header{position:absolute;inset:0 0 auto}
@@ -154,7 +170,7 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 /* desks: controls at lower left, reading in a full-height column at right */
 @media(min-width:900px){
   header{position:fixed;inset:0 auto auto 0}
-  #console{position:fixed;left:clamp(20px,3.4vw,52px);bottom:clamp(20px,3.4vw,40px);width:min(430px,36vw);max-height:calc(100vh - 60px);overflow-y:auto}
+  #console{position:fixed;left:clamp(20px,3.4vw,52px);bottom:clamp(20px,3.4vw,40px);width:min(430px,36vw);max-height:calc(100vh - 6.8vw - 4rem);overflow-y:auto}      /* scrolls, rather than covering the title */
   #sheet{margin-left:auto;width:min(47vw,680px);min-height:100vh}
   .read h1{font-size:clamp(1.3rem,2vw,1.8rem)}
   .read #console>p{display:none}

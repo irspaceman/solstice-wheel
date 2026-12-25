@@ -67,20 +67,20 @@ $("out").onclick=e=>{
   $(b.id==="mid"?"middle":"later").focus({preventScroll:true});           // keep the keyboard where it was
   refreshFile();
 };
-// flat wheel, only drawn when the 3D world cannot run
+// flat wheel, for the still view and for devices without 3D
 function flatWheel(a,b,now=null,shown=null){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
   let g="";
-  for(let k=0;k<12;k++){const [x,y]=p(k*30,90),[u,w]=p(k*30,78);g+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
+  for(let k=0;k<12;k++){const [x,y]=p(k*30,99),[u,w]=p(k*30,88);g+=`<text class="glyph" style="font-size:7.5px" transform="translate(${p(k*30+15,93.5).join(" ")})">${String.fromCodePoint(0x2648+k)}\uFE0E</text><line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
   if(now){
     const seats=[];
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
-      const [x,y]=p(now[n],r),[u,w]=p(now[n],78),[s,t]=p(now[n],74);seats.push([x,y]);
+      const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path d="M${u} ${w}L${s} ${t}" stroke="currentColor"/><g opacity="${shown&&!shown.bodies.includes(n)?.35:1}" transform="translate(${x-5} ${y-5}) scale(.42)" fill="none" stroke="currentColor" stroke-width="2"><title>${n} at ${fmt(now[n])}</title><path d="${GLYPHS[n]}"/></g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
-  const dot=(d,c)=>{if(d==null)return "";const [x,y]=p(d,now?84:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"/>`};
-  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="90" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}</svg>`;
+  const dot=(d,c)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"/>`};
+  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}</svg>`;
 }
 
 /* ---------- birth chart and sky ---------- */
@@ -135,8 +135,8 @@ function dress(){
   const map=onWheel(), st=stage(), p=drawn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
   if(window.World){World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name)})),dial==="natal");World.pattern(p)}
-  else if($("flat"))$("flat").outerHTML=flatWheel(st.sun,st.moon,map,p);
-  for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length||!window.World&&!$("flat");b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
+  else{const w=flatWheel(st.sun,st.moon,map,p);if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"")}
+  for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
   caption();
 }
 const caption=body=>{const map=onWheel(), p=drawn();
@@ -327,5 +327,15 @@ if(web&&!served)navigator.serviceWorker?.register("sw.js").catch(e=>console.warn
 
 buttons();
 // before anything is cast, the wheel shows the sky as it is now
-$("closer3d").hidden=!window.World;
+const viewState=()=>{$("closer3d").hidden=!window.World;$("stillness").textContent=window.World?"Switch to the still view":"Switch to the 3D view";$("stillwhy").textContent=window.World?"Cooler, and easier on the battery.":""};
+$("stillness").onclick=()=>{
+  if(busy)return;
+  const on=!!window.World, st=stage();
+  if(!setStill(on,st.sun,st.moon)){if(!on)$("stillwhy").textContent="This device could not show the 3D view.";return}
+  remember("wheelStill",on?"1":"0");viewState();
+  // draw the same page again in the new view, keeping anything typed but not yet saved
+  const typed=[...document.querySelectorAll("form.later")].map(f=>[f.dataset.path,f.words.value]);
+  if(looking){if(look.tab==="revisit"){lookAt();for(const f of document.querySelectorAll("form.later"))f.words.value=typed.find(([p])=>p===f.dataset.path)?.[1]??""}else dress()}else again();
+};
+viewState();
 dress();setInterval(()=>{if(!stamp)dress()},6e5);

@@ -76,6 +76,8 @@ Open the [link above](https://irspaceman.github.io/solstice-wheel/), then add it
 
 Open it once from the new icon while you are online. After that it also works without a connection.
 
+**If your phone gets warm:** scroll to the end of the menu and tap **Switch to the still view**. It replaces the moving 3D wheel with a flat drawing of the same wheel, with the planets and patterns, and nothing else changes except that there is no close-up. Your choice is remembered on that device, and works on a computer too.
+
 To keep a reading, use **Save to Obsidian** if you have the Obsidian app, **Save file**, or **Copy** to paste it into any notes app.
 
 ## On a computer
@@ -85,7 +87,7 @@ Use the link above, or keep your own copy:
 1. Download [`solstice-wheel.html`](https://github.com/irspaceman/solstice-wheel/raw/main/solstice-wheel.html) (right-click the link and choose **Save Link As**).
 2. Double-click the file to open it in your browser.
 
-That one file is the whole app, about 5 MB, and needs no installation or internet connection. The 3D view needs WebGL 2; without it, you get a simple flat wheel and the same readings.
+That one file is the whole app, about 5 MB, and needs no installation or internet connection. The 3D view needs WebGL 2; without it, you get the still view described above.
 
 **Saving notes:** choose **Save to Obsidian**, **Save file** or **Copy**. The page's "Saving options" explains how to pick a folder.
 

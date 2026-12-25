@@ -1,5 +1,6 @@
 // Chooses a view at random, and lets the dark sphere at the heart of the wheel carry you to the next.
-// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear(), sky, pattern, close, zoom, pan, near}, or leaves it undefined without WebGL.
+// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear(), sky, pattern, close, zoom, pan, near}, or leaves it undefined without WebGL
+// or in the still view, which draws nothing in 3D. window.setStill(true or false, sun, moon) changes between them.
 (()=>{
 const ORDER=["ground","plain","asteroid"],root=document.documentElement,eye=document.getElementById("eye"),fade=document.getElementById("fade");
 const SCENE={ground:"A weathered stone ring carved with the twelve signs stands half buried on an alien plain.",
@@ -21,13 +22,25 @@ async function travel(){
   try{open(next)}catch(e){console.error(e)}
   if(!calm)await wait(60);fade.className="";turning=false;
 }
-try{
+function still(){
+  world?.stop();window.World=undefined;delete root.dataset.view;delete root.dataset.sky;document.body.classList.add("no3d");
+  for(const c of ["--panel","--ink","--accent"])root.style.removeProperty(c);
+}
+function deep(){
   let was=null;try{was=localStorage.getItem("wheelView")}catch(e){}
   const named=location.hash.slice(1),pool=ORDER.filter(n=>n!==was);   // random, but never the same place twice running
-  open(ORDER.includes(named)?named:pool[Math.random()*pool.length|0]);
+  document.body.classList.remove("no3d");open(view||(ORDER.includes(named)?named:pool[Math.random()*pool.length|0]));
   const {sky,pattern,close,zoom,pan,near}=world;
   window.World={sky,pattern,close,zoom,pan,near,async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}},
     async clear(){while(turning||casting)await wait(50);cast=[null,null];world.show(null,null,view)}};
   eye.onclick=travel;
-}catch(e){console.warn("3D view unavailable",e);delete root.dataset.view;delete root.dataset.sky;document.body.classList.add("no3d")}
+}
+// says whether the page is now in the view asked for
+window.setStill=(on,sun=null,moon=null)=>{
+  if(turning)return false;
+  if(on){still();return true}
+  cast=[sun,moon];try{deep();return true}catch(e){console.warn("3D view unavailable",e);view=null;still();return false}
+};
+let calm=false;try{calm=localStorage.getItem("wheelStill")==="1"}catch(e){}
+setStill(calm);
 })();

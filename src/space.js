@@ -322,11 +322,13 @@ function step(dt){
   mists.forEach((m,i)=>m.offset.x+=dt*(.0011-.0002*i));
   if(built.asteroid)built.asteroid.children[0].rotation.y+=dt*.0016;     // the belt creeps past
 }
+const covered=()=>W<900&&!near&&scrollY>H*.95;                         // on a phone the reading hides the wheel, so rest
 let loop=0;                                                            // only the newest loop may draw
-function tick(now,mine){if(!active||still.matches||mine!==loop)return;step(Math.min(.05,(now-last)/1000));last=now;draw();requestAnimationFrame(t=>tick(t,mine))}
+function tick(now,mine){if(!active||still.matches||mine!==loop)return;step(Math.min(.05,(now-last)/1000));last=now;if(!covered())draw();requestAnimationFrame(t=>tick(t,mine))}
 function start(){const mine=++loop;if(still.matches){mixT=1;blend(1);frame(true);draw()}else requestAnimationFrame(t=>{last=t;tick(t,mine)})}
 const now=()=>{if(active&&still.matches){facing=+near;face();webT=1;showWeb();moveSky(1);Object.assign(view,goal);draw()}};   // without motion, go straight to the result
 const api={
+  stop(){if(run)run.end();active=false;loop++},                          // nothing more is drawn until show()
   sky(list,natal){for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
     for(const {name,deg,path,small} of list){let o=signs15.get(name);
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=3;mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh})}
