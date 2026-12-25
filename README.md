@@ -4,17 +4,38 @@ A private divination wheel. Hold a question, cast Yang for the situation, then Y
 
 **[Open the Solstice Wheel](https://irspaceman.github.io/solstice-wheel/)**
 
-![The stone wheel in its three places: a plain, a desert and an asteroid belt](docs/preview.jpg)
+![The stone wheel, with the planets standing inside it, in its three places: a plain, a desert and an asteroid belt](docs/preview.jpg)
 
 Each cast lands on one of the wheel's 360 degrees and gives you:
 
 - **Tarot:** the card of that decan, its ruling planet and the sign's major arcana card.
-- **Yijing:** the hexagram at that degree, and its shadow from the opposite side of the wheel. A planet within 3.5° of an aspect to your cast moves the line it sits on, so a hexagram can have several moving lines or none. Chiron and the goddess asteroids (Ceres, Pallas, Juno and Vesta) and mean Black Moon Lilith do the same within 0.75°. The goddesses act together: only the closest to exact moves a line. This averages 1.5 moving lines a cast, as coins and yarrow stalks do.
+- **Yijing:** the hexagram at that degree, and its shadow from the opposite side of the wheel. Planets in aspect to your cast move its lines, and you see what it becomes. [How the lines move](#how-the-lines-move) explains this.
 - **Season:** the quarter of the year at that degree, with its Western and Chinese associations, its solar term (one of 24 in the Chinese calendar), and whether yang or yin is growing. Aries opens spring, Cancer summer, Libra autumn and Capricorn winter. Choose the southern hemisphere under "Your seasons" to reverse them. The Chinese seasons begin about six weeks earlier, halfway between solstice and equinox. The signs, cards and hexagrams are the same in both hemispheres.
 - **Yin-Yang dialogue:** the aspect between your two casts, what their signs share, how their seasons follow each other, and their hexagrams compared line by line, with an open question to reflect on. You can also calculate their midpoint. A line moves in its hexagram where both casts show the same energy, yin or yang, before and after their own changes. If either cast is still, so is the midpoint.
 - **Aspects to the sky:** every planet in aspect to each cast, with its position, where the aspect would be exact and how far off it is. If they form a grand trine, T-square, grand cross, kite, mystic rectangle or grand sextile with your cast, it is named. A T-square also shows its open corner.
 - **The sky on the wheel:** the planets, Chiron, the asteroids and Lilith stand inside the ring at their degrees. "Show on the wheel" beside a pattern draws it between them: cool lines for trines and sextiles, warm lines for squares and oppositions. "Look closer at the wheel" fills the window with it. Scroll, pinch or use + and − to zoom, drag to move, and point at a symbol to name it.
 - **Considerations:** contacts with the planets, Chiron, the asteroids and Lilith now, and with your birth chart if you enter one. A Yang or Yin cast within 2° of Algol, Aldebaran, Sirius, Regulus, Spica or Antares also names that fixed star. Stars never move lines.
+
+## How the lines move
+
+A cast has moving lines when something in the sky is in aspect to it. The aspect decides **whether** a line moves. The planet's own position decides **which** line.
+
+1. **The wheel holds all 64 hexagrams.** They follow the circular order attributed to Fu Xi, starting with 24, Return, at 0° Capricorn, the December solstice. Each hexagram covers 5.625°.
+2. **Each hexagram's part is divided into six.** Every line covers 0.9375°, a little under one degree, with line 1 first and line 6 last. So every degree of the zodiac belongs to a line, and so does every planet.
+3. **A planet in aspect moves the line it stands on.** The aspects are conjunction, sextile, square, trine and opposition. If the planet stands on a line 1, then line 1 of your cast's hexagram moves.
+
+For example, take a cast at 2 Libra 30, which is hexagram 33, Retreat. Uranus at 2 Gemini 31 is in trine to it. That position is in the first sixth of hexagram 9's part of the wheel, so Uranus stands on a line 1, and line 1 of Retreat moves.
+
+How close the aspect must be:
+
+| Body | Within |
+|---|---|
+| Sun, Moon and planets | 3.5° |
+| Chiron, Ceres, Pallas, Juno, Vesta and mean Black Moon Lilith | 0.75° |
+
+Ceres, Pallas, Juno and Vesta act together: only the closest to exact moves a line. Several planets on the same line move it once. If nothing is close enough, the hexagram is still. These distances were chosen so that a cast averages about 1.5 moving lines, as coins and yarrow stalks do.
+
+This rule belongs to this wheel and is not a traditional method. Moving lines are highlighted on the hexagram they move in, and the hexagram it becomes is left plain.
 
 ## Bring your own reading
 
@@ -22,13 +43,13 @@ Drew a card or cast a hexagram somewhere else? Open "Bring your own reading" to 
 
 - **Tarot:** all 78 cards. Numbered cards hold a decan (10°) and sign cards a sign (30°). Following the Golden Dawn, planet cards sit where their planet was at the time, element cards and Aces hold the three signs of their element, Queens, Kings and Knights hold 30° around their suit's cardinal, fixed and mutable signs, and Pages hold a quarter of the wheel. Cards from other decks can be recorded as unplaced.
 - **Yijing:** any hexagram, with the changing lines you were given. Lines touched by the sky are listed separately.
-- **Zodiac degree:** any degree, such as `15 Leo 30`.
+- **Zodiac degree:** any degree, such as `15 Leo 30`, with the hexagram it becomes under the sky at the time.
 
 You see the cards, hexagrams, planets and aspects found there, and can open any one degree inside as a full reading.
 
 ## Review your birth chart
 
-Once your chart is entered, open "Review your birth chart" to read all of it, one placement or one sign as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects use the same closeness as casts: 3.5°, or 0.75° for Chiron, the asteroids and Lilith.
+Once your chart is entered, open "Review your birth chart" to read all of it, one placement or one sign as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The whole chart also lists its major patterns and the sky's closest contacts. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects use the same closeness as casts: 3.5°, or 0.75° for Chiron, the asteroids and Lilith.
 
 ## Look back through your notes
 
@@ -117,6 +138,6 @@ Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-
 
 ## Credits and licence
 
-The code and artwork are under the [MIT License](LICENSE). The page includes [three.js](https://threejs.org) (MIT), [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the fonts Michroma and Jost (SIL Open Font License); their licences are in [`licenses/`](licenses). Planet positions use JPL's approximate orbital elements; Chiron and the asteroids use orbits from JPL Horizons, stored in the page by `tools/fetch-asteroids.mjs`.
+The code and artwork are under the [MIT License](LICENSE). The page includes [three.js](https://threejs.org) (MIT), [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the fonts Michroma and Jost (SIL Open Font License); their licences are in [`licenses/`](licenses). Planet positions use JPL's approximate orbital elements; Chiron and the asteroids use orbits from JPL Horizons, stored in the page by `tools/fetch-asteroids.mjs`. Lilith is the mean lunar apogee, checked against the Swiss Ephemeris.
 
 The look is inspired by the art of Dan McPharlin, who is not connected with this project.
