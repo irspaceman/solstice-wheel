@@ -82,6 +82,10 @@ function hex(v){
 // Fu Xi circle: Return (24) starts at 0° Capricorn, the December solstice.
 // Gives the hexagram a degree falls in, and which of its six lines, counted from the bottom.
 function seat(d){const arc=((d+90)%360)/5.625, i=Math.floor(arc);return {v:i<32?32+i:63-i,line:Math.floor((arc-i)*6)+1}}
+// All 64 in the order they stand round the wheel, each with the degree it starts at.
+const HEX_RING=Array.from({length:64},(_,i)=>{const from=(i*5.625+270)%360, {v}=seat(from);return {n:hex(v).n,v,from}});
+const isYang=(v,line)=>!!(v>>(6-line)&1);
+const restsOn=d=>{const {v,line}=seat(d), {n}=hex(v);return {n,v,line,text:`line ${line} of hexagram ${n}, ${names[n-1]}`}};
 // The sky moves the lines: a planet in aspect to the cast degree changes the line it is sitting on itself.
 // Coins and yarrow stalks move 1.5 lines a cast on average. The planets alone, at 3.5°, move 1.4. Chiron and the
 // asteroids (and Lilith) have a narrow orb, and the four goddesses move one line between them, which brings the average to 1.5.

@@ -12,6 +12,43 @@ const RANKS=["Ace","2","3","4","5","6","7","8","9","10","Page","Knight","Queen",
 const DECK=[...MAJORS,...suits.flatMap(s=>RANKS.map(r=>`${r} of ${s}`))];
 const signSpans=e=>[0,1,2].map(i=>span((elements.indexOf(e)+i*4)*30,30));
 
+// The planet of a card: its own, or the ruler of its decan. The Golden Dawn gives none to sign cards, element cards, Aces and court cards.
+const cardPlanet=name=>PLANET_CARDS[name]||decans.find(d=>d.card===name)?.ruler||null;
+const withPlanet=name=>`${name} (${cardPlanet(name)||"no planet"})`;
+function planetOfCard(name){
+  const p=cardPlanet(name), s=majors.indexOf(name), e=ELEMENT_CARDS[name], [,rank,suit]=name.match(/^(Ace|Page|Knight|Queen|King) of (\w+)$/)||[];
+  if(p)return `${name}: ${p}`;
+  return `${name}: no planet${s>=0?`, as it is the card of ${signs[s]}`:e?`, as it is the card of ${e}`:rank==="Ace"?`, as it is the root of ${elements[suits.indexOf(suit)]}`:rank?", as it is a court card":" is known for this card"}`;
+}
+const cardPlanets=r=>`${planetOfCard(r.card)}. ${planetOfCard(r.major)}.`;
+
+/* Degree symbols: a phrase for each degree, from whichever set the person uses. Published sets belong to their authors, so none is part of this project;
+   the person adds their own copy, and it stays with them.
+   Kept by degree of the wheel, 0 to 359. The 1st degree of a sign runs from 0°00' to 0°59', as the degrees shown here do. */
+let PHRASES={};
+const setPhrases=all=>{PHRASES=all};
+const phraseAt=d=>PHRASES[Math.floor(d)]||"";
+const degreeTitle=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}°`;
+const phraseLine=d=>phraseAt(d)?`- Degree symbol: ${degreeTitle(d)}, “${phraseAt(d)}”\n`:"";
+// Reads "Aries 1: a phrase", "1° Aries - a phrase", "Aries,1,a phrase", or numbered lines under a sign's name. A phrase may also be on the line below its degree.
+// Anything else, such as commentary under a phrase, is passed over. The first phrase given for a degree is the one kept.
+function readPhrases(text){
+  const out={}, sign=signs.join("|"), first=new RegExp(`^(${sign})[\\s,;]*(\\d{1,2})(?!\\d)(.*)$`,"i"), last=new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)?[\\s°,;]*(?:degrees?\\s+)?(?:of\\s+)?(${sign})\\b(.*)$`,"i");
+  const tidy=s=>s.replace(/^[\s°º:.,;)\-–—|"“”*_]+|[\s"“”*_|]+$/g,"").slice(0,400), at=(s,n)=>n>=1&&n<=30?signs.findIndex(x=>x.toLowerCase()===s.toLowerCase())*30+ +n-1:null;
+  let under=null, wait=null;
+  const put=(d,t)=>{wait=null;if(d===null||d in out)return;const s=tidy(t);if(s)out[d]=s;else wait=d};
+  for(const raw of text.split(/\r?\n/)){
+    const l=raw.replace(/^[\s#>*_•|"“-]+/,"").trim();if(!l)continue;
+    let m;
+    if(m=l.match(first)){under=m[1];put(at(m[1],m[2]),m[3])}
+    else if(m=l.match(last)){under=m[2];put(at(m[2],m[1]),m[3])}
+    else if(signs.some(s=>tidy(l).toLowerCase()===s.toLowerCase())){under=tidy(l);wait=null}
+    else if(wait!==null)put(wait,l);
+    else if(under&&(m=l.match(/^(\d{1,2})(?!\d)(?:st|nd|rd|th)?(.*)$/)))put(at(under,m[1]),m[2]);
+  }
+  return out;
+}
+
 // {spans} for a stretch of the wheel, {point} for one degree; why says where the match comes from
 function placeCard(name,now){
   if(majors.includes(name)){const s=majors.indexOf(name);return {spans:[span(s*30,30)],why:`${name} is the card of ${signs[s]}.`}}

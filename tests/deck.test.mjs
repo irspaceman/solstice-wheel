@@ -50,3 +50,31 @@ test("every kind of reading saves and reads back",()=>{
   const o=W.writeExpansion({...base,kind:"tarot",original:'The "Teapot": #1',place:{spans:[],why:""}});assert.match(o,/Unplaced/);assert.doesNotMatch(o,/## Transits|## Natal/);assert.equal(W.readExpansion(o).original,'The "Teapot": #1');
   const d=W.writeExpansion({...base,kind:"degree",original:"2 Aries 00",place:{spans:[],point:2,why:""}});assert.equal(W.readExpansion(d).props.wheel_degree,2);assert.match(d,/natal Venus is 1\.0° from/);
 });
+test("every card states its planet, or that it has none",()=>{
+  const has=W.DECK.filter(W.cardPlanet);assert.equal(has.length,36+7);
+  for(const c of W.DECK){const t=W.planetOfCard(c);assert.ok(t.startsWith(c+": "));assert.doesNotMatch(t,/undefined|null|is known/);assert.equal(/no planet/.test(t),!W.cardPlanet(c),c)}
+  for(let d=5;d<360;d+=10){const r=W.derived(d);assert.equal(W.cardPlanet(r.card),r.ruler)}
+  assert.equal(W.planetOfCard("The Tower"),"The Tower: Mars");assert.match(W.planetOfCard("The Emperor"),/no planet, as it is the card of Aries/);assert.match(W.planetOfCard("The Teapot"),/no planet is known/);
+  const n=W.writeNote({id:"p",castAt:"2026-12-24T07:27:00Z",question:"",sun:5,moon:null,sky:now,journal:""});
+  assert.match(n,/- Planets of the cards: 2 of Wands: Mars\. The Emperor: no planet, as it is the card of Aries\./);
+});
+test("the ring of hexagrams agrees with the line each degree rests on",()=>{
+  assert.equal(new Set(W.HEX_RING.map(h=>h.n)).size,64);
+  W.HEX_RING.forEach((h,i)=>{for(let line=1;line<=6;line++){
+    const d=(h.from+(line-.5)*.9375)%360,r=W.restsOn(d);
+    assert.deepEqual([r.n,r.line,Math.floor((d+90)%360/5.625)],[h.n,line,i]);
+    // yang and yin read from the drawing must be the hexagram's own lines
+    assert.equal(W.turned(W.hex(h.v),[line]).v>h.v,!W.isYang(h.v,line));
+  }});
+});
+test("Degree symbols are read from a person's own list",()=>{
+  // made-up phrases: the real ones are not part of this project
+  const r=W.readPhrases(`# Aries 1: a red kite\n2 Aries - two bells\nAries,3,"a tin, a jar"\n**4° Aries**\na long road\ncommentary, passed over\nAries 1: a second try\nAries 31: nowhere\n\nTAURUS\n1. 3 grey stones\n2) moss\n30th degree of Pisces: the last page\nMid-October Virgo notes`);
+  assert.deepEqual(r,{0:"a red kite",1:"two bells",2:"a tin, a jar",3:"a long road",30:"3 grey stones",31:"moss",359:"the last page"});
+  assert.deepEqual(W.readPhrases("nothing here"),{});
+  const c={id:"p",castAt:"2026-12-24T07:27:00Z",question:"",sun:0.99,moon:1,sky:now,journal:"",midpoint:true};
+  assert.doesNotMatch(W.writeNote(c),/Degree symbol/);
+  W.setPhrases(r);const n=W.writeNote(c);
+  assert.match(n,/- Degree symbol: Aries 1°, “a red kite”/);assert.match(n,/- Degree symbol: Aries 2°, “two bells”/);assert.equal(W.readNote(n).sun,.99);
+  W.setPhrases({});
+});

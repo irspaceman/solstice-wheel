@@ -6,14 +6,16 @@ A private divination wheel. Hold a question, cast Yang for the situation, then Y
 
 ![The stone wheel, with the planets standing inside it, in its three places: a plain, a desert and an asteroid belt](docs/preview.jpg)
 
-Each cast lands on one of the wheel's 360 degrees and gives you:
+Each cast lands on one of the wheel's 360 degrees. Its reading has a box for each way of looking at that degree, with the longer details folded away until you open them:
 
-- **Tarot:** the card of that decan, its ruling planet and the sign's major arcana card.
+- **Tarot:** the card of that decan, its ruling planet and the sign's major arcana card. Every card names its planet, or says that it has none. [Cards and planets](#cards-and-planets) lists them.
 - **Yijing:** the hexagram at that degree, and its shadow from the opposite side of the wheel. Planets in aspect to your cast move its lines, and you see what it becomes. [How the lines move](#how-the-lines-move) explains this.
+- **Degree symbol:** the phrase for that degree from any set you use, once you have [added your copy](#your-degree-symbols).
 - **Season:** the quarter of the year at that degree, with its Western and Chinese associations, its solar term (one of 24 in the Chinese calendar), and whether yang or yin is growing. Aries opens spring, Cancer summer, Libra autumn and Capricorn winter. Choose the southern hemisphere under "Your seasons" to reverse them. The Chinese seasons begin about six weeks earlier, halfway between solstice and equinox. The signs, cards and hexagrams are the same in both hemispheres.
 - **Yin-Yang dialogue:** the aspect between your two casts, what their signs share, how their seasons follow each other, and their hexagrams compared line by line, with an open question to reflect on. You can also calculate their midpoint. A line moves in its hexagram where both casts show the same energy, yin or yang, before and after their own changes. If either cast is still, so is the midpoint.
 - **Aspects to the sky:** every planet in aspect to each cast, with its position, where the aspect would be exact and how far off it is. If they form a grand trine, T-square, grand cross, kite, mystic rectangle or grand sextile with your cast, it is named. A T-square also shows its open corner.
 - **The sky on the wheel:** the planets, Chiron, the asteroids and Lilith stand inside the ring at their degrees. "Show on the wheel" beside a pattern draws it between them: cool lines for trines and sextiles, warm lines for squares and oppositions. "Look closer at the wheel" fills the window with it. Scroll, pinch or use + and − to zoom, drag to move, and point at a symbol to name it.
+- **The hexagrams on the wheel:** all 64 stand around the outside, with line 1 nearest the stone. Each planet and cast lights the line it rests on, planets in cream, Yang in gold and Yin in blue. Look closer and zoom in to see a numbered scale with the exact degree marked, and the hexagrams' names. Point at or tap a planet, a cast or any line to read its line, degrees and what stands there.
 - **Considerations:** contacts with the planets, Chiron, the asteroids and Lilith now, and with your birth chart if you enter one. A Yang or Yin cast within 2° of Algol, Aldebaran, Sirius, Regulus, Spica or Antares also names that fixed star. Stars never move lines.
 
 ## How the lines move
@@ -36,6 +38,33 @@ How close the aspect must be:
 Ceres, Pallas, Juno and Vesta act together: only the closest to exact moves a line. Several planets on the same line move it once. If nothing is close enough, the hexagram is still. These distances were chosen so that a cast averages about 1.5 moving lines, as coins and yarrow stalks do.
 
 This rule belongs to this wheel and is not a traditional method. Moving lines are highlighted on the hexagram they move in, and the hexagram it becomes is left plain.
+
+The line your cast itself rests on is shown on the outer ring and beside its degree. It does not move unless a planet moves it.
+
+## Cards and planets
+
+The planets follow the Golden Dawn:
+
+| Cards | Planet |
+|---|---|
+| Numbered cards, 2 to 10 | The ruler of their decan |
+| The Magician, The High Priestess, The Empress, Wheel of Fortune, The Tower, The Sun, The World | Mercury, the Moon, Venus, Jupiter, Mars, the Sun, Saturn |
+| The twelve sign cards, such as The Emperor for Aries | None, as they belong to a sign |
+| The Fool, The Hanged Man, Judgement | None, as they belong to an element |
+| Aces, Pages, Knights, Queens and Kings | None |
+
+Some modern decks give Uranus, Neptune and Pluto to The Fool, The Hanged Man and Judgement. This wheel does not.
+
+## Your degree symbols
+
+Some astrologers use a set of symbols with one phrase for each degree of the zodiac, such as the Sabian or Chandra symbols. Published sets belong to their authors, so none is part of this project. Open "Your degree symbols" to add phrases from your own copy of any set, or phrases you wrote yourself, by pasting them or choosing a text file:
+
+```
+Aries 1: the phrase for the first degree
+Aries 2: the phrase for the second
+```
+
+Numbered lines under a sign's name also work, and so does a phrase on the line below its degree. Commentary under a phrase is passed over. You can also type a single phrase into any reading. The phrases stay on your device, appear in casts, birth chart reviews and revisited casts, and are written into the notes you save. One set is kept at a time: adding a phrase for a degree replaces the one it had. The first degree of a sign runs from 0°00' to 0°59', which this wheel shows as 1°.
 
 ## Bring your own reading
 
@@ -76,7 +105,7 @@ Open the [link above](https://irspaceman.github.io/solstice-wheel/), then add it
 
 Open it once from the new icon while you are online. After that it also works without a connection.
 
-**If your phone gets warm:** scroll to the end of the menu and tap **Switch to the still view**. It replaces the moving 3D wheel with a flat drawing of the same wheel, with the planets and patterns, and nothing else changes except that there is no close-up. Your choice is remembered on that device, and works on a computer too.
+**If your phone gets warm:** scroll to the end of the menu and tap **Switch to the still view**. It replaces the moving 3D wheel with a flat drawing of the same wheel, with the hexagrams, planets and patterns. "Look closer at the wheel" works there too, with the same zoom, scale and names. Your choice is remembered on that device, and works on a computer too.
 
 To keep a reading, use **Save to Obsidian** if you have the Obsidian app, **Save file**, or **Copy** to paste it into any notes app.
 
@@ -140,6 +169,6 @@ Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-
 
 ## Credits and licence
 
-The code and artwork are under the [MIT License](LICENSE). The page includes [three.js](https://threejs.org) (MIT), [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the fonts Michroma and Jost (SIL Open Font License); their licences are in [`licenses/`](licenses). Planet positions use JPL's approximate orbital elements; Chiron and the asteroids use orbits from JPL Horizons, stored in the page by `tools/fetch-asteroids.mjs`. Lilith is the mean lunar apogee, checked against the Swiss Ephemeris.
+The code and artwork are under the [MIT License](LICENSE). The page includes [three.js](https://threejs.org) (MIT), [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the fonts Michroma, Jost and IBM Plex Serif (SIL Open Font License); their licences are in [`licenses/`](licenses). Planet positions use JPL's approximate orbital elements; Chiron and the asteroids use orbits from JPL Horizons, stored in the page by `tools/fetch-asteroids.mjs`. Lilith is the mean lunar apogee, checked against the Swiss Ephemeris.
 
 The look is inspired by the art of Dan McPharlin, who is not connected with this project.

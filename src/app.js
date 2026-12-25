@@ -27,15 +27,44 @@ function hexagram(role,h,marks,note){
 // What a hexagram turns into. Its lines are left plain: the ones that move are marked on the hexagram they move in.
 const became=(role,h,lines)=>hexagram(role,h,[],`<small>After ${lines.length>1?"lines":"line"} ${join(lines)} ${lines.length>1?"change":"changes"}</small>`);
 const hemisphere=()=>$("hemi").value;
-function seasonPart(d){
-  const [first,...rest]=seasonLines(season(d,hemisphere())), cut=first.indexOf(". ")+1;
-  return `<div class="season"><p><b>${first.slice(0,cut)}</b>${first.slice(cut)}</p>${rest.map(t=>`<small>${t}</small>`).join("")}</div>`;
+/* Each way of looking at a degree has its own box: what it is, in brief, then anything longer folded away.
+   A folded box shows its gist in its title, and one that has been opened stays open from reading to reading. */
+const unfolded=new Set;
+const box=(title,lead,body,attr="")=>`<div class="box"${attr}><h3>${title}${lead?` <small>${lead}</small>`:""}</h3>${body}</div>`;
+const fold=(key,title,gist,body,inner=false)=>`<details class="${inner?"more":"box"}" data-fold="${key}"${unfolded.has(key)?" open":""}><summary>${title}${gist?` <small>${gist}</small>`:""}</summary>${body}</details>`;
+$("out").addEventListener("toggle",e=>{const k=e.target.dataset?.fold;if(k)unfolded[e.target.open?"add":"delete"](k)},true);
+
+function tarotPart(r){
+  const e=elements[r.s%4], ten=["first","second","third"][Math.floor(r.inSign/10)], row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return box("Tarot","the cards of this degree",`<div class="cards"><div><b>${r.card}</b><dl>${row("Place",`${ten} ten degrees of ${signs[r.s]}`)}${row("Planet",cardPlanet(r.card))}${row("Element",e)}</dl></div>
+    <div><b>${r.major}</b><dl>${row("Place",`all of ${signs[r.s]}`)}${row("Planet","none, as it is a sign card")}${row("Element",e)}</dl></div></div>`);
 }
-function block(title,r){
+const yijingPart=(d,body)=>box("Yijing",`this degree is on line ${seat(d).line}`,body);
+const movedLines=r=>`${r.lines.length>1?"Lines":"Line"} ${join(r.lines)} ${r.lines.length>1?"move":"moves"}.`;
+function hexesOf(r,role="Now",why=changes(r)){
+  return `<ul class="hexes">${hexagram(role,r.now,r.lines,`<small>${r.now.tri}</small><small class="change">${r.lines.length?movedLines(r):"Still: no line moves."}</small>`)}${r.next?became("Becoming",r.next,r.lines):""}</ul>`
+    +(r.lines.length?fold("why","Why these lines move","",why.map(x=>`<p><small>${x}.</small></p>`).join(""),true):`<p><small>${role==="Now"?still:why[0]}</small></p>`)
+    +(role==="Now"?fold("shadow","Shadow",`${r.shadow.n}, ${names[r.shadow.n-1]}`,`<ul class="hexes">${hexagram("From the opposite side of the wheel",r.shadow)}</ul>`,true):"");
+}
+function seasonPart(d){
+  const x=season(d,hemisphere()), [,...rest]=seasonLines(x);
+  return fold("season","Season",x.title,`<p>${x.light}</p>${rest.map(t=>`<p><small>${t}</small></p>`).join("")}`);
+}
+function phrasePart(d,edit=false){
+  const at=Math.floor(d), said=phraseAt(d);
+  return box("Degree symbol",degreeTitle(d),said&&!edit?`<p class="phrase">${esc(said)}</p><button type="button" class="link" data-rephrase="${at}">Edit</button>`
+    :`<form class="phrasing" data-at="${at}"><label>${said?"Phrase for this degree":"Not added yet. Type the phrase from your copy, or add the whole list under “Your degree symbols”."}<input name="phrase" maxlength="400" autocomplete="off" value="${esc(said)}"></label><button class="quiet little">Keep this phrase</button></form>`,` data-phrase="${at}"`);
+}
+// a cast's aspects and contacts, with what matters most in the title
+function skyPart(who,d,now,lines=[],title="Sky"){
+  const shapes=patternsAt(d,now), n=aspectList(d,now).length, gist=[...new Set(shapes.map(p=>p.name)),n?`${n} ${n>1?"aspects":"aspect"}`:"no aspects"].join(", ");
+  return fold("sky",title,gist,aspectsPart(who,d,now,"")+(lines.length?`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""));
+}
+const natalPart=lines=>{const n=lines.filter(l=>l.text.includes(" conjunct your natal ")).length;return fold("birth","Birth chart",n?`${n} ${n>1?"contacts":"contact"}`:"no contacts",`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`)};
+const degreeHead=r=>`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>`;
+function block(title,r,rest=""){
   return `<section class="${{Yang:"sun",Yin:"moon"}[title]||title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>
-  <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
-  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p>
-  <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?became("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul>${seasonPart(r.d)}</section>`;
+  ${degreeHead(r)}${tarotPart(r)}${yijingPart(r.d,hexesOf(r))}${phrasePart(r.d)}${seasonPart(r.d)}${rest}</section>`;
 }
 // the two casts side by side; everything here is worked out in core.js
 function dialogue(s,m){
@@ -43,22 +72,22 @@ function dialogue(s,m){
   const bar=(h,line)=>`<i class="${h.v>>(6-line)&1?"yang":"yin"}"></i>`;
   const top=(who,h,r)=>`<div><small>${who}${later&&!r.next?", still":""}</small><b>${h.n}, ${names[h.n-1]}</b></div>`;
   return `<h2>Yin-Yang dialogue</h2>
-  <p class="card"><b>${x.title}</b></p><p>${x.text}${x.off===null?"":` It is ${x.off.toFixed(1)}° from exact.`}</p>
-  <p>${shared(s.s,m.s).text}</p><p>${seasonsMeet(season(s.d,hemisphere()),season(m.d,hemisphere()))}</p>
-  <div class="versus">${top("Yang",a,s)}<span></span>${top("Yin",b,m)}</div>
+  ${box("Aspect",`${x.apart.toFixed(1)}° apart`,`<p>${x.text}${x.off===null?"":` It is ${x.off.toFixed(1)}° from exact.`}</p>`)}
+  ${box("Signs and seasons","",`<p>${shared(s.s,m.s).text}</p><p>${seasonsMeet(season(s.d,hemisphere()),season(m.d,hemisphere()))}</p>`)}
+  ${box("Yijing",later?"what they become":"as cast",`<div class="versus">${top("Yang",a,s)}<span></span>${top("Yin",b,m)}</div>
   ${d.length?`<div class="versus lines" aria-hidden="true">${[6,5,4,3,2,1].map(l=>`${bar(a,l)}<span${d.includes(l)?' class="differs"':""}>${l} ${d.includes(l)?"≠":"="}</span>${bar(b,l)}`).join("")}</div>`:figure(a)}
   <p>${compared(a,b)}</p>
-  ${s.next||m.next?`<button id="later" type="button" class="quiet">${later?"Compare the hexagrams as cast":"Compare what they become"}</button>`:""}
+  ${s.next||m.next?`<button id="later" type="button" class="quiet little">${later?"Compare the hexagrams as cast":"Compare what they become"}</button>`:""}`)}
   <p class="wonder">${wondering(a,b)}</p>
   ${midpoint?middlePart(s,m):'<button id="mid" type="button" class="quiet">Calculate midpoint</button>'}`;
 }
 function middlePart(s,m){
-  const all=middle(s,m), small=t=>`<small class="change">${t}</small>`;
-  return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>${MIDDLE}${all.length>1?" The casts are exactly opposite, so there are two midpoints.":""}</p>${all.map(r=>`
-  <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
-  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${r.why.map(small).join("")}`)}${r.next?became("Becoming",r.next,r.lines):""}</ul><p>${season(r.d,hemisphere()).title}.</p>`).join("")}</div>`;
+  const all=middle(s,m);
+  return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>${MIDDLE}${all.length>1?" The casts are exactly opposite, so there are two midpoints.":""}</p>${all.map(r=>
+    degreeHead(r)+tarotPart(r)+yijingPart(r.d,hexesOf(r,"Midpoint",r.why))+phrasePart(r.d)+seasonPart(r.d)).join("")}</div>`;
 }
 $("out").onclick=e=>{
+  const word=e.target.closest("[data-rephrase]");if(word){const b=word.closest("[data-phrase]"), h=document.createElement("div");h.innerHTML=phrasePart(+b.dataset.phrase,true);const n=h.firstElementChild;b.replaceWith(n);n.querySelector("input").focus();return}
   const born=e.target.closest("[data-natal]");if(born&&!busy)return reviewNatal(born.dataset.natal);
   const pick=e.target.closest("[data-shape]");if(pick&&!busy)return toggleShape(pick);
   const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;
@@ -67,8 +96,29 @@ $("out").onclick=e=>{
   $(b.id==="mid"?"middle":"later").focus({preventScroll:true});           // keep the keyboard where it was
   refreshFile();
 };
+// the 64 hexagrams round the outside of the flat wheel, line 1 nearest the centre, with a scale of six lines to each.
+// resting: [{name, d, color}], each lighting the line it stands on
+function hexRing(p,resting){
+  const n=a=>a.map(x=>x.toFixed(2)).join(" "), LINE=.9375;
+  const bar=(h,line)=>{const r=105.6+line*2.2, mid=h.from+2.8125, half=3.75/r*180/Math.PI, cut=half*.17, run=(a,b)=>`M${n(p(mid+a,r))}L${n(p(mid+b,r))}`;return isYang(h.v,line)?run(-half,half):run(-half,-cut)+run(cut,half)};
+  const wedge=(a,b,r,q)=>`M${n(p(a,r))}L${n(p(b,r))}L${n(p(b,q))}L${n(p(a,q))}Z`;
+  let ticks="";for(let i=0;i<384;i++)ticks+=`M${n(p(i*LINE,100.6))}L${n(p(i*LINE,i%6?102:105.4))}`;
+  return `<path class="scale" d="${ticks}"/>`+HEX_RING.map(h=>{
+    const here=resting.filter(x=>inside(x.d,span(h.from,5.625)));
+    return `<g class="gua"><title>${esc(`Hexagram ${h.n}, ${names[h.n-1]}: ${spanWords(span(h.from,5.625))}${here.map(x=>`. ${x.name} on line ${seat(x.d).line}`).join("")}`)}</title><path class="hit" d="${wedge(h.from,h.from+5.625,100,121)}"/><path class="bars" d="${[1,2,3,4,5,6].map(l=>bar(h,l)).join("")}"/>${here.map(x=>{
+      const {line}=seat(x.d), a=h.from+(line-1)*LINE;return `<g stroke="${x.color}"><path d="${wedge(a,a+LINE,101,105)}" fill="${x.color}" fill-opacity=".35" stroke="none"/><path class="bars lit" d="${bar(h,line)}"/><path stroke-width=".5" d="M${n(p(x.d,100))}L${n(p(x.d,105.6))}"/></g>`}).join("")}</g>`}).join("");
+}
+// the scale's numbers and the hexagrams' names, each turned to read outward, or inward on the lower half
+function hexNames(p){
+  const put=(d,r,what)=>{const t=mod(180+d);return `<g transform="translate(${p(d,r).map(x=>x.toFixed(2)).join(" ")}) rotate(${(t>180?270:90)-t}) scale(.1)">${what}</g>`};
+  return `<g class="fine">${HEX_RING.map(h=>{
+    const rows=[];for(const w of names[h.n-1].split(" "))rows.length&&(rows.at(-1)+" "+w).length<14?rows[rows.length-1]+=" "+w:rows.push(w);
+    return put(h.from+2.8125,127,`<text y="-18" font-size="44">${h.n}</text>${rows.map((w,i)=>`<text y="${8+i*20}" font-size="19">${w}</text>`).join("")}`)
+      +[1,2,3,4,5,6].map(l=>put(h.from+(l-.5)*.9375,103.2,`<text y="5" font-size="14">${l}</text>`)).join("")}).join("")}</g>`;
+}
 // flat wheel, for the still view and for devices without 3D
-function flatWheel(a,b,now=null,shown=null){
+// fine: with the numbers and names that only a close view has room for
+function flatWheel(a,b,now=null,shown=null,fine=false){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
   let g="", signs="";                                                    // the symbols go in last, above every line
   for(let k=0;k<12;k++){const [x,y]=p(k*30,99),[u,w]=p(k*30,88);g+=`<text class="glyph" style="font-size:7.5px" transform="translate(${p(k*30+15,93.5).join(" ")})">${String.fromCodePoint(0x2648+k)}\uFE0E</text><line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
@@ -77,12 +127,42 @@ function flatWheel(a,b,now=null,shown=null){
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
-      signs+=`<g class="body${shown&&!shown.bodies.includes(n)?" dim":""}" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
+      signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown&&!shown.bodies.includes(n)?" dim":""}" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
-  const dot=(d,c)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"/>`};
-  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}${signs}</svg>`;
+  const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
+  const resting=[...points.filter(n=>now?.[n]!=null).map(n=>({name:n,d:now[n],color:"#fff1d6"})),...[["Yang",a,"var(--sun)"],["Yin",b,"var(--moon)"]].filter(x=>x[1]!=null).map(([w,d,color])=>({name:w+" cast",d,color}))];
+  return `<svg class="flat" id="flat" viewBox="-22 -22 244 244" role="img" aria-label="${esc(`Wheel ringed by the 64 hexagrams${a==null?"":`. Yang cast on ${restsOn(a).text}`}${b==null?"":`. Yin cast on ${restsOn(b).text}`}`)}">${hexRing(p,resting)}<circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)","Yang")}${dot(b,"var(--moon)","Yin")}${signs}${fine?hexNames(p):""}</svg>`;
 }
+
+/* ---------- Degree symbols ---------- */
+
+// "wheelChandra" is where they were kept while this was for one set only
+try{setPhrases(JSON.parse(recall("wheelPhrases")??recall("wheelChandra"))||{})}catch(e){}
+const phraseState=()=>{const n=Object.keys(PHRASES).length;$("phrasesis").textContent=n?`${n} of 360 added`:"Not added yet";$("phrasesclear").hidden=!n};
+phraseState();
+// puts new phrases into whatever is being read, without disturbing anything typed there
+function keepPhrases(all){
+  setPhrases(all);let kept=true;try{localStorage.setItem("wheelPhrases",JSON.stringify(all));localStorage.removeItem("wheelChandra")}catch(e){kept=false}
+  phraseState();
+  for(const b of document.querySelectorAll("[data-phrase]"))b.outerHTML=phrasePart(+b.dataset.phrase);
+  refreshFile();return kept;
+}
+function addPhrases(text){
+  const found=readPhrases(text), n=Object.keys(found).length;
+  if(!n)return $("phrasesmsg").textContent="No phrases were found. Begin each line with its degree, like “Aries 1: …”.";
+  const kept=keepPhrases({...PHRASES,...found});$("phrasestext").value="";
+  $("phrasesmsg").textContent=`${n} ${n>1?"phrases":"phrase"} read.${kept?"":" This browser would not store them, so they last only until the page is closed."}`;
+}
+$("phrasesadd").onclick=()=>addPhrases($("phrasestext").value);
+$("phrasesfile").onclick=()=>$("phrasesin").click();
+$("phrasesin").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>4e6)return $("phrasesmsg").textContent="That file is too large to be a list of phrases.";addPhrases(await f.text())};
+$("phrasesclear").onclick=()=>{if(confirm("Remove every degree symbol from this device?")){keepPhrases({});$("phrasesmsg").textContent="Removed."}};
+$("out").addEventListener("submit",e=>{
+  if(!e.target.matches(".phrasing"))return;
+  e.preventDefault();const at=e.target.dataset.at, words=e.target.phrase.value.trim(), all={...PHRASES};
+  if(words)all[at]=words;else delete all[at];keepPhrases(all);
+});
 
 /* ---------- birth chart and sky ---------- */
 
@@ -136,17 +216,30 @@ function dress(){
   const map=onWheel(), st=stage(), p=drawn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
   if(window.World){World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name)})),dial==="natal");World.pattern(p)}
-  else{const w=flatWheel(st.sun,st.moon,map,p);if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"")}
+  else{const w=flatWheel(st.sun,st.moon,map,p);if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"");Flat.draw()}
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
   caption();
 }
-const caption=body=>{const map=onWheel(), p=drawn();
-  $("lenstext").textContent=body?`${dial==="natal"?"Natal ":""}${body} at ${fmt(map[body])}`:p?p.text:`${dial==="natal"?"Your birth chart":`The sky ${stage().said}`}. Point at or tap a symbol to name it.`};
+// what is under the pointer: a planet or a cast, or a line of the hexagrams outside, each with the line it rests on
+function pointed(hit){
+  const map=onWheel(), st=stage(), own=dial==="natal"?"Natal ":"", at=(who,d)=>`${who} at ${fmt(d)}, on ${restsOn(d).text}.`;
+  if(hit.body)return at(own+hit.body,map[hit.body]);
+  const casts=[["Yang cast",st.sun],["Yin cast",st.moon]].filter(x=>x[1]!=null);
+  if(hit.cast){const c=casts.find(x=>x[0].startsWith(hit.cast));return c?at(...c):""}
+  const h=HEX_RING[hit.ring], all=[...points.filter(n=>map[n]!=null).map(n=>[own+n,map[n]]),...casts], where=hit.line?span(h.from+(hit.line-1)*.9375,.9375):span(h.from,5.625), here=all.filter(x=>inside(x[1],where));
+  return `${hit.line?`Line ${hit.line} of hexagram`:"Hexagram"} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}${hit.line?`, ${isYang(h.v,hit.line)?"yang":"yin"}`:""}: ${spanWords(where)}.${here.length?` Here: ${here.map(([n,d])=>hit.line?n:`${n} (line ${seat(d).line})`).join(", ")}.`:""}`;
+}
+const caption=hit=>{const p=drawn(), said=hit&&pointed(hit);
+  $("lenstext").textContent=said||(p?p.text:`${dial==="natal"?"Your birth chart":`The sky ${stage().said}`}. Point at or tap a symbol, or a line of the hexagrams outside, to name it.`)};
+// in the still view, brings the wheel in the reading into sight, unless it is hidden because one already stands beside the reading
+function seeFlat(){
+  const f=$("flat"), r=f?.getBoundingClientRect();if(r?.width&&(r.top<0||r.bottom>innerHeight))goTo(f);
+}
 function toggleShape(b){
   const [who,i]=b.dataset.shape.split(":"), off=b.getAttribute("aria-pressed")==="true";
   shape=off?null:{who,i:+i};if(!off)dial=who.includes("@")?"natal":"sky";dress();
   if(off)return;
-  if(!window.World)goTo($("flat"));else if(innerWidth<900)lens(true,b);      // on a phone the reading covers the wheel
+  if(!window.World)seeFlat();else if(innerWidth<900)lens(true,b);      // on a phone the reading covers the wheel
 }
 
 document.querySelectorAll(".dial").forEach(b=>b.onclick=()=>{dial=dial==="natal"?"sky":"natal";shape=null;dress()});
@@ -154,50 +247,51 @@ document.querySelectorAll(".dial").forEach(b=>b.onclick=()=>{dial=dial==="natal"
 /* ---------- looking closer ---------- */
 
 let lensFrom=null;
+const wheelView=()=>window.World||Flat;                 // Flat is the same close view for the flat wheel; see still.js
 function lens(on,from){
-  if(!window.World||document.body.classList.contains("close")===on)return;
+  if(document.body.classList.contains("close")===on)return;
   document.body.classList.toggle("close",on);document.documentElement.style.overflow=on?"hidden":"";$("lens").hidden=!on;
-  World.close(on);caption();
+  wheelView().close(on);caption();
   if(on){lensFrom=from;$("lensback").focus({preventScroll:true})}else lensFrom?.focus({preventScroll:true});
 }
 $("closer3d").onclick=e=>lens(true,e.currentTarget);
 $("lensback").onclick=()=>lens(false);
-$("lensin").onclick=()=>World.zoom(1.5);$("lensout").onclick=()=>World.zoom(1/1.5);
+$("lensin").onclick=()=>wheelView().zoom(1.5);$("lensout").onclick=()=>wheelView().zoom(1/1.5);
 addEventListener("keydown",e=>{if(!document.body.classList.contains("close"))return;
-  if(e.key==="Escape")lens(false);else if(e.key==="+"||e.key==="=")World.zoom(1.5);else if(e.key==="-")World.zoom(1/1.5);
-  else if(e.key.startsWith("Arrow")){World.pan(...{ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key]);e.preventDefault()}});
-{const c=$("world"), held=new Map;                      // fingers or mouse buttons on the wheel
-c.addEventListener("wheel",e=>{e.preventDefault();World.zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*.0025),e.clientX,e.clientY)},{passive:false});
-c.addEventListener("pointerdown",e=>{c.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);caption(World.near(e.clientX,e.clientY))});
+  if(e.key==="Escape")lens(false);else if(e.key==="+"||e.key==="=")wheelView().zoom(1.5);else if(e.key==="-")wheelView().zoom(1/1.5);
+  else if(e.key.startsWith("Arrow")){wheelView().pan(...{ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key]);e.preventDefault()}});
+for(const c of [$("world"),$("stillclose")]){const held=new Map;                      // fingers or mouse buttons on the wheel
+c.addEventListener("wheel",e=>{e.preventDefault();wheelView().zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*.0025),e.clientX,e.clientY)},{passive:false});
+c.addEventListener("pointerdown",e=>{c.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);caption(wheelView().near(e.clientX,e.clientY))});
 c.addEventListener("pointermove",e=>{
-  const was=held.get(e.pointerId);if(!was){caption(World.near(e.clientX,e.clientY));return}
+  const was=held.get(e.pointerId);if(!was){caption(wheelView().near(e.clientX,e.clientY));return}
   const other=[...held].find(([k])=>k!==e.pointerId)?.[1], at=[e.clientX,e.clientY];
-  if(other){const far=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);World.zoom(far(at)/Math.max(20,far(was)),(at[0]+other[0])/2,(at[1]+other[1])/2,true);World.pan((at[0]-was[0])/2,(at[1]-was[1])/2)}
-  else World.pan(at[0]-was[0],at[1]-was[1]);
+  if(other){const far=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);wheelView().zoom(far(at)/Math.max(20,far(was)),(at[0]+other[0])/2,(at[1]+other[1])/2,true);wheelView().pan((at[0]-was[0])/2,(at[1]-was[1])/2)}
+  else wheelView().pan(at[0]-was[0],at[1]-was[1]);
   held.set(e.pointerId,at)});
 for(const k of ["pointerup","pointercancel"])c.addEventListener(k,e=>held.delete(e.pointerId))}
 
 // each cast's aspects to the sky, after any pattern they make
 function aspectsPart(who,d,now,heading=`${who} cast, aspects to the sky`,natal=false){
   const shapes=patternLines(d,now), list=aspectList(d,now);
-  return `<h3>${heading}</h3>${shapes.map((t,i)=>`<p class="shape">${(natal?t.replace(/, (?:all )?on lines? .*?:/,":"):t).replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${natal?"No aspects this close within your chart.":noAspects}</p>`}`;
+  return `${heading?`<h3>${heading}</h3>`:""}${shapes.map((t,i)=>`<p class="shape">${(natal?t.replace(/, (?:all )?on lines? .*?:/,":"):t).replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${natal?"No aspects this close within your chart.":noAspects}</p>`}`;
 }
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
-  const orb=+$("orb").value||0, now=sky(stamp), lines=[], add=(kind,text)=>lines.push({kind,text});
+  const orb=+$("orb").value||0, now=sky(stamp), lines=[], add=(kind,text,who)=>lines.push({kind,text,who});
   const chart=fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null);
   const bad=fields.filter(f=>f.value&&parse(f.value)==null).map(f=>f.dataset.p);
   if(bad.length)add("page",`Could not read: ${bad.join(", ")}.`);
   for(const [who,d] of [["Yang",sun],["Yin",moon]]){
     if(d==null)continue;
     const hit=chart.filter(([,x])=>gap(d,x)<=orb), tr=bodies.filter(n=>gap(d,now[n])<=orb);
-    hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`));
-    if(!chart.length)add("page",`${who} cast: no birth chart entered, so natal contacts were not checked.`);
-    else if(!hit.length)add("natal",`${who} cast touches no natal placement: take a mental, focused reading of the content.`);
-    tr.forEach(n=>add("sky",`${who} cast conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`));
-    starsNear(d,stamp).forEach(s=>add("star",`${who} cast conjunct the fixed star ${s.name} at ${fmt(s.at)} (${s.off.toFixed(1)}°): ${s.theme}.`));
-    tr.forEach(t=>hit.forEach(([n])=>add("natal",`Transit focus: current ${t} and your natal ${n} both meet the ${who} cast. Read this as commentary on that transit.`)));
+    hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`,who));
+    if(chart.length&&!hit.length)add("natal",`${who} cast touches no natal placement: take a mental, focused reading of the content.`,who);
+    tr.forEach(n=>add("sky",`${who} cast conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`,who));
+    starsNear(d,stamp).forEach(s=>add("star",`${who} cast conjunct the fixed star ${s.name} at ${fmt(s.at)} (${s.off.toFixed(1)}°): ${s.theme}.`,who));
+    tr.forEach(t=>hit.forEach(([n])=>add("natal",`Transit focus: current ${t} and your natal ${n} both meet the ${who} cast. Read this as commentary on that transit.`,who)));
   }
+  if(!chart.length)add("page","No birth chart is entered, so natal contacts were not checked.");
   if(moon!=null){
     const a=reading(sun,now),b=reading(moon,now);
     if(a.card.split(" ").pop()===b.card.split(" ").pop())add("both",`Both cards are ${a.card.split(" ").pop()}: that suit’s element is emphasized.`);
@@ -217,9 +311,10 @@ function show(){
   const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
-  $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yang",s)
-    +(m?block("Yin",m)+`<section id="meet">${dialogue(s,m)}</section>`:"")
-    +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${aspectsPart("Yang",sun,now)}${m?aspectsPart("Yin",moon,now):""}<h3>Other contacts</h3><ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")||"<li>No further contacts.</li>"}</ul>
+  const beside=(who,d)=>{const mine=lines.filter(l=>l.who===who), born=mine.filter(l=>l.kind==="natal");return skyPart(who,d,now,mine.filter(l=>l.kind!=="natal"))+(born.length?natalPart(born):"")}, rest=lines.filter(l=>!l.who);
+  $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yang",s,beside("Yang",sun))
+    +(m?block("Yin",m,beside("Yin",moon))+`<section id="meet">${dialogue(s,m)}</section>`:"")
+    +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
     <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${icon(n)}${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
   $("status").textContent=`Yang at ${degName(sun)}.`+(m?` Yin at ${degName(moon)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
@@ -328,7 +423,7 @@ if(web&&!served)navigator.serviceWorker?.register("sw.js").catch(e=>console.warn
 
 buttons();
 // before anything is cast, the wheel shows the sky as it is now
-const viewState=()=>{$("closer3d").hidden=!window.World;$("stillness").textContent=window.World?"Switch to the still view":"Switch to the 3D view";$("stillwhy").textContent=window.World?"Cooler, and easier on the battery.":""};
+const viewState=()=>{$("stillness").textContent=window.World?"Switch to the still view":"Switch to the 3D view";$("stillwhy").textContent=window.World?"Cooler, and easier on the battery.":""};
 $("stillness").onclick=()=>{
   if(busy)return;
   const on=!!window.World, st=stage();
@@ -336,7 +431,8 @@ $("stillness").onclick=()=>{
   remember("wheelStill",on?"1":"0");viewState();
   // draw the same page again in the new view, keeping anything typed but not yet saved
   const typed=[...document.querySelectorAll("form.later")].map(f=>[f.dataset.path,f.words.value]);
-  if(looking){if(look.tab==="revisit"){lookAt();for(const f of document.querySelectorAll("form.later"))f.words.value=typed.find(([p])=>p===f.dataset.path)?.[1]??""}else dress()}else again();
+  if(looking){if(look.tab==="revisit"){lookAt();for(const f of document.querySelectorAll("form.later"))f.words.value=typed.find(([p])=>p===f.dataset.path)?.[1]??""}else lookAt()}else again();
+  if(on&&innerWidth>=900)seeFlat();
 };
 viewState();
 dress();setInterval(()=>{if(!stamp)dress()},6e5);

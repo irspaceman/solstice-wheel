@@ -80,7 +80,7 @@ const ASPECT_CHANCE={conjunction:12/360,sextile:24/360,square:24/360,trine:24/36
 function rarity(count,mean){let p=Math.exp(-mean),sum=0;for(let k=0;k<count;k++){sum+=p;p*=mean/(k+1)}return Math.max(0,1-sum)}
 
 const KINDS={sign:"Signs",decan:"Decan cards",hexagram:"Hexagrams",line:"Changing lines",aspect:"Yin-Yang aspects"};
-const symbolName=(kind,v)=>kind==="sign"?`${signs[v]}, ${majors[v]}`:kind==="decan"?`${decans[v].card}, ${signs[Math.floor(v/3)]}`:kind==="hexagram"?`${v}, ${names[v-1]}`:kind==="line"?`Line ${v}`:v==="none"?"No major aspect":v[0].toUpperCase()+v.slice(1);
+const symbolName=(kind,v)=>kind==="sign"?`${signs[v]}, ${withPlanet(majors[v])}`:kind==="decan"?`${withPlanet(decans[v].card)}, ${signs[Math.floor(v/3)]}`:kind==="hexagram"?`${v}, ${names[v-1]}`:kind==="line"?`Line ${v}`:v==="none"?"No major aspect":v[0].toUpperCase()+v.slice(1);
 // {total: degrees counted, casts, kinds: {sign: [{v, count, expected, rare}], ...}}
 function tally(casts,who="both"){
   const all=casts.flatMap(c=>sides(c,who).map(p=>({...p,c}))), n=all.length, pairs=casts.filter(c=>c.aspect);

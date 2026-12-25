@@ -70,6 +70,8 @@ function lookAt(){
   const casts=chosen(look.data.casts,look), others=chosen(look.data.brought,look);
   $("lookat").innerHTML=!look.data.casts.length&&look.tab!=="thread"?"<section><p>There are no casts from this wheel here yet.</p></section>":{patterns:patternsPart,wheel:wheelPart,thread:threadPart,revisit:revisitPart,hindsight:hindsightPart}[look.tab](casts,others);
   if(look.tab!=="revisit")unstage();
+  // between a phone and a wide screen there is no room for a wheel beside the reading, so it goes at the top
+  if(!window.World&&!$("lookat").querySelector("svg.flat"))$("lookat").insertAdjacentHTML("afterbegin",`<div class="medium">${flatWheel(null,null)}</div>`);
   dress();bindRevisit();
   $("lookat").querySelectorAll("[data-revisit]").forEach(b=>b.onclick=()=>{look.again={path:b.dataset.revisit,when:"",then:false};look.tab="revisit";lookAt();goTo($("lookat"));$("recast").focus({preventScroll:true})});
   $("lookat").querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{look.symbol=[b.dataset.kind,b.dataset.kind==="aspect"?b.dataset.v:+b.dataset.v];look.tab="thread";lookAt();$("symbol").focus({preventScroll:true})});
@@ -98,7 +100,7 @@ function wheelPart(casts){
     <details><summary>As a list</summary><ul class="plain">${casts.map(c=>`<li>${when(c)}: ${sides(c,look.who).map(degreeWords).join(", ")||"no degree of this kind"}</li>`).join("")}</ul></details></section>`;
 }
 function castItem(c,note=""){
-  return `<p><b>${esc(when(c))}</b>${note?` <span>${esc(note)}</span>`:""}</p><p>${esc(c.question||c.original||"No question")}</p>${c.parts?`<p><small>${c.parts.map(s=>`${degreeWords(s)}, ${s.card}, hexagram ${s.now}`).join("; ")}</small></p>`:c.original&&c.question?`<p><small>${esc(c.original)}</small></p>`:""}
+  return `<p><b>${esc(when(c))}</b>${note?` <span>${esc(note)}</span>`:""}</p><p>${esc(c.question||c.original||"No question")}</p>${c.parts?`<p><small>${c.parts.map(s=>`${degreeWords(s)}, ${withPlanet(s.card)}, hexagram ${s.now}${phraseAt(s.d)?`, “${esc(phraseAt(s.d))}”`:""}`).join("; ")}</small></p>`:c.original&&c.question?`<p><small>${esc(c.original)}</small></p>`:""}
     ${c.journal.trim()?`<p class="said">${esc(excerpt(c.journal))}</p>`:""}${c.hindsight.trim()?`<p class="said"><b>Hindsight:</b> ${esc(excerpt(c.hindsight.replace(/^### /gm,"")))}</p>`:""}${c.parts&&look.tab!=="revisit"?`<button type="button" class="quiet little" data-revisit="${esc(c.path)}">Read again under today’s sky</button>`:""}`;
 }
 function threadPart(casts,others){
@@ -132,9 +134,8 @@ function revisitPart(casts){
     <p>The degrees stay as they were cast. The planets have moved ${days>=0?`on by ${plural(days,"day")}`:`back by ${plural(-days,"day")}`}, so other lines may move.</p>${revisitCaveat(c).map(t=>`<p><small>${t}</small></p>`).join("")}
     ${window.World?"":flatWheel(sunAt,moonAt,staged.now)}
     <div class="tabs" role="group" aria-label="Sky on the wheel"><button type="button" class="quiet" data-then="1" aria-pressed="${ask.then}">Wheel as it was then</button><button type="button" class="quiet" data-then="" aria-pressed="${!ask.then}">Wheel as it is now</button></div></section>
-    ${parts.map(p=>`<section class="${p.who==="Yang"?"sun":"moon"}"><h2><i class="disc"></i>${p.who}</h2><p class="degree">${signs[p.r.s]} ${Math.floor(p.r.inSign)+1}°</p><p class="card"><b>${p.r.card}</b>, under <b>${p.r.major}</b></p>
-      <ul class="hexes">${hexagram("Then",p.r.now,p.was,small(p.was.length?`Moving: ${p.was.length>1?"lines":"line"} ${join(p.was)}`:"Still"))}${p.wasNext?became("It became",turned(p.r.now,p.was),p.was):""}${hexagram("Now",p.r.now,p.r.lines,p.lines.map(small).join(""))}${p.r.next?became("It becomes",p.r.next,p.r.lines):""}</ul>
-      <p>Pattern then: ${shapesOf(p.d,then)}. Now: ${shapesOf(p.d,now)}.</p>${ask.then?"":aspectsPart(p.who,p.d,now,"Aspects to this sky")}</section>`).join("")}
+    ${parts.map(p=>`<section class="${p.who==="Yang"?"sun":"moon"}"><h2><i class="disc"></i>${p.who}</h2>${degreeHead(p.r)}${tarotPart(p.r)}${yijingPart(p.d,`<ul class="hexes">${hexagram("Then",p.r.now,p.was,small(p.was.length?`Moving: ${p.was.length>1?"lines":"line"} ${join(p.was)}`:"Still"))}${p.wasNext?became("It became",turned(p.r.now,p.was),p.was):""}${hexagram("Now",p.r.now,p.r.lines,p.lines.map(small).join(""))}${p.r.next?became("It becomes",p.r.next,p.r.lines):""}</ul>`)}${phrasePart(p.d)}${seasonPart(p.d)}
+      ${box("Patterns","",`<p>Then: ${shapesOf(p.d,then)}. Now: ${shapesOf(p.d,now)}.</p>`)}${ask.then?"":skyPart(p.who,p.d,now,[],"This sky")}</section>`).join("")}
     <section><h2>What you wrote</h2>${castItem(c)}<p>${seasonNow(then,hemisphere())} ${seasonNow(now,hemisphere()).replace("Season at the time","This time")}</p>
       <form class="later" data-path="${esc(c.path)}" data-extra="${esc(revisitText(c,now,at,hemisphere()))}"><textarea name="words" rows="4" aria-label="Reflections on reading it again" placeholder="What do you see this time?"></textarea>
       <p><small>This is added to the note under Hindsight, with the changes listed above.</small></p>${keepButtons()}<output></output></form></section>`;

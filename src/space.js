@@ -82,6 +82,44 @@ function moveSky(k){
     p.push(...at(o.g,7.42),.6,...at(o.g,Math.min(7.1,o.r+.5)),.6)}
   leads.geometry.setAttribute("position",new T.Float32BufferAttribute(p,3));
 }
+/* the 64 hexagrams round the outside, line 1 nearest the stone. Between them and the stone runs a scale of six lines to each
+   hexagram; whatever stands on a line marks its exact degree there and lights that line. Close to, the scale is numbered and named. */
+const FOOT=10.86,RISE=.2,LINE=.9375,RIM=12.1,FACE=1.15;let gua=null;
+// flat plates set round the ring: g degree, r radius, w along the ring, h outward, x a shift along it, uv a part of the lettering
+function plates(list){
+  const P=[],K=[],U=[],ix=[],c=new T.Color();
+  list.forEach(({g,r,w,h,x=0,color="#fff",uv=[0,0,1,1],flip},i)=>{const a=rad(180+g),ex=Math.cos(a),ey=Math.sin(a),s=flip?-1:1;c.set(color);
+    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){const p=x+s*(u-.5)*w,q=r+s*(v-.5)*h;P.push(ex*q+ey*p,ey*q-ex*p,FACE);K.push(c.r,c.g,c.b);U.push(uv[0]+(uv[2]-uv[0])*u,uv[1]+(uv[3]-uv[1])*v)}
+    ix.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setIndex(ix);return g}
+function plateMesh(list,order,o={}){const m=new T.Mesh(plates(list),new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthTest:false,depthWrite:false,fog:false,...o}));m.renderOrder=order;m.frustumCulled=false;wheel.add(m);return m}
+const barOf=(h,line,color,k=1)=>{const o={g:h.from+2.8125,r:FOOT+(line-1)*RISE,h:.11*k,color};return isYang(h.v,line)?[{...o,w:.76}]:[{...o,w:.32,x:-.22},{...o,w:.32,x:.22}]};
+function engrave(){                                                    // waits for core.js, which knows the hexagrams
+  const six=[1,2,3,4,5,6];
+  gua={bars:plateMesh([...HEX_RING.flatMap(h=>six.flatMap(l=>barOf(h,l,"#a79fc4"))),...HEX_RING.map(h=>({g:h.from,r:10.46,w:.018,h:.5,color:"#a79fc4"}))],6,{opacity:.6}),
+    lit:plateMesh([],7),fine:[plateMesh(HEX_RING.flatMap(h=>six.slice(1).map(l=>({g:h.from+(l-1)*LINE,r:10.36,w:.007,h:.3,color:"#a79fc4"}))),6)]};
+  // a dark band behind it all, so that names stay clear of a bright planet
+  const band=new T.Mesh(new T.RingGeometry(10.1,12.85,192),new T.MeshBasicMaterial({color:"#08070b",transparent:true,depthTest:false,depthWrite:false,fog:false}));band.position.z=FACE;band.renderOrder=5;band.userData.o=.78;wheel.add(band);gua.fine.push(band);
+  const letter=()=>{                                                   // once the typeface is ready
+    const map=paint(2048,2048,k=>{k.fillStyle="#000";k.fillRect(0,0,2048,2048);k.fillStyle="#fff";k.textAlign="center";
+      HEX_RING.forEach((h,i)=>{const x=(i%8)*256+128,y=(i>>3)*192,rows=[];k.font='500 32px Jost,sans-serif';
+        for(const w of names[h.n-1].split(" ")){const t=rows.length?rows.at(-1)+" "+w:w;if(rows.length&&k.measureText(t).width<=240)rows[rows.length-1]=t;else rows.push(w)}
+        rows.forEach((t,j)=>k.fillText(t,x,y+112+j*34,244));k.font='500 72px Jost,sans-serif';k.fillText(h.n,x,y+70)});
+      k.font='500 104px Jost,sans-serif';six.forEach(l=>k.fillText(l,l*128-64,1536+100))},true);
+    const low=g=>Math.sin(rad(180+g))<0, v=y=>1-y/2048;                // turned upright on the lower half
+    gua.fine.push(plateMesh([...HEX_RING.map((h,i)=>{const g=h.from+2.8125,x=(i%8)/8,y=(i>>3)*192;return {g,r:12.4,w:.98,h:.735,color:"#e6dcc8",flip:low(g),uv:[x,v(y+192),x+.125,v(y)]}}),
+      ...HEX_RING.flatMap(h=>six.map(l=>{const g=h.from+(l-.5)*LINE;return {g,r:10.36,w:.15,h:.15,color:"#e6dcc8",flip:low(g),uv:[(l-1)/16,v(1664),l/16,v(1536)]}}))],8,{alphaMap:map}));
+    now()};
+  document.fonts.load("500 32px Jost").then(letter,letter);
+}
+function relight(){
+  if(!gua)return;
+  const moving=k=>run?.legs.some(l=>l[0]===k), on=[...[...signs15.values()].map(o=>[o.deg,"#fff1d6"]),...[[M,"#8fd3ea"],[S,"#f3bd5c"]].filter(([k])=>k.g.visible&&!moving(k)).map(([k,c])=>[k.d,c])];
+  gua.lit.geometry.dispose();
+  gua.lit.geometry=plates(on.flatMap(([d,c])=>{const {line}=seat(d),h=HEX_RING[Math.floor((d+90)%360/5.625)];
+    return [{g:h.from+(line-.5)*LINE,r:10.36,w:.168,h:.3,color:new T.Color(c).multiplyScalar(.22)},...barOf(h,line,c,1.25),{g:d,r:10.3,w:.02,h:.5,color:c}]}));
+}
+const reveal=()=>{if(!gua)return;const k=soft(Math.min(1,Math.max(0,(view.r/whole()-1.3)/.9)));for(const m of gua.fine){m.visible=k>0;m.material.opacity=k*(m.userData.o||1)}};
 /* a pattern, drawn from degree to degree: cool lines flow, warm lines press */
 const soften=paint(4,64,(k,w,h)=>{const g=k.createLinearGradient(0,0,0,h);g.addColorStop(0,"#000");g.addColorStop(.5,"#fff");g.addColorStop(1,"#000");k.fillStyle=g;k.fillRect(0,0,w,h)},true);
 const web=new T.Group();wheel.add(web);let lit=null,webT=0;
@@ -277,8 +315,8 @@ function pick(name){
 
 let W=1,H=1;const view={x:0,y:0,r:100},goal={...view},box=id=>document.getElementById(id).getBoundingClientRect();
 // close view: the wheel fills the window, turned to face you, and can be enlarged and moved
-let near=false,facing=0;const NEAREST=7,whole=()=>Math.min(W*.47,(H-90)*.47);
-function hold(){goal.r=Math.min(Math.max(goal.r,whole()),whole()*NEAREST);const far=(goal.r-whole())*1.2,mx=W/2,my=(H-70)/2;goal.x=Math.min(Math.max(goal.x,mx-far),mx+far);goal.y=Math.min(Math.max(goal.y,my-far),my+far)}
+let near=false,facing=0;const NEAREST=9,whole=()=>Math.min(W,H-90)*.47*10.05/RIM;   // r is the stone's edge; the hexagrams reach RIM
+function hold(){goal.r=Math.min(Math.max(goal.r,whole()),whole()*NEAREST);const far=(goal.r-whole())*1.4,mx=W/2,my=(H-70)/2;goal.x=Math.min(Math.max(goal.x,mx-far),mx+far);goal.y=Math.min(Math.max(goal.y,my-far),my+far)}
 function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;wheel.rotation.set(x*k,y*k,z*k);wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert()}
 function frame(snap){
   W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H;
@@ -289,8 +327,8 @@ function frame(snap){
   else if(W>=900){x1=W-sheet;y1=Math.max(H*.58,H-c.height-40)}
   else{y0=H*.14;y1=Math.max(H*.5,H-c.height-20)}
   goal.x=(x0+x1)/2;
-  if(W>=1200){goal.r=Math.min((x1-x0)*.42,H*(sets[v].big||.265));goal.y=H*.7-goal.r*(sets[v].sit||1.05)}
-  else{goal.r=Math.min((x1-x0)*.41,(y1-y0)*.42);goal.y=(y0+y1)/2-goal.r*.05}
+  if(W>=1200){goal.r=Math.min((x1-x0)*.36,H*(sets[v].big||.265));goal.y=H*.7-goal.r*(sets[v].sit||1.05)}
+  else{goal.r=Math.min((x1-x0)*.35,(y1-y0)*.35);goal.y=(y0+y1)/2-goal.r*.05}
   if(snap)Object.assign(view,goal);
 }
 const mouse={x:0,y:0,a:0,b:0};addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&!near){mouse.a=e.clientX/innerWidth-.5;mouse.b=e.clientY/innerHeight-.5}});
@@ -299,7 +337,7 @@ function aim(){
   cam.zoom=view.r*d/(10.05*f);cam.position.set(mouse.x*5,s.cam[1]-mouse.y*1.5,s.cam[2]);cam.lookAt(0,s.cam[1],0);
   cam.setViewOffset(W,H,0,0,W,H);cam.updateMatrixWorld();
   const p=wheel.position.clone().project(cam);                       // where the hub would fall, then slide it into place
-  cam.setViewOffset(W,H,(p.x+1)*W/2-view.x,(1-p.y)*H/2-view.y,W,H);VIEWS.eye(view.x,view.y,view.r*.062);
+  cam.setViewOffset(W,H,(p.x+1)*W/2-view.x,(1-p.y)*H/2-view.y,W,H);VIEWS.eye(view.x,view.y,view.r*.062);reveal();
 }
 
 /* ---------- motion ---------- */
@@ -309,7 +347,7 @@ function tint(name){edgeFrom.copy(edge);edgeTo.set(EDGE[name]);landFrom=land.map
 function join(){beam.visible=S.g.visible&&M.g.visible;if(beam.visible)beam.geometry.setFromPoints([S.g.position,M.g.position]);
   glyphs.forEach((g,i)=>g.material.emissiveIntensity=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i)?1.1:0)}
 const clear=(...ks)=>ks.forEach(k=>k.g.visible=k.line.visible=false);
-function settle(a,b){place(S,a);if(b!=null)place(M,b);join();seatSky()}
+function settle(a,b){place(S,a);if(b!=null)place(M,b);join();seatSky();relight()}
 function draw(){aim();gl.render(scene,cam)}
 function blend(t){edge.lerpColors(edgeFrom,edgeTo,t);land.forEach((c,i)=>c.lerpColors(landFrom[i],landTo[i],t))}
 function step(dt){
@@ -334,21 +372,29 @@ const api={
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
         mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh})}
       o.mesh.material.color.set(natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
-    seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
+    if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},
   close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
   zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},
   pan(x,y){if(!near)return;goal.x+=x;goal.y+=y;hold();Object.assign(view,goal);now()},
-  near(x,y){let best=null,d=view.r*.075;for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best=o.name}}return best},
+  near(x,y){let best=null,d=view.r*.075;for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best={body:o.name}}}
+    if(best)return best;
+    for(const [k,cast,size] of [[S,"Yang",.09],[M,"Yin",.062]])if(k.g.visible){const p=k.g.getWorldPosition(V()).project(cam);if(Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y)<view.r*size)return {cast}}
+    // the hexagrams: on the scale the line is told by the degree, among the bars by the height, and on a name it is all six
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),cam);const m=wheel.matrixWorld.clone().invert(),o=ray.ray.origin.clone().applyMatrix4(m),q=ray.ray.direction.clone().transformDirection(m),t=(FACE-o.z)/q.z,X=o.x+q.x*t,Y=o.y+q.y*t,r=Math.hypot(X,Y);
+    if(r<10.15||r>12.8)return null;
+    const arc=((Math.atan2(Y,X)/Math.PI*180+90+180)%360+360)%360/5.625,ring=Math.floor(arc);
+    return {ring,line:r<FOOT-RISE/2?Math.floor((arc-ring)*6)+1:r<FOOT+5.5*RISE?Math.floor((r-FOOT)/RISE+.5)+1:null}},
   cast(a,b,fresh){
     if(run)run.end();if(fresh)clear(M);join();tint(signOf(a,b));
     if(still.matches){mixT=1;blend(1);settle(a,b);draw();return Promise.resolve()}
     return new Promise(done=>{
       const move=[];if(fresh)move.push([S,S.g.visible?S.d:0,a]);if(b!=null)move.push([M,S.d,b]);
       run={t:0,legs:move.map(([k,p,q])=>[k,p,((q-p)%360+360)%360+720]),end(){clearTimeout(run.guard);run=null;settle(a,b);done()}};
+      relight();
       run.guard=setTimeout(()=>run&&run.end(),4200);                  // a hidden tab draws nothing, so never wait on it
     })},
-  show(a,b,name){active=true;pick(name);tint(a==null?"idle":signOf(a,b));mixT=1;blend(1);clear(S,M);if(a!=null)settle(a,b);else{join();seatSky()}face();frame(true);moveSky(1);draw();start()}
+  show(a,b,name){active=true;pick(name);tint(a==null?"idle":signOf(a,b));mixT=1;blend(1);clear(S,M);if(a!=null)settle(a,b);else{join();seatSky();relight()}face();frame(true);moveSky(1);draw();start()}
 };
 const resize=snap=>{if(!active)return;frame(snap||still.matches);if(still.matches)draw()};
 new ResizeObserver(()=>resize()).observe(document.getElementById("console"));

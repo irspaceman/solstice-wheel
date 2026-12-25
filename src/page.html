@@ -13,6 +13,7 @@
 <body>
 <canvas id="world" role="img"></canvas>
 <div id="stillwheel"></div>
+<div id="stillclose" hidden></div>
 <div id="film" aria-hidden="true"></div>
 <button id="eye" type="button" aria-label="Pass through the dark sphere to another place"></button>
 
@@ -32,6 +33,13 @@
   <details name="console" id="seasons"><summary>Your seasons<small id="hemiis"></small></summary>
     <p>Each quarter of the wheel is a season. South of the equator they are reversed: Cancer opens winter there, not summer.</p>
     <label>Where you are<select id="hemi"><option value="north">Northern hemisphere</option><option value="south">Southern hemisphere</option></select></label>
+  </details>
+  <details name="console" id="phrases"><summary>Your degree symbols (optional)<small id="phrasesis"></small></summary>
+    <p>If you use a set of symbols with a phrase for each degree, such as the Sabian or Chandra symbols or one of your own, add it here to see it in every cast and review. None is included, as published sets belong to their authors. Yours stays on this device.</p>
+    <label>Paste phrases, one to a line, like <b>Aries 1: …</b><textarea id="phrasestext" rows="4"></textarea></label>
+    <div class="row"><button id="phrasesadd" type="button">Add these</button><button id="phrasesfile" type="button" class="quiet">Choose a text file</button><button id="phrasesclear" type="button" class="quiet" hidden>Remove all</button></div>
+    <input id="phrasesin" type="file" accept=".txt,.md,.csv,text/*" hidden>
+    <p id="phrasesmsg" role="status"></p>
   </details>
   <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
   <div class="keys">
@@ -148,6 +156,7 @@
 <script src="bring.js"></script>
 <script src="natal.js"></script>
 <script src="look.js"></script>
+<script src="still.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
