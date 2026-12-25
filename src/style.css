@@ -71,6 +71,19 @@ ul{list-style:none;padding:0;margin:0}
 .hexes p{margin:.15rem 0;line-height:1.5}
 .hexes .change{color:var(--accent);margin-top:.15rem}
 .hexes .calm{display:block}
+/* a hexagram whose lines can be moved by the birth chart, the sky, or both: told apart by side and shape as well as colour */
+.two,.change:is(.born,.passing){--born:#eda545;--passing:#7fcfe0}
+.two i{position:relative}
+.two .born{--ink:var(--born)}.two .passing{--ink:var(--passing)}
+.two .born.passing{background:linear-gradient(90deg,var(--born) 50%,var(--passing) 0)}
+.two .yin.born.passing{background:linear-gradient(90deg,var(--born) 42%,transparent 0 58%,var(--passing) 0)}
+.two .born::before,.two .passing::after,.change:is(.born,.passing)::before{content:"";width:8px;height:8px}
+.two .born::before,.two .passing::after{position:absolute;top:0}
+.two .born::before{left:-12px;background:var(--born);border-radius:50%}
+.two .passing::after{right:-10px;background:var(--passing);transform:rotate(45deg) scale(.72)}
+.hexes .change.born{color:var(--born)}.hexes .change.passing{color:var(--passing)}
+.change:is(.born,.passing)::before{display:inline-block;margin-right:.5em;background:currentColor}
+.change.born::before{border-radius:50%}.change.passing::before{transform:rotate(45deg) scale(.85)}
 .hexagram{display:grid;gap:6px;padding-top:5px}
 .hexagram i{height:8px;background:var(--ink)}
 .hexagram .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}

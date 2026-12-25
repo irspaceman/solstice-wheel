@@ -88,6 +88,19 @@ ul{list-style:none;padding:0;margin:0}
 .hexes p{margin:.15rem 0;line-height:1.5}
 .hexes .change{color:var(--accent);margin-top:.15rem}
 .hexes .calm{display:block}
+/* a hexagram whose lines can be moved by the birth chart, the sky, or both: told apart by side and shape as well as colour */
+.two,.change:is(.born,.passing){--born:#eda545;--passing:#7fcfe0}
+.two i{position:relative}
+.two .born{--ink:var(--born)}.two .passing{--ink:var(--passing)}
+.two .born.passing{background:linear-gradient(90deg,var(--born) 50%,var(--passing) 0)}
+.two .yin.born.passing{background:linear-gradient(90deg,var(--born) 42%,transparent 0 58%,var(--passing) 0)}
+.two .born::before,.two .passing::after,.change:is(.born,.passing)::before{content:"";width:8px;height:8px}
+.two .born::before,.two .passing::after{position:absolute;top:0}
+.two .born::before{left:-12px;background:var(--born);border-radius:50%}
+.two .passing::after{right:-10px;background:var(--passing);transform:rotate(45deg) scale(.72)}
+.hexes .change.born{color:var(--born)}.hexes .change.passing{color:var(--passing)}
+.change:is(.born,.passing)::before{display:inline-block;margin-right:.5em;background:currentColor}
+.change.born::before{border-radius:50%}.change.passing::before{transform:rotate(45deg) scale(.85)}
 .hexagram{display:grid;gap:6px;padding-top:5px}
 .hexagram i{height:8px;background:var(--ink)}
 .hexagram .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}
@@ -5947,12 +5960,12 @@ function showBrought(){
   const b=brought,now=sky(stamp),natal=b.kind==="natal",x=explore(b.place,now,{...chartFor(b),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
   const list=(a,c="plain")=>`<ul class="${c}">${a.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`, small=t=>`<small class="change">${esc(t)}</small>`;
   const parts=[`<section class="brought"><h2>${natal?"From your birth chart":"Your reading"}</h2><p class="degree">${esc(b.original)}</p>
-    ${h?`<ul class="hexes">${hexagram("As given",h,b.lines,`<small>${h.tri}</small>`+small(b.lines.length?`Changing lines, as given: ${b.lines.join(", ")}`:"No changing lines were given."))}${b.lines.length?hexagram("Becoming",turned(h,b.lines),b.lines):""}</ul>`:""}
+    ${h?`<ul class="hexes">${hexagram("As given",h,b.lines,`<small>${h.tri}</small>`+small(b.lines.length?`Changing lines, as given: ${b.lines.join(", ")}`:"No changing lines were given."))}${b.lines.length?became("Becoming",turned(h,b.lines),b.lines):""}</ul>`:""}
     ${b.words?`<p style="white-space:pre-wrap">${esc(b.words)}</p>`:""}</section>`];
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram here",r.now,[],`<small>${r.now.tri}</small>`)}${becomings(x.point,now,b.natal)}</ul>${seasonPart(x.point)}`}
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${becomings(x.point,now,b.natal)}</ul>${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
       <p><b>Sign cards:</b> ${x.majors.join(", ")}</p><p><b>Decan cards:</b> ${x.cards.join(", ")}</p><p><b>Seasons:</b> ${seasonsIn(x.spans,hemisphere()).join(", ")}</p>
       <details${x.hexagrams.length<9?" open":""}><summary>Hexagrams here (${x.hexagrams.length})</summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;
@@ -6011,11 +6024,19 @@ function reviewNatal(pick,again=false){
   showBrought();dress();buttons();
   if(!again)goTo($("sheet"));
 }
-// what a degree's hexagram turns into: by the birth chart, which never changes, and by the sky, which does
+// A degree's hexagram and what it turns into: by the birth chart, which never changes, and by the sky, which does.
+// The moving lines are marked on the hexagram that changes, not on the results: a dot at the left for the chart, a diamond at the right for the sky.
 function becomings(d,now,own){
-  const one=(role,quiet,r)=>r.next?hexagram(role,r.next,r.lines,changes(r).map(t=>`<small class="change">${t}</small>`).join("")):`<li class="calm"><p>${quiet}</p></li>`;
-  return (own?one("Becoming, by your birth chart (this stays the same)","Your birth chart moves no line here.",reading(d,without(natalMap(),own))):"")
-    +one(own?"Becoming, under the sky now":"Becoming, under the sky at the time","The sky moves no line here at this time.",reading(d,now));
+  const here=derived(d).now, sky=reading(d,now), born=own?reading(d,without(natalMap(),own)):null, when=own?"the sky now":"the sky at the time";
+  const by=[...born?[["born","your birth chart",born]]:[],["passing",when,sky]], moves=(r,l)=>r.lines.includes(l), both=born?born.lines.filter(l=>moves(sky,l)):[];
+  let bars="";
+  for(let l=6;l>=1;l--)bars+=`<i class="${lineOf(here,l)}${by.map(([c,,r])=>moves(r,l)?" "+c:"").join("")}"></i>`;
+  const why=[1,2,3,4,5,6].flatMap(l=>by.filter(([,,r])=>moves(r,l)).map(([c,name,r])=>`<small class="change ${c}">Line ${l}, by ${name}: ${changes(r)[r.lines.indexOf(l)].replace(/^Line \d moves: /,"")}</small>`)).join("");
+  const shared=both.length?`<small>${both.length>1?`Lines ${join(both)} are`:`Line ${both[0]} is`} moved by both, so ${both.length>1?"they change":"it changes"} in each result below.</small>`:"";
+  const [zhName,text]=zh[here.n-1];
+  const result=([c,name,r])=>r.next?became(`Becoming, by ${name}${c==="born"?" (this stays the same)":""}`,r.next,r.lines)
+    :`<li class="calm"><p>${name[0].toUpperCase()+name.slice(1)} moves no line here.</p></li>`;
+  return `<li><div class="hexagram two" aria-hidden="true">${bars}</div><div><small>Hexagram here</small><b>${here.n}, ${names[here.n-1]} <span lang="zh-Hant">${zhName}</span></b><p lang="zh-Hant">${text}</p><small>${here.tri}</small>${why}${shared}</div></li>${by.map(result).join("")}`;
 }
 function showChart(){
   const {chart}=natalChart(), map=Object.fromEntries(chart), now=sky(stamp), found=chartPatterns(map);
@@ -6163,7 +6184,7 @@ function revisitPart(casts){
     ${window.World?"":flatWheel(sunAt,moonAt,staged.now)}
     <div class="tabs" role="group" aria-label="Sky on the wheel"><button type="button" class="quiet" data-then="1" aria-pressed="${ask.then}">Wheel as it was then</button><button type="button" class="quiet" data-then="" aria-pressed="${!ask.then}">Wheel as it is now</button></div></section>
     ${parts.map(p=>`<section class="${p.who==="Yang"?"sun":"moon"}"><h2><i class="disc"></i>${p.who}</h2><p class="degree">${signs[p.r.s]} ${Math.floor(p.r.inSign)+1}°</p><p class="card"><b>${p.r.card}</b>, under <b>${p.r.major}</b></p>
-      <ul class="hexes">${hexagram("Then",p.r.now,p.was,small(p.was.length?`Moving: ${p.was.length>1?"lines":"line"} ${join(p.was)}`:"Still"))}${p.wasNext?hexagram("It became",turned(p.r.now,p.was),p.was):""}${hexagram("Now",p.r.now,p.r.lines,p.lines.map(small).join(""))}${p.r.next?hexagram("It becomes",p.r.next,p.r.lines):""}</ul>
+      <ul class="hexes">${hexagram("Then",p.r.now,p.was,small(p.was.length?`Moving: ${p.was.length>1?"lines":"line"} ${join(p.was)}`:"Still"))}${p.wasNext?became("It became",turned(p.r.now,p.was),p.was):""}${hexagram("Now",p.r.now,p.r.lines,p.lines.map(small).join(""))}${p.r.next?became("It becomes",p.r.next,p.r.lines):""}</ul>
       <p>Pattern then: ${shapesOf(p.d,then)}. Now: ${shapesOf(p.d,now)}.</p>${ask.then?"":aspectsPart(p.who,p.d,now,"Aspects to this sky")}</section>`).join("")}
     <section><h2>What you wrote</h2>${castItem(c)}<p>${seasonNow(then,hemisphere())} ${seasonNow(now,hemisphere()).replace("Season at the time","This time")}</p>
       <form class="later" data-path="${esc(c.path)}" data-extra="${esc(revisitText(c,now,at,hemisphere()))}"><textarea name="words" rows="4" aria-label="Reflections on reading it again" placeholder="What do you see this time?"></textarea>
@@ -6232,6 +6253,8 @@ function hexagram(role,h,marks,note){
   const [name,text]=zh[h.n-1];
   return `<li>${figure(h,marks)}<div><small>${role}</small><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${name}</span></b><p lang="zh-Hant">${text}</p>${note||""}</div></li>`;
 }
+// What a hexagram turns into. Its lines are left plain: the ones that move are marked on the hexagram they move in.
+const became=(role,h,lines)=>hexagram(role,h,[],`<small>After ${lines.length>1?"lines":"line"} ${join(lines)} ${lines.length>1?"change":"changes"}</small>`);
 const hemisphere=()=>$("hemi").value;
 function seasonPart(d){
   const [first,...rest]=seasonLines(season(d,hemisphere())), cut=first.indexOf(". ")+1;
@@ -6241,7 +6264,7 @@ function block(title,r){
   return `<section class="${{Yang:"sun",Yin:"moon"}[title]||title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>
   <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
   <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p>
-  <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul>${seasonPart(r.d)}</section>`;
+  <ul class="hexes">${hexagram("Now",r.now,r.lines,`<small>${r.now.tri}</small>${(r.lines.length?changes(r):[still]).map(t=>`<small class="change">${t}</small>`).join("")}`)}${r.next?became("Becoming",r.next,r.lines):""}${hexagram("Shadow, from the opposite side of the wheel",r.shadow)}</ul>${seasonPart(r.d)}</section>`;
 }
 // the two casts side by side; everything here is worked out in core.js
 function dialogue(s,m){
@@ -6262,7 +6285,7 @@ function middlePart(s,m){
   const all=middle(s,m), small=t=>`<small class="change">${t}</small>`;
   return `<div id="middle" tabindex="-1"><h2>Midpoint</h2><p>${MIDDLE}${all.length>1?" The casts are exactly opposite, so there are two midpoints.":""}</p>${all.map(r=>`
   <p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>
-  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${r.why.map(small).join("")}`)}${r.next?hexagram("Becoming",r.next,r.lines):""}</ul><p>${season(r.d,hemisphere()).title}.</p>`).join("")}</div>`;
+  <p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Midpoint",r.now,r.lines,`<small>${r.now.tri}</small>${r.why.map(small).join("")}`)}${r.next?became("Becoming",r.next,r.lines):""}</ul><p>${season(r.d,hemisphere()).title}.</p>`).join("")}</div>`;
 }
 $("out").onclick=e=>{
   const born=e.target.closest("[data-natal]");if(born&&!busy)return reviewNatal(born.dataset.natal);

@@ -49,12 +49,12 @@ function showBrought(){
   const b=brought,now=sky(stamp),natal=b.kind==="natal",x=explore(b.place,now,{...chartFor(b),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
   const list=(a,c="plain")=>`<ul class="${c}">${a.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`, small=t=>`<small class="change">${esc(t)}</small>`;
   const parts=[`<section class="brought"><h2>${natal?"From your birth chart":"Your reading"}</h2><p class="degree">${esc(b.original)}</p>
-    ${h?`<ul class="hexes">${hexagram("As given",h,b.lines,`<small>${h.tri}</small>`+small(b.lines.length?`Changing lines, as given: ${b.lines.join(", ")}`:"No changing lines were given."))}${b.lines.length?hexagram("Becoming",turned(h,b.lines),b.lines):""}</ul>`:""}
+    ${h?`<ul class="hexes">${hexagram("As given",h,b.lines,`<small>${h.tri}</small>`+small(b.lines.length?`Changing lines, as given: ${b.lines.join(", ")}`:"No changing lines were given."))}${b.lines.length?became("Becoming",turned(h,b.lines),b.lines):""}</ul>`:""}
     ${b.words?`<p style="white-space:pre-wrap">${esc(b.words)}</p>`:""}</section>`];
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${hexagram("Hexagram here",r.now,[],`<small>${r.now.tri}</small>`)}${becomings(x.point,now,b.natal)}</ul>${seasonPart(x.point)}`}
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p><p class="card"><b>${r.card}</b>, decan of ${r.ruler}, under <b>${r.major}</b></p><ul class="hexes">${becomings(x.point,now,b.natal)}</ul>${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
       <p><b>Sign cards:</b> ${x.majors.join(", ")}</p><p><b>Decan cards:</b> ${x.cards.join(", ")}</p><p><b>Seasons:</b> ${seasonsIn(x.spans,hemisphere()).join(", ")}</p>
       <details${x.hexagrams.length<9?" open":""}><summary>Hexagrams here (${x.hexagrams.length})</summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;

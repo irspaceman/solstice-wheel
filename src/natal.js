@@ -27,11 +27,19 @@ function reviewNatal(pick,again=false){
   showBrought();dress();buttons();
   if(!again)goTo($("sheet"));
 }
-// what a degree's hexagram turns into: by the birth chart, which never changes, and by the sky, which does
+// A degree's hexagram and what it turns into: by the birth chart, which never changes, and by the sky, which does.
+// The moving lines are marked on the hexagram that changes, not on the results: a dot at the left for the chart, a diamond at the right for the sky.
 function becomings(d,now,own){
-  const one=(role,quiet,r)=>r.next?hexagram(role,r.next,r.lines,changes(r).map(t=>`<small class="change">${t}</small>`).join("")):`<li class="calm"><p>${quiet}</p></li>`;
-  return (own?one("Becoming, by your birth chart (this stays the same)","Your birth chart moves no line here.",reading(d,without(natalMap(),own))):"")
-    +one(own?"Becoming, under the sky now":"Becoming, under the sky at the time","The sky moves no line here at this time.",reading(d,now));
+  const here=derived(d).now, sky=reading(d,now), born=own?reading(d,without(natalMap(),own)):null, when=own?"the sky now":"the sky at the time";
+  const by=[...born?[["born","your birth chart",born]]:[],["passing",when,sky]], moves=(r,l)=>r.lines.includes(l), both=born?born.lines.filter(l=>moves(sky,l)):[];
+  let bars="";
+  for(let l=6;l>=1;l--)bars+=`<i class="${lineOf(here,l)}${by.map(([c,,r])=>moves(r,l)?" "+c:"").join("")}"></i>`;
+  const why=[1,2,3,4,5,6].flatMap(l=>by.filter(([,,r])=>moves(r,l)).map(([c,name,r])=>`<small class="change ${c}">Line ${l}, by ${name}: ${changes(r)[r.lines.indexOf(l)].replace(/^Line \d moves: /,"")}</small>`)).join("");
+  const shared=both.length?`<small>${both.length>1?`Lines ${join(both)} are`:`Line ${both[0]} is`} moved by both, so ${both.length>1?"they change":"it changes"} in each result below.</small>`:"";
+  const [zhName,text]=zh[here.n-1];
+  const result=([c,name,r])=>r.next?became(`Becoming, by ${name}${c==="born"?" (this stays the same)":""}`,r.next,r.lines)
+    :`<li class="calm"><p>${name[0].toUpperCase()+name.slice(1)} moves no line here.</p></li>`;
+  return `<li><div class="hexagram two" aria-hidden="true">${bars}</div><div><small>Hexagram here</small><b>${here.n}, ${names[here.n-1]} <span lang="zh-Hant">${zhName}</span></b><p lang="zh-Hant">${text}</p><small>${here.tri}</small>${why}${shared}</div></li>${by.map(result).join("")}`;
 }
 function showChart(){
   const {chart}=natalChart(), map=Object.fromEntries(chart), now=sky(stamp), found=chartPatterns(map);
