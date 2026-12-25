@@ -55,7 +55,7 @@ test("every card states its planet, or that it has none",()=>{
   for(const c of W.DECK){const t=W.planetOfCard(c);assert.ok(t.startsWith(c+": "));assert.doesNotMatch(t,/undefined|null|is known/);assert.equal(/no planet/.test(t),!W.cardPlanet(c),c)}
   for(let d=5;d<360;d+=10){const r=W.derived(d);assert.equal(W.cardPlanet(r.card),r.ruler)}
   assert.equal(W.planetOfCard("The Tower"),"The Tower: Mars");assert.match(W.planetOfCard("The Emperor"),/no planet, as it is the card of Aries/);assert.match(W.planetOfCard("The Teapot"),/no planet is known/);
-  const n=W.writeNote({id:"p",castAt:"2026-12-24T07:27:00Z",question:"",sun:5,moon:null,sky:now,journal:""});
+  const n=W.writeNote({id:"p",castAt:"2026-12-24T07:27:00Z",question:"",sun:null,moon:5,sky:now,journal:""});
   assert.match(n,/- Planets of the cards: 2 of Wands: Mars\. The Emperor: no planet, as it is the card of Aries\./);
 });
 test("the ring of hexagrams agrees with the line each degree rests on",()=>{

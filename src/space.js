@@ -342,12 +342,12 @@ function aim(){
 
 /* ---------- motion ---------- */
 
-let run=null,last=0;const ease=t=>1-(1-t)**4,soft=t=>t*t*(3-2*t),signOf=(a,b)=>ELEMENTS[Math.floor((b??a)/30)%4];
+let run=null,last=0;const ease=t=>1-(1-t)**4,soft=t=>t*t*(3-2*t),signOf=(a,b)=>ELEMENTS[Math.floor((a??b)/30)%4];
 function tint(name){edgeFrom.copy(edge);edgeTo.set(EDGE[name]);landFrom=land.map(c=>c.clone());landTo=LAND[name].map(c=>new T.Color(c));mixT=0;const css=root.style;css.setProperty("--panel","#0b090c");css.setProperty("--ink","#eadfca");css.setProperty("--accent",EDGE[name])}
 function join(){beam.visible=S.g.visible&&M.g.visible;if(beam.visible)beam.geometry.setFromPoints([S.g.position,M.g.position]);
   glyphs.forEach((g,i)=>g.material.emissiveIntensity=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i)?1.1:0)}
 const clear=(...ks)=>ks.forEach(k=>k.g.visible=k.line.visible=false);
-function settle(a,b){place(S,a);if(b!=null)place(M,b);join();seatSky();relight()}
+function settle(a,b){if(a!=null)place(S,a);if(b!=null)place(M,b);join();seatSky();relight()}
 function draw(){aim();gl.render(scene,cam)}
 function blend(t){edge.lerpColors(edgeFrom,edgeTo,t);land.forEach((c,i)=>c.lerpColors(landFrom[i],landTo[i],t))}
 function step(dt){
@@ -386,15 +386,18 @@ const api={
     const arc=((Math.atan2(Y,X)/Math.PI*180+90+180)%360+360)%360/5.625,ring=Math.floor(arc);
     return {ring,line:r<FOOT-RISE/2?Math.floor((arc-ring)*6)+1:r<FOOT+5.5*RISE?Math.floor((r-FOOT)/RISE+.5)+1:null}},
   cast(a,b,fresh){
-    if(run)run.end();if(fresh)clear(M);join();tint(signOf(a,b));
+    if(run)run.end();
+    // Yin (b) goes first and Yang (a) sets out from where it lies. An older cast may hold Yang alone.
+    const all=[[M,b],[S,a]],go=all.filter(x=>x[1]!=null),from=go[0][0].g.visible?go[0][0].d:0;
+    if(fresh)clear(...all.filter(x=>x[1]==null).map(x=>x[0]));join();tint(signOf(a,b));
     if(still.matches){mixT=1;blend(1);settle(a,b);draw();return Promise.resolve()}
     return new Promise(done=>{
-      const move=[];if(fresh)move.push([S,S.g.visible?S.d:0,a]);if(b!=null)move.push([M,S.d,b]);
+      const move=(fresh?go:go.slice(1)).map(([k,to])=>[k,from,to]);
       run={t:0,legs:move.map(([k,p,q])=>[k,p,((q-p)%360+360)%360+720]),end(){clearTimeout(run.guard);run=null;settle(a,b);done()}};
       relight();
       run.guard=setTimeout(()=>run&&run.end(),4200);                  // a hidden tab draws nothing, so never wait on it
     })},
-  show(a,b,name){active=true;pick(name);tint(a==null?"idle":signOf(a,b));mixT=1;blend(1);clear(S,M);if(a!=null)settle(a,b);else{join();seatSky();relight()}face();frame(true);moveSky(1);draw();start()}
+  show(a,b,name){active=true;pick(name);tint(a==null&&b==null?"idle":signOf(a,b));mixT=1;blend(1);clear(S,M);if(a!=null||b!=null)settle(a,b);else{join();seatSky();relight()}face();frame(true);moveSky(1);draw();start()}
 };
 const resize=snap=>{if(!active)return;frame(snap||still.matches);if(still.matches)draw()};
 new ResizeObserver(()=>resize()).observe(document.getElementById("console"));

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A private divination wheel: cast Yang and Yin for a tarot decan, Yijing hexagrams, a season and the sky of the moment.">
+<meta name="description" content="A private divination wheel: cast Yin and Yang for a tarot decan, Yijing hexagrams, a season and the sky of the moment.">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
@@ -21,7 +21,7 @@
 
 <main>
 <div id="console">
-  <p>Hold your question in mind. Cast Yang for the situation, then Yin for your response to it.</p>
+  <p>Hold your question in mind. Cast Yin, which responds to it. Then cast Yang, which responds to Yin, and let it come to you.</p>
   <details name="console" id="chart"><summary>Your birth chart (optional)<small id="chartis"></small></summary>
     <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
     <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids and Lilith; add Ascendant and Midheaven yourself.</p>
@@ -43,8 +43,8 @@
   </details>
   <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
   <div class="keys">
-    <button id="bs" type="button"><i class="disc sun"></i>Cast Yang</button>
-    <button id="bm" type="button" disabled><i class="disc moon"></i>Cast Yin</button>
+    <button id="bm" type="button"><i class="disc moon"></i>Cast Yin</button>
+    <button id="bs" type="button" disabled><i class="disc sun"></i>Cast Yang</button>
   </div>
   <button id="closer3d" type="button" class="quiet">Look closer at the wheel</button>
   <button id="dial" type="button" class="quiet dial" hidden></button>
@@ -52,8 +52,8 @@
     <form id="byhand" novalidate>
       <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces).</p>
       <div class="pair">
-        <label>Yang degree<input id="ms" type="number" min="1" max="360" step="any"></label>
         <label>Yin degree<input id="mm" type="number" min="1" max="360" step="any"></label>
+        <label>Yang degree<input id="ms" type="number" min="1" max="360" step="any"></label>
       </div>
       <button id="read">Read these degrees</button>
       <p id="handerr" role="alert"></p>

@@ -5,7 +5,8 @@
 
 const degreeOk=d=>typeof d==="number"&&d>=0&&d<360;
 function castFrom(n,path){
-  if(!degreeOk(n.sun)||n.moon!=null&&!degreeOk(n.moon))throw new Error("its degrees are missing or out of range");
+  const [one,two]=n.first==="yin"?[n.moon,n.sun]:[n.sun,n.moon];
+  if(!degreeOk(one)||two!=null&&!degreeOk(two))throw new Error("its degrees are missing or out of range");
   const time=new Date(n.castAt);
   if(typeof n.castAt!=="string"||!/^\d{4}-\d\d-\d\d/.test(n.castAt)||isNaN(time))throw new Error("its cast_at is not a date");
   const p=n.props, half=(who,d)=>{
@@ -13,11 +14,11 @@ function castFrom(n,path){
     const r=derived(d), given=p[who+"_changing_lines"], lines=[...new Set(Array.isArray(given)?given:[])].filter(l=>Number.isInteger(l)&&l>=1&&l<=6).sort();
     return {who:who==="sun"?"Yang":"Yin",d,sign:r.s,decan:Math.floor(d/10),card:r.card,major:r.major,now:r.now.n,lines,next:lines.length?turned(r.now,lines).n:null};
   };
-  const parts=[half("sun",n.sun),half("moon",n.moon)].filter(Boolean);
+  const both=[half("sun",n.sun),half("moon",n.moon)], parts=(n.first==="yin"?both.reverse():both).filter(Boolean);      // in the order they were cast
   // the recorded aspect is kept where there is one: older notes only know whole degrees
   const names=["conjunction","sextile","square","trine","opposition","none"];
   return {path,id:n.id==null?null:String(n.id),castAt:n.castAt,day:n.castAt.slice(0,10),time:+time,timed:n.castAt.length>10,question:String(n.question??""),parts,
-    aspect:n.moon==null?null:names.includes(p.sun_moon_aspect)?p.sun_moon_aspect:aspect(n.sun,n.moon).name,rule:p.line_rule==="degree"||Object.hasOwn(RULES,p.line_rule)?p.line_rule:"sky",coarse:!!p.degree_precision,sky:n.sky,
+    aspect:two==null?null:names.includes(p.sun_moon_aspect)?p.sun_moon_aspect:aspect(n.sun,n.moon).name,rule:p.line_rule==="degree"||Object.hasOwn(RULES,p.line_rule)?p.line_rule:"sky",coarse:!!p.degree_precision,sky:n.sky,
     journal:n.journal,hindsight:n.hindsight};
 }
 // files: [{path, text}], text null when it was not plain UTF-8
@@ -40,7 +41,7 @@ function gather(files){
       else unrelated++;
     }catch(e){skipped.push({path,why:e.message.split("\n")[0]})}
   }
-  // One cast can have several files: saved twice, saved again with its Yin cast, or an older copy. Keep the fullest.
+  // One cast can have several files: saved twice, saved again with its second cast, or an older copy. Keep the fullest.
   // Ids decide; time and degree are only used to pair a note that has an id with an older copy that has none.
   const once=(list,mark)=>{
     const kept=[],ids=new Map,loose=new Map,all=new Map;
@@ -105,7 +106,7 @@ const standsOut=t=>Object.entries(t.kinds).flatMap(([kind,list])=>list.map(x=>({
 
 // where a symbol appears in a cast: ["Yang", "Yin, becoming"]
 function where(c,kind,v,who="both"){
-  if(kind==="aspect")return c.aspect===v?["between Yang and Yin"]:[];
+  if(kind==="aspect")return c.aspect===v?["between Yin and Yang"]:[];
   return sides(c,who).flatMap(p=>kind==="sign"?p.sign===v?[p.who]:[]:kind==="decan"?p.decan===v?[p.who]:[]:kind==="line"?p.lines.includes(v)?[p.who]:[]
     :[...(p.now===v?[p.who]:[]),...(p.next===v?[p.who+", becoming"]:[])]);
 }

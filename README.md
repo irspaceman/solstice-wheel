@@ -1,6 +1,8 @@
 # The Solstice Wheel
 
-A private divination wheel. Hold a question, cast Yang for the situation, then Yin for your response to it.
+A private divination wheel. Hold a question and cast Yin, which responds to it. Then cast Yang, which responds to Yin.
+
+The question is the active, willing part, so the first response is yin. When Yang responds in turn, you are the one who receives.
 
 **[Open the Solstice Wheel](https://irspaceman.github.io/solstice-wheel/)**
 
@@ -138,9 +140,10 @@ Each note starts with properties that Obsidian can search and sort:
 |---|---|
 | `type`, `schema_version` | `divination-cast`, and the version of this format (1) |
 | `id` | The same for every copy of one cast |
-| `cast_at` | Local time of the Yang cast, with its offset from UTC |
+| `cast_at` | Local time of the first cast, with its offset from UTC |
 | `question` | Your question, or empty |
 | `hemisphere` | `north` or `south`, which decides the seasons in the text. Older notes do not have it |
+| `cast_order` | `yin, yang`. Notes without it were cast Yang first |
 | `sun_longitude`, `moon_longitude` | The degree of the Yang cast and of the Yin cast, from 0 up to 360. Signs, cards and hexagrams follow from it |
 | `sun_sign`, `sun_major`, `sun_minor` | Its sign and cards (and the same for `moon_`) |
 | `sun_hexagram`, `sun_resulting_hexagram` | King Wen numbers; the second is empty when no line moves |
@@ -151,7 +154,9 @@ Each note starts with properties that Obsidian can search and sort:
 | `line_rule` | `sky-lilith` when planets, Chiron, the asteroids and Lilith moved the lines; `sky-asteroids` for casts from before Lilith was added; `sky` when only planets did; `degree` for the first version, which always moved one |
 | `degree_precision` | Only on updated older notes, which recorded whole degrees |
 
-The Yang and Yin casts used to be called Sun and Moon. The properties keep the names `sun_` and `moon_`, so searches find old and new notes together. The `moon_` properties are empty for a Yang-only cast. The text lists the planets' positions, so the moving lines can be checked later. Your birth date is never written, and your chart is not either, only the contacts it makes. The exception is a birth chart review you choose to save, which includes the placement or sign you reviewed. If you share a note, remember that those contacts still hint at your chart.
+The Yang and Yin casts used to be called Sun and Moon. The properties keep the names `sun_` and `moon_`, so searches find old and new notes together. The `sun_` properties are empty for a Yin-only cast.
+
+Until December 2026 Yang was cast first, for the situation, and Yin second. Those notes are not changed: they are still read and revisited in the order they were cast, and only their `moon_` properties can be empty. The text lists the planets' positions, so the moving lines can be checked later. Your birth date is never written, and your chart is not either, only the contacts it makes. The exception is a birth chart review you choose to save, which includes the placement or sign you reviewed. If you share a note, remember that those contacts still hint at your chart.
 
 A reading you brought is saved with the type `divination-expansion`. It has `read_at` (when you received it), `original_reading`, `original_kind`, `wheel_spans` or `wheel_degree`, and `chosen_longitude` if you opened a degree. A hexagram also has `original_hexagram`, `original_changing_lines` and `original_resulting_hexagram`.
 

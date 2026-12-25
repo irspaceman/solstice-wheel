@@ -196,8 +196,8 @@ const gap=(a,b)=>{const x=Math.abs(mod(a-b));return x>180?360-x:x};
 // how the two casts meet, within 6°
 function aspect(a,b){
   let x=Math.abs(a-b); if(x>180)x=360-x;
-  const t=[[0,"Conjunction: your response and the situation are one thing. Read them fused."],[60,"Sextile: an opening exists if you act on it."],[90,"Square: friction. The response has to work against the situation."],[120,"Trine: support flows. Watch for complacency."],[180,"Opposition: you are facing the other half. Look for balance."]].find(([g])=>Math.abs(x-g)<=6);
-  return {name:t?["conjunction","sextile","square","trine","opposition"][[0,60,90,120,180].indexOf(t[0])]:"none",apart:x,off:t?Math.abs(x-t[0]):null,title:`How they meet (${x.toFixed(1)}° apart)`,text:t?t[1]:"No major aspect: the two move independently. Read the situation first, then ask what your response is actually aimed at."};
+  const t=[[0,"Conjunction: the two responses speak as one. Read them together."],[60,"Sextile: an opening exists if you act on it."],[90,"Square: friction. The two responses work against each other."],[120,"Trine: support flows. Watch for complacency."],[180,"Opposition: you are facing the other half. Look for balance."]].find(([g])=>Math.abs(x-g)<=6);
+  return {name:t?["conjunction","sextile","square","trine","opposition"][[0,60,90,120,180].indexOf(t[0])]:"none",apart:x,off:t?Math.abs(x-t[0]):null,title:`How they meet (${x.toFixed(1)}° apart)`,text:t?t[1]:"No major aspect: the two move independently. Read Yin first, as the response to your question, then let Yang answer it in its own terms."};
 }
 
 // the lines in words
@@ -281,10 +281,10 @@ function season(d,hemisphere="north"){
     ahead:next===s?"":`By the Chinese calendar ${next.name} has begun.`};
 }
 const seasonLines=x=>[`${x.title}. ${x.light}`,`Western: ${x.west}. Chinese: ${x.east}.`,`Solar term: ${x.term}.${x.ahead?" "+x.ahead:""}`];
-// how the season of the Yin cast stands to that of the Yang cast
+// how the season of the Yang cast (b) stands to that of the Yin cast before it (a)
 function seasonsMeet(a,b){
   const up=t=>t[0].toUpperCase()+t.slice(1);
-  return [`Both casts are in ${a.name}.`,`${up(b.name)} follows ${a.name}: the Yin cast moves the year on.`,`${up(a.name)} and ${b.name} are opposite seasons.`,`${up(b.name)} comes before ${a.name}: the Yin cast looks back to what led here.`][(b.i-a.i+4)%4];
+  return [`Both casts are in ${a.name}.`,`${up(b.name)} follows ${a.name}: the Yang cast moves the year on.`,`${up(a.name)} and ${b.name} are opposite seasons.`,`${up(b.name)} comes before ${a.name}: the Yang cast looks back to what led here.`][(b.i-a.i+4)%4];
 }
 
 /* ---------- Yin-Yang dialogue ---------- */
@@ -326,7 +326,7 @@ const steady=(s,m)=>!s.next||!m.next?[]:[1,2,3,4,5,6].filter(line=>new Set([s.no
 // The midpoint reading or readings of two casts. Its moving lines are the steady ones, not lines touched by planets.
 function middle(s,m){
   const lines=steady(s,m), why=lines.map(l=>`Line ${l} moves: ${lineOf(s.now,l)} in both casts, before and after`);
-  const calm=[["Yang",s],["Yin",m]].filter(([,r])=>!r.next).map(x=>x[0]);
+  const calm=[["Yin",m],["Yang",s]].filter(([,r])=>!r.next).map(x=>x[0]);
   const quiet=calm.length?`Still. The ${join(calm)} ${calm.length>1?"casts are":"cast is"} still, so nothing further moves here.`:"Still. The casts share no line that stays the same throughout, so no line moves here.";
   return midpoints(s.d,m.d).map(derived).map(r=>({...r,lines,why:lines.length?why:[quiet],next:lines.length?hex(lines.reduce((v,l)=>v^(1<<(6-l)),r.now.v)):null}));
 }

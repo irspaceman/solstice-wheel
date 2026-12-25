@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import W from "../tools/wheel.mjs";
 const T="2026-12-24T07:27:00Z", now=W.sky(new Date(T));
-const note=(o={})=>W.writeNote({id:"n"+Math.random(),castAt:"2026-12-23T23:27:00-08:00",question:"q",sun:5,moon:65,sky:now,journal:"words",...o});
+const note=(o={})=>W.writeNote({id:"n"+Math.random(),castAt:"2026-12-23T23:27:00-08:00",question:"q",sun:5,moon:65,first:"yang",sky:now,journal:"words",...o});      // cast Yang first, as older notes were
 const f=(path,text)=>({path,text});
 
 test("a messy vault loads, and says what it left out",()=>{
@@ -16,6 +16,13 @@ test("a messy vault loads, and says what it left out",()=>{
 test("the Sun saved alone and again with its Moon is one cast",()=>{
   const g=W.gather([f("1.md",note({id:"x",moon:null,journal:"a long early journal"})),f("2.md",note({id:"x",journal:""}))]);
   assert.equal(g.casts.length,1);assert.equal(g.casts[0].parts.length,2);
+});
+test("newer notes begin with Yin, and older ones keep Yang first",()=>{
+  const g=W.gather([f("old",note({id:"a"})),f("new",note({id:"b",first:"yin"})),f("yin alone",note({id:"c",first:"yin",sun:null})),f("yang alone",note({id:"d",moon:null})),f("then both",note({id:"c",first:"yin"})),f("no yin",note({id:"e",first:"yin",moon:null}))]);
+  const by=Object.fromEntries(g.casts.map(c=>[c.id,c]));
+  assert.deepEqual(["a","b","c","d"].map(k=>by[k].parts.map(p=>p.who+p.d).join()),["Yang5,Yin65","Yin65,Yang5","Yin65,Yang5","Yang5"]);
+  assert.equal(g.copies,1);assert.deepEqual(g.skipped.map(s=>s.path),["no yin"]);assert.equal(by.b.aspect,by.a.aspect);
+  assert.deepEqual(W.revisit(by.b,now).parts.map(p=>p.who),["Yin","Yang"]);
 });
 test("counts match a set worked out by hand",()=>{
   // Aries 6° is 2 of Wands; Gemini 6° is 8 of Swords; Aries 16° is 3 of Wands. 5° falls in hexagram 19, 65° in 5.

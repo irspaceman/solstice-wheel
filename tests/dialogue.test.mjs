@@ -36,7 +36,7 @@ test("the note carries the dialogue, and the midpoint only when asked for",()=>{
   assert.doesNotMatch(plain,/midpoint/i);assert.match(plain,/20\.0° apart[\s\S]*No major aspect[\s\S]*- Hexagrams: /);assert.doesNotMatch(plain,/Distance from exact/);
   assert.equal(W.readNote(asked).props.midpoint_longitude,0);assert.match(asked,/### Midpoint[\s\S]*rather than cast[\s\S]*\*\*Aries 1°/);
   assert.deepEqual(W.readNote(two).props.midpoint_longitude,[90,270]);assert.match(two,/there are two/);assert.match(two,/Distance from exact: 0\.0°/);
-  assert.match(same,/same hexagram/);assert.doesNotMatch(W.writeNote({...c,moon:null,midpoint:true}),/midpoint/i);
+  assert.match(same,/same hexagram/);assert.doesNotMatch(W.writeNote({...c,sun:null,midpoint:true}),/midpoint/i);
 });
 test("a midpoint line moves only where both casts hold one energy, before and after",()=>{
   // made-up casts: hexagrams written from the bottom line up, 1 for yang, as cast then as they become
@@ -49,7 +49,7 @@ test("a midpoint line moves only where both casts hold one energy, before and af
   assert.deepEqual(r.why,["Line 1 moves: yin in both casts, before and after","Line 2 moves: yang in both casts, before and after","Line 6 moves: yin in both casts, before and after"]);
   // a still cast on either side, or both, keeps the midpoint still, and says which
   const calm=cast(0,"111111"),busy=cast(9,"111111","011111");
-  for(const [a,b,who] of [[calm,busy,"The Yang cast is"],[busy,calm,"The Yin cast is"],[calm,calm,"The Yang and Yin casts are"]]){
+  for(const [a,b,who] of [[calm,busy,"The Yang cast is"],[busy,calm,"The Yin cast is"],[calm,calm,"The Yin and Yang casts are"]]){
     const [q]=W.middle(a,b);assert.deepEqual([q.lines,q.next,q.why.length],[[],null,1]);assert.ok(q.why[0].startsWith("Still. "+who),q.why[0]);
   }
   assert.deepEqual(W.steady(cast(0,"111111","011111"),cast(9,"111111","011111")),[2,3,4,5,6]);

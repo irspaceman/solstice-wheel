@@ -63,7 +63,7 @@ function skyPart(who,d,now,lines=[],title="Sky"){
 const natalPart=lines=>{const n=lines.filter(l=>l.text.includes(" conjunct your natal ")).length;return fold("birth","Birth chart",n?`${n} ${n>1?"contacts":"contact"}`:"no contacts",`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`)};
 const degreeHead=r=>`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>`;
 function block(title,r,rest=""){
-  return `<section class="${{Yang:"sun",Yin:"moon"}[title]||title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>
+  return `<section class="${{Yang:"sun",Yin:"moon"}[title]||title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>${{Yin:"<p>The response to your question.</p>",Yang:"<p>The response to Yin.</p>"}[title]||""}
   ${degreeHead(r)}${tarotPart(r)}${yijingPart(r.d,hexesOf(r))}${phrasePart(r.d)}${seasonPart(r.d)}${rest}</section>`;
 }
 // the two casts side by side; everything here is worked out in core.js
@@ -73,9 +73,9 @@ function dialogue(s,m){
   const top=(who,h,r)=>`<div><small>${who}${later&&!r.next?", still":""}</small><b>${h.n}, ${names[h.n-1]}</b></div>`;
   return `<h2>Yin-Yang dialogue</h2>
   ${box("Aspect",`${x.apart.toFixed(1)}° apart`,`<p>${x.text}${x.off===null?"":` It is ${x.off.toFixed(1)}° from exact.`}</p>`)}
-  ${box("Signs and seasons","",`<p>${shared(s.s,m.s).text}</p><p>${seasonsMeet(season(s.d,hemisphere()),season(m.d,hemisphere()))}</p>`)}
-  ${box("Yijing",later?"what they become":"as cast",`<div class="versus">${top("Yang",a,s)}<span></span>${top("Yin",b,m)}</div>
-  ${d.length?`<div class="versus lines" aria-hidden="true">${[6,5,4,3,2,1].map(l=>`${bar(a,l)}<span${d.includes(l)?' class="differs"':""}>${l} ${d.includes(l)?"≠":"="}</span>${bar(b,l)}`).join("")}</div>`:figure(a)}
+  ${box("Signs and seasons","",`<p>${shared(m.s,s.s).text}</p><p>${seasonsMeet(season(m.d,hemisphere()),season(s.d,hemisphere()))}</p>`)}
+  ${box("Yijing",later?"what they become":"as cast",`<div class="versus">${top("Yin",b,m)}<span></span>${top("Yang",a,s)}</div>
+  ${d.length?`<div class="versus lines" aria-hidden="true">${[6,5,4,3,2,1].map(l=>`${bar(b,l)}<span${d.includes(l)?' class="differs"':""}>${l} ${d.includes(l)?"≠":"="}</span>${bar(a,l)}`).join("")}</div>`:figure(a)}
   <p>${compared(a,b)}</p>
   ${s.next||m.next?`<button id="later" type="button" class="quiet little">${later?"Compare the hexagrams as cast":"Compare what they become"}</button>`:""}`)}
   <p class="wonder">${wondering(a,b)}</p>
@@ -90,7 +90,7 @@ $("out").onclick=e=>{
   const word=e.target.closest("[data-rephrase]");if(word){const b=word.closest("[data-phrase]"), h=document.createElement("div");h.innerHTML=phrasePart(+b.dataset.phrase,true);const n=h.firstElementChild;b.replaceWith(n);n.querySelector("input").focus();return}
   const born=e.target.closest("[data-natal]");if(born&&!busy)return reviewNatal(born.dataset.natal);
   const pick=e.target.closest("[data-shape]");if(pick&&!busy)return toggleShape(pick);
-  const b=e.target.closest("#mid,#later");if(!b||busy||moon==null)return;
+  const b=e.target.closest("#mid,#later");if(!b||busy||sun==null||moon==null)return;
   if(b.id==="mid")midpoint=true;else resulting=!resulting;
   const now=sky(stamp);$("meet").innerHTML=dialogue(reading(sun,now),reading(moon,now));
   $(b.id==="mid"?"middle":"later").focus({preventScroll:true});           // keep the keyboard where it was
@@ -190,7 +190,7 @@ const hemiState=()=>$("hemiis").textContent=$("hemi").selectedOptions[0].textCon
 if(recall("wheelHemisphere")==="south")$("hemi").value="south";
 hemiState();
 $("hemi").onchange=()=>{remember("wheelHemisphere",hemisphere());hemiState();again()};
-function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought)showBrought();else if(sun!=null)show();else dress()}
+function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought)showBrought();else if(moon!=null)show();else dress()}
 
 const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
 let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast (or "Natal@Venus") and its place in patternsAt
@@ -282,7 +282,7 @@ function consider(){
   const chart=fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null);
   const bad=fields.filter(f=>f.value&&parse(f.value)==null).map(f=>f.dataset.p);
   if(bad.length)add("page",`Could not read: ${bad.join(", ")}.`);
-  for(const [who,d] of [["Yang",sun],["Yin",moon]]){
+  for(const [who,d] of [["Yin",moon],["Yang",sun]]){
     if(d==null)continue;
     const hit=chart.filter(([,x])=>gap(d,x)<=orb), tr=bodies.filter(n=>gap(d,now[n])<=orb);
     hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`,who));
@@ -292,7 +292,7 @@ function consider(){
     tr.forEach(t=>hit.forEach(([n])=>add("natal",`Transit focus: current ${t} and your natal ${n} both meet the ${who} cast. Read this as commentary on that transit.`,who)));
   }
   if(!chart.length)add("page","No birth chart is entered, so natal contacts were not checked.");
-  if(moon!=null){
+  if(sun!=null&&moon!=null){
     const a=reading(sun,now),b=reading(moon,now);
     if(a.card.split(" ").pop()===b.card.split(" ").pop())add("both",`Both cards are ${a.card.split(" ").pop()}: that suit’s element is emphasized.`);
     if(a.ruler===b.ruler)add("both",`Both decans are ruled by ${a.ruler}: consider where it sits now and in your chart.`);
@@ -303,20 +303,21 @@ function consider(){
 /* ---------- casting ---------- */
 
 let brought=null;                                       // a reading from elsewhere, instead of a cast; see bring.js
+// the degrees of the Yang and the Yin cast. Yin comes first, in response to the question; Yang responds to it.
 let sun=null,moon=null,stamp=null,id=null,notes=[],busy=false;
 let midpoint=false,resulting=false;                     // what has been asked for in the dialogue panel
 
 function show(){
   endLook();
-  const {lines,now}=consider(), s=reading(sun,now), m=moon!=null?reading(moon,now):null;notes=lines;
+  const {lines,now}=consider(), m=reading(moon,now), s=sun!=null?reading(sun,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
   const beside=(who,d)=>{const mine=lines.filter(l=>l.who===who), born=mine.filter(l=>l.kind==="natal");return skyPart(who,d,now,mine.filter(l=>l.kind!=="natal"))+(born.length?natalPart(born):"")}, rest=lines.filter(l=>!l.who);
-  $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yang",s,beside("Yang",sun))
-    +(m?block("Yin",m,beside("Yin",moon))+`<section id="meet">${dialogue(s,m)}</section>`:"")
+  $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yin",m,beside("Yin",moon))
+    +(s?block("Yang",s,beside("Yang",sun))+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
     <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${icon(n)}${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
-  $("status").textContent=`Yang at ${degName(sun)}.`+(m?` Yin at ${degName(moon)}.`:"");
+  $("status").textContent=`Yin at ${degName(moon)}.`+(s?` Yang at ${degName(sun)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   dress();refreshFile();
 }
@@ -331,26 +332,26 @@ async function turn(newSun,newMoon,fresh){
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
   show();
   busy=false;buttons();
-  const target=moon!=null&&!fresh?document.querySelector("section.moon"):$("sheet");
+  const target=sun!=null&&!fresh?document.querySelector("section.sun"):$("sheet");
   goTo(target);
 }
 function buttons(){
-  $("bs").disabled=$("read").disabled=$("explore").disabled=busy;$("natgo").disabled=busy||!natalChart().chart.length;
-  $("bm").disabled=busy||sun==null||moon!=null;
+  $("bm").disabled=$("read").disabled=$("explore").disabled=busy;$("natgo").disabled=busy||!natalChart().chart.length;
+  $("bs").disabled=busy||moon==null||sun!=null;
 }
 // mixes the moment you click with the system's random source
 function draw(){const u=crypto.getRandomValues(new Uint32Array(1))[0]/2**32;return Math.floor((u*360+performance.now()%360)%360*1e6)/1e6}
-$("bs").onclick=()=>turn(draw(),null,true);
-$("bm").onclick=()=>turn(sun,draw(),false);
+$("bm").onclick=()=>turn(null,draw(),true);
+$("bs").onclick=()=>turn(draw(),moon,false);
 $("byhand").onsubmit=e=>{
   e.preventDefault();
   const ok=v=>v!==""&&+v>=1&&+v<361, a=$("ms").value, b=$("mm").value;
-  if(!ok(a)||(b!==""&&!ok(b))){$("handerr").textContent="Enter a Yang degree from 1 to 360. The Yin degree is optional.";return}
+  if(!ok(b)||(a!==""&&!ok(a))){$("handerr").textContent="Enter a Yin degree from 1 to 360. The Yang degree is optional.";return}
   $("handerr").textContent="";
   const at=v=>Math.round((v-1)*1e6)/1e6%360;   // 134.7-1 is not quite 133.7 to a computer
-  turn(at(a),b===""?null:at(b),true);
+  turn(a===""?null:at(a),at(b),true);
 };
-$("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bs").click()};
+$("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bm").click()};
 
 /* ---------- journal ---------- */
 
@@ -368,7 +369,7 @@ function refreshFile(){
   $("dl").href=url;$("dl").download=fileName();
 }
 $("note").oninput=refreshFile;
-$("q").onchange=()=>{if((sun!=null||brought)&&!busy)refreshFile()};
+$("q").onchange=()=>{if((moon!=null||brought)&&!busy)refreshFile()};
 $("cp").onclick=()=>navigator.clipboard.writeText(markdown()).then(()=>say("Copied"),()=>say("Copy failed. Use Save file instead."));
 
 // 2. Obsidian creates the note itself from an obsidian:// link. No server, any browser.

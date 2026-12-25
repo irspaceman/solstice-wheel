@@ -49,9 +49,9 @@ function showLook(){
   $("out").innerHTML=`<section class="look"><h2>Looking back</h2>
     <p>${plural(casts.length,"cast")}${b.length?` and ${plural(b.length,"reading")} brought from elsewhere`:""}${casts.length?`, from ${casts[0].day} to ${casts.at(-1).day}`:""}.</p>
     ${skipped.length||unrelated||copies?`<details><summary>What was left out</summary><ul class="plain">${unrelated?`<li>${plural(unrelated,"other note")}, not from this wheel</li>`:""}${copies?`<li>${copies} further ${copies===1?"copy":"copies"} of the same casts</li>`:""}${skipped.map(s=>`<li>${esc(s.path)}: ${esc(s.why)}</li>`).join("")}</ul></details>`:""}
-    ${sun!=null||brought?'<button type="button" class="quiet" id="lookout">Back to your reading</button>':""}
+    ${moon!=null||brought?'<button type="button" class="quiet" id="lookout">Back to your reading</button>':""}
     <form id="sift"><div class="pair"><label>From<input type="date" name="from" value="${look.from}"></label><label>To<input type="date" name="to" value="${look.to}"></label></div>
-      <div class="pair"><label>Degrees<select name="who"><option value="both">Yang and Yin</option><option>Yang</option><option>Yin</option></select></label><label>Question contains<input name="text" value="${esc(look.text)}" autocomplete="off"></label></div></form>
+      <div class="pair"><label>Degrees<select name="who"><option value="both">Yin and Yang</option><option>Yin</option><option>Yang</option></select></label><label>Question contains<input name="text" value="${esc(look.text)}" autocomplete="off"></label></div></form>
     <div class="tabs" role="group" aria-label="View">${Object.entries({patterns:"Patterns",wheel:"Wheel",thread:"Thread",revisit:"Revisit",hindsight:"Hindsight"}).map(([k,t])=>`<button type="button" class="quiet" data-tab="${k}">${t}</button>`).join("")}</div></section>
     <div id="lookat"></div>`;
   const form=$("sift");form.who.value=look.who;form.onsubmit=e=>e.preventDefault();
@@ -63,7 +63,7 @@ function showLook(){
 // put the page back to showing a reading
 function endLook(){unstage();looking=false;$("journalbox").hidden=false}
 // take a revisited cast off the wheel and put back whatever was there
-function unstage(){if(!staged)return;staged=shape=null;if(!window.World)return;sun!=null?World.cast(sun,moon,true):World.clear()}
+function unstage(){if(!staged)return;staged=shape=null;if(!window.World)return;moon!=null?World.cast(sun,moon,true):World.clear()}
 
 function lookAt(){
   document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.tab===look.tab);b.onclick=()=>{look.tab=b.dataset.tab;lookAt()}});
@@ -96,7 +96,7 @@ function wheelPart(casts){
     g+=s.who==="Yang"?`<circle cx="${x}" cy="${y}" r="3.2" fill="var(--sun)" fill-opacity=".75">${title}</circle>`:`<path d="M${x} ${y-4}L${x+4} ${y}L${x} ${y+4}L${x-4} ${y}Z" fill="none" stroke="var(--moon)" stroke-width="1.5">${title}</path>`;
   }
   return `<section><svg class="flat wide" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${plural(n.Yang,"Yang degree")} and ${plural(n.Yin,"Yin degree")}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="80" fill="none" stroke="currentColor"/>${g}</svg>
-    <p>Yang casts are filled circles on the outer ring (${n.Yang}). Yin casts are open diamonds on the inner ring (${n.Yin}).</p>
+    <p>Yin casts are open diamonds on the inner ring (${n.Yin}). Yang casts are filled circles on the outer ring (${n.Yang}).</p>
     <details><summary>As a list</summary><ul class="plain">${casts.map(c=>`<li>${when(c)}: ${sides(c,look.who).map(degreeWords).join(", ")||"no degree of this kind"}</li>`).join("")}</ul></details></section>`;
 }
 function castItem(c,note=""){
@@ -125,7 +125,7 @@ function hindsightPart(casts){
 function revisitPart(casts){
   if(!casts.length){unstage();return "<section><p>No casts match these filters.</p></section>"}
   const ask=look.again??={path:null,when:"",then:false}, list=[...casts].reverse(), c=list.find(x=>x.path===ask.path)||list[0], date=ask.when?new Date(ask.when):new Date(), now=sky(date), {then,parts}=revisit(c,now), at=localTime(date).slice(0,16).replace("T"," ");
-  const fresh=staged?.path!==c.path, sunAt=c.parts[0].d, moonAt=c.parts[1]?.d??null;
+  const fresh=staged?.path!==c.path, degreeOf=who=>c.parts.find(p=>p.who===who)?.d??null, sunAt=degreeOf("Yang"), moonAt=degreeOf("Yin");
   staged={path:c.path,sun:sunAt,moon:moonAt,now:ask.then?then:now,said:ask.then?"at the time of the cast":`on ${at}`};
   if(fresh){shape=null;dial="sky";window.World?.cast(sunAt,moonAt,true)}
   const small=t=>`<small class="change">${t}</small>`, days=Math.round((date-c.time)/864e5), shapesOf=(d,k)=>patternsAt(d,k).map(p=>p.name).join(", ")||"none";

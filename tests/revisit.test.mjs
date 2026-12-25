@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import W from "../tools/wheel.mjs";
 const T=new Date("2026-11-20T07:27:00Z"), then=W.sky(T), later=W.sky(new Date("2026-12-24T07:27:00Z"));
-const cast=(o={},edit=t=>t)=>W.gather([{path:"a.md",text:edit(W.writeNote({id:"a",castAt:"2026-11-19T23:27:00-08:00",question:"q",sun:182.5,moon:65,sky:then,journal:"j",...o}))}]).casts[0];
+const cast=(o={},edit=t=>t)=>W.gather([{path:"a.md",text:edit(W.writeNote({id:"a",castAt:"2026-11-19T23:27:00-08:00",question:"q",sun:182.5,moon:65,first:"yang",sky:then,journal:"j",...o}))}]).casts[0];
 
 test("under its own sky, a cast reads exactly as it did",()=>{
   for(let d=0;d<360;d+=3.3)for(const p of W.revisit(cast({sun:d,moon:(d+77)%360}),then).parts)assert.deepEqual([p.r.lines,p.fresh,p.gone,p.r.next?.n??null],[p.was,[],[],p.wasNext]);
@@ -17,7 +17,7 @@ test("under a later sky, every line is accounted for once",()=>{
   assert.ok(moved>50);
 });
 test("the comparison is kept under Hindsight and leaves the rest of the note alone",()=>{
-  const c=cast(), note=W.writeNote({id:"a",castAt:c.castAt,question:"q",sun:182.5,moon:65,sky:then,journal:"j"}), text=W.revisitText(c,later,"2026-12-24 07:27","north");
+  const c=cast(), note=W.writeNote({id:"a",castAt:c.castAt,question:"q",sun:182.5,moon:65,first:"yang",sky:then,journal:"j"}), text=W.revisitText(c,later,"2026-12-24 07:27","north");
   assert.match(text,/Read again under the sky of 2026-12-24/);assert.match(text,/\*\*Yang, Libra 3°: 33, Retreat\*\*/);
   const back=W.readNote(W.addHindsight(note,"My thoughts\n\n"+text,"2026-12-24").text), was=W.readNote(note);
   assert.ok(back.hindsight.includes("My thoughts")&&back.hindsight.includes("Libra 3°"));assert.deepEqual({...back,hindsight:""},{...was,hindsight:""});

@@ -23,9 +23,10 @@ test("how two seasons meet",()=>{
 });
 test("notes carry the season, and notes from the Sun and Moon days still read back",()=>{
   const n=W.writeNote(c), s=W.writeNote({...c,hemisphere:"south"});
-  assert.match(n,/hemisphere: north/);assert.match(n,/- Season: Heart of summer/);assert.match(n,/Seasons: Autumn follows summer/);assert.match(n,/Season at the time: opening of winter/);
+  assert.match(n,/hemisphere: north/);assert.match(n,/- Season: Heart of summer/);assert.match(n,/Seasons: Summer comes before autumn: the Yang cast looks back/);assert.match(n,/Season at the time: opening of winter/);
   assert.match(s,/hemisphere: south/);assert.match(s,/- Season: Heart of winter/);assert.match(s,/Season at the time: opening of summer/);
-  const old=n.replace(/^hemisphere.*\n/m,"").replace("## Yang:","## Sun:").replace("## Yin:","## Moon:").replace("## Yin-Yang","## Sun-Moon");
+  const old=W.writeNote({...c,first:"yang"}).replace(/^hemisphere.*\n/m,"").replace("## Yang:","## Sun:").replace("## Yin:","## Moon:").replace("## Yin-Yang","## Sun-Moon");
+  assert.match(old,/Seasons: Autumn follows summer/);assert.deepEqual(W.gather([{path:"n",text:n}]).casts[0].parts.map(p=>p.who),["Yin","Yang"]);
   for(const t of [n,old]){const r=W.readNote(t);assert.deepEqual([r.sun,r.moon,r.both,r.transits,r.journal],[c.sun,c.moon,c.both,[],"j"])}
   assert.deepEqual(W.gather([{path:"o",text:old}]).casts[0].parts.map(p=>p.who),["Yang","Yin"]);
 });

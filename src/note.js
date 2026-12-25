@@ -23,11 +23,13 @@ function shortQuestion(q){
   if(out!==clean&&clean[out.length]!==" "&&out.lastIndexOf(" ")>20)out=out.slice(0,out.lastIndexOf(" "));
   return out.replace(/[. ]+$/,"");
 }
-// title: used when there is no question, instead of the Yang degree
-function noteName({castAt,question,sun,title}){
+// title: used when there is no question, instead of the degree of the first cast
+function noteName({castAt,question,sun,moon,first,title}){
   const time=castAt.length>10?` ${castAt.slice(11,13)}${castAt.slice(14,16)}`:"";
-  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||shortQuestion(title||"")||`Yang ${place(sun)}`}.md`;
+  return `${castAt.slice(0,10)}${time} - ${shortQuestion(question)||shortQuestion(title||"")||firstCast({sun,moon,first})}.md`;
 }
+// Yin is cast first, in response to the question, and Yang responds to Yin. Until December 2026 it was the other way round, and those notes keep their order.
+const firstCast=({sun,moon,first})=>first==="yang"||moon==null?`Yang ${place(sun)}`:`Yin ${place(moon)}`;
 function noteFolders(castAt,style="name"){
   const [y,m]=castAt.split("-"), name=MONTHS[m-1];
   return style==="none"?[]:[y,{name,number:m,both:`${m} - ${name}`}[style]||name];
@@ -44,25 +46,25 @@ function half(who,d,r){
     [who+"_changing_lines"]:r?r.lines:[],[who+"_resulting_hexagram"]:r&&r.next?r.next.n:null};
 }
 // The Yang and Yin casts were once called Sun and Moon. The properties keep those names, so that old and new notes are found together.
-// c: {id, castAt, question, sun, moon or null, sky, hemisphere, natal, transits, stars, both, midpoint (true if asked for), journal, hindsight}
+// c: {id, castAt, question, sun (Yang) and moon (Yin), the second of them null until it is cast, first ("yin" unless it says "yang"), sky, hemisphere, natal, transits, stars, both, midpoint (true if asked for), journal, hindsight}
 function writeNote(c){
-  const S=reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), meet=M&&aspect(c.sun,c.moon), mid=M&&c.midpoint?middle(S,M):null;
-  const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,hemisphere:c.hemisphere||"north",...half("sun",c.sun,S),...half("moon",M?c.moon:null,M),
+  const S=c.sun==null?null:reading(c.sun,c.sky), M=c.moon==null?null:reading(c.moon,c.sky), order=[["Yin",M],["Yang",S]];if(c.first==="yang")order.reverse();
+  const cast=order.filter(x=>x[1]), [A,B]=cast.map(x=>x[1]), meet=B&&aspect(c.sun,c.moon), mid=B&&c.midpoint?middle(S,M):null;
+  const props={type:"divination-cast",schema_version:1,id:c.id,cast_at:c.castAt,question:c.question,hemisphere:c.hemisphere||"north",...(c.first==="yang"?{}:{cast_order:"yin, yang"}),...half("sun",S&&c.sun,S),...half("moon",M&&c.moon,M),
     sun_moon_aspect:meet?meet.name:null,...(mid?{midpoint_longitude:mid.length>1?mid.map(r=>r.d):mid[0].d,midpoint_changing_lines:mid[0].lines,midpoint_resulting_hexagram:mid[0].next?mid[0].next.n:null}:{}),line_rule:LINE_RULE,tags:NOTE_TAGS};
   const figure=h=>`${String.fromCodePoint(0x4DBF+h.n)} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}\n  - ${zh[h.n-1][1]}`;
   const part=(d,r)=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Planets of the cards: ${cardPlanets(r)}\n${phraseLine(r.d)}- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?changes(r).map(t=>"\n  - "+t).join(""):" none. "+still}\n${r.next?`- Becoming: ${figure(r.next)}\n`:""}- Shadow: ${figure(r.shadow)}\n- Season: ${seasonLines(season(d,c.hemisphere)).join("\n  - ")}`;
   const list=a=>a.map(t=>"- "+t).join("\n");
-  const parts=[`# ${c.question||`Yang ${place(c.sun)}`}`,`## Yang: initial response\n\n${part(c.sun,S)}`];
-  if(M){
-    parts.push(`## Yin: clarification\n\n${part(c.moon,M)}`);
+  const parts=[`# ${c.question||firstCast(c)}`,...cast.map(([who,r],i)=>`## ${who}: ${i?`response to ${cast[0][0]}`:"response to the question"}\n\n${part(r.d,r)}`)];
+  if(B){
     const pair=(a,b)=>`${a.n}, ${names[a.n-1]} and ${b.n}, ${names[b.n-1]}. ${compared(a,b)}`;
-    parts.push(`## Yin-Yang dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(S.s,M.s).text}`,`Seasons: ${seasonsMeet(season(c.sun,c.hemisphere),season(c.moon,c.hemisphere))}`,`Hexagrams: ${pair(S.now,M.now)}`,
-      ...(S.next||M.next?[`Resulting hexagrams: ${pair(S.next||S.now,M.next||M.now)}`]:[]),...c.both||[]])+`\n\n*${wondering(S.now,M.now)}*`);
+    parts.push(`## Yin-Yang dialogue\n\n**${meet.title}**\n\n${meet.text}\n\n`+list([...(meet.off===null?[]:[`Distance from exact: ${meet.off.toFixed(1)}°`]),`Signs: ${shared(A.s,B.s).text}`,`Seasons: ${seasonsMeet(season(A.d,c.hemisphere),season(B.d,c.hemisphere))}`,`Hexagrams: ${pair(A.now,B.now)}`,
+      ...(A.next||B.next?[`Resulting hexagrams: ${pair(A.next||A.now,B.next||B.now)}`]:[]),...c.both||[]])+`\n\n*${wondering(A.now,B.now)}*`);
     if(mid)parts.push(`### Midpoint\n\n${MIDDLE}${mid.length>1?" The casts are exactly opposite, so there are two midpoints.":""}`,
       ...mid.map(r=>`**${signs[r.s]} ${Math.floor(r.inSign)+1}°** (wheel degree ${Math.floor(r.d)+1})\n\n- Tarot: ${r.card} (decan of ${r.ruler}), ${r.major}\n- Planets of the cards: ${cardPlanets(r)}\n${phraseLine(r.d)}- Yijing: ${figure(r.now)}\n- Moving lines:${r.lines.length?r.why.map(t=>"\n  - "+t).join(""):" none. "+r.why[0]}${r.next?`\n- Becoming: ${figure(r.next)}`:""}\n- Season: ${season(r.d,c.hemisphere).title}`));
   }
   const met=(who,d)=>`**${who} cast**\n\n${list([...patternLines(d,c.sky),...aspectLines(d,c.sky)])||noAspects}`;
-  parts.push(`## Aspects to the sky\n\n${[met("Yang",c.sun),...(M?[met("Yin",c.moon)]:[])].join("\n\n")}`);
+  parts.push(`## Aspects to the sky\n\n${cast.map(([who,r])=>met(who,r.d)).join("\n\n")}`);
   parts.push(`## Transits\n\n${c.transits?.length?list(c.transits)+"\n\n":""}${seasonNow(c.sky,c.hemisphere)}\n\nPlanets at the time of the cast:\n\n${list(bodies.map(b=>`${b}: ${c.sky[b].toFixed(4)}° (${fmt(c.sky[b])}), line ${seat(c.sky[b]).line}`))}`);
   if(c.stars?.length)parts.push(`## Fixed stars\n\n${list(c.stars)}`);
   if(c.natal?.length)parts.push(`## Natal contacts\n\n${list(c.natal)}`);
@@ -142,7 +144,7 @@ function readNote(text){
   const lines=h=>{const a=under(body,h);return a?a.text.split(/\r?\n## /)[0].split(/\r?\n/).filter(l=>l.startsWith("- ")).map(l=>l.slice(2)):[]};
   const sky={}, transits=[];
   for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
-  return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude,moon:props.moon_longitude??null,
+  return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude??null,moon:props.moon_longitude??null,first:/^yin/.test(props.cast_order)?"yin":"yang",
     sky:Object.keys(sky).length?sky:null,transits,stars:lines("Fixed stars"),natal:lines("Natal contacts"),both:lines("(?:Yin-Yang|Sun-Moon) dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,...ownWords(body)};
 }
 
