@@ -70,17 +70,18 @@ $("out").onclick=e=>{
 // flat wheel, for the still view and for devices without 3D
 function flatWheel(a,b,now=null,shown=null){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
-  let g="";
+  let g="", signs="";                                                    // the symbols go in last, above every line
   for(let k=0;k<12;k++){const [x,y]=p(k*30,99),[u,w]=p(k*30,88);g+=`<text class="glyph" style="font-size:7.5px" transform="translate(${p(k*30+15,93.5).join(" ")})">${String.fromCodePoint(0x2648+k)}\uFE0E</text><line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
   if(now){
     const seats=[];
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
-      g+=`<path d="M${u} ${w}L${s} ${t}" stroke="currentColor"/><g opacity="${shown&&!shown.bodies.includes(n)?.35:1}" transform="translate(${x-5} ${y-5}) scale(.42)" fill="none" stroke="currentColor" stroke-width="2"><title>${n} at ${fmt(now[n])}</title><path d="${GLYPHS[n]}"/></g>`}
+      g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
+      signs+=`<g class="body${shown&&!shown.bodies.includes(n)?" dim":""}" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"/>`};
-  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}</svg>`;
+  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}${signs}</svg>`;
 }
 
 /* ---------- birth chart and sky ---------- */

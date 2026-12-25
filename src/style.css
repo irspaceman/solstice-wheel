@@ -141,6 +141,11 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}
 #bypath button,#bypick button{margin:.2rem .3rem .2rem 0}
 #done{font-weight:600;min-height:1.55em}
+/* symbols are cream with a dark edge, and the lines to their degrees lavender, so they stay apart where they cross */
+.flat .lead{stroke:#b3a4ea;stroke-width:.8}
+.flat .body{fill:none;stroke:#fff1d6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.flat .body.dim{stroke:#a39c8d}
+.flat .body .edge{stroke:#12171a;stroke-width:6.5}
 .flat{display:block;width:min(100%,18rem);margin:0 auto 1.5rem}
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 

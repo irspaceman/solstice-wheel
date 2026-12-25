@@ -158,6 +158,11 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}
 #bypath button,#bypick button{margin:.2rem .3rem .2rem 0}
 #done{font-weight:600;min-height:1.55em}
+/* symbols are cream with a dark edge, and the lines to their degrees lavender, so they stay apart where they cross */
+.flat .lead{stroke:#b3a4ea;stroke-width:.8}
+.flat .body{fill:none;stroke:#fff1d6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.flat .body.dim{stroke:#a39c8d}
+.flat .body .edge{stroke:#12171a;stroke-width:6.5}
 .flat{display:block;width:min(100%,18rem);margin:0 auto 1.5rem}
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -4791,22 +4796,22 @@ const glowTex=paint(256,256,x=>{const g=x.createRadialGradient(128,128,16,128,12
 function marker(c,hal,size,power){const g=new T.Group();g.visible=false;wheel.add(g);g.add(new T.Mesh(new T.SphereGeometry(size,40,28),new T.MeshBasicMaterial({color:c})));
   const s=new T.Sprite(new T.SpriteMaterial({fog:false,map:glowTex,color:hal,blending:T.AdditiveBlending,depthWrite:false}));s.scale.setScalar(size*8);g.add(s);
   const l=new T.PointLight(hal,power,17,1.5);l.position.z=1.5;g.add(l);
-  const line=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:c,transparent:true,opacity:.55}));line.visible=false;wheel.add(line);return {g,line,d:0}}
+  const line=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:c,transparent:true,opacity:.55,depthWrite:false}));line.visible=false;wheel.add(line);return {g,line,d:0}}
 const S=marker("#f6e3a1","#e6b45e",.9,130),M=marker("#dbe9ea","#8fc4d2",.62,60);
 function place(k,deg){const [x,y]=at(deg,6.1);k.g.position.set(x,y,.9);k.line.geometry.setFromPoints([V(0,0,.3),k.g.position]);k.d=deg;k.g.visible=k.line.visible=true}
-const beam=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:"#efe3cc",transparent:true,opacity:.5}));beam.frustumCulled=false;wheel.add(beam);
+const beam=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:"#efe3cc",transparent:true,opacity:.5,depthWrite:false}));beam.frustumCulled=false;wheel.add(beam);
 
 /* the sky on the wheel: each planet's symbol inside the ring, with a mark at its exact degree */
-const signs15=new Map(),leads=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:"#efe3cc",transparent:true,opacity:.5,fog:false}));leads.frustumCulled=false;wheel.add(leads);
-const symbol=path=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCap=k.lineJoin="round";const p=new Path2D(path);k.shadowColor="#000";k.shadowBlur=26;k.strokeStyle="#0009";k.lineWidth=5;k.stroke(p);k.stroke(p);k.shadowBlur=0;k.strokeStyle="#fff";k.lineWidth=1.9;k.stroke(p)});
+const signs15=new Map(),leads=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:"#b3a4ea",transparent:true,opacity:.85,depthWrite:false,fog:false}));leads.frustumCulled=false;wheel.add(leads);
+const symbol=path=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCap=k.lineJoin="round";const p=new Path2D(path);k.shadowColor="#000";k.shadowBlur=26;k.strokeStyle="#000d";k.lineWidth=5.5;k.stroke(p);k.stroke(p);k.shadowBlur=0;k.strokeStyle="#fff";k.lineWidth=1.9;k.stroke(p)});
 function seatSky(){                                                    // symbols that would overlap, or sit on a cast, step inward
-  const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.5:1.2]);
+  const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.75:1.5]);
   for(const o of [...signs15.values()].sort((a,b)=>a.deg-b.deg)){
     let r=6.4;while(r>2.6&&taken.some(([x,y,far])=>Math.hypot(x-at(o.deg,r)[0],y-at(o.deg,r)[1])<far))r-=.5;
     o.goal=r;taken.push([...at(o.deg,r),1.08])}
 }
 function moveSky(k){
-  const p=[];for(const o of signs15.values()){o.g=(o.g+((o.deg-o.g+540)%360-180)*k+360)%360;o.r+=(o.goal-o.r)*k;o.mesh.position.set(...at(o.g,o.r),.75);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)?1:.4)-m.opacity)*k;
+  const p=[];for(const o of signs15.values()){o.g=(o.g+((o.deg-o.g+540)%360-180)*k+360)%360;o.r+=(o.goal-o.r)*k;o.mesh.position.set(...at(o.g,o.r),.75);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)?1:.6)-m.opacity)*k;
     p.push(...at(o.g,7.42),.6,...at(o.g,Math.min(7.1,o.r+.5)),.6)}
   leads.geometry.setAttribute("position",new T.Float32BufferAttribute(p,3));
 }
@@ -5059,7 +5064,8 @@ const api={
   stop(){if(run)run.end();active=false;loop++},                          // nothing more is drawn until show()
   sky(list,natal){for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
     for(const {name,deg,path,small} of list){let o=signs15.get(name);
-      if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=3;mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh})}
+      if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
+        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh})}
       o.mesh.material.color.set(natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},
@@ -6332,17 +6338,18 @@ $("out").onclick=e=>{
 // flat wheel, for the still view and for devices without 3D
 function flatWheel(a,b,now=null,shown=null){
   const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
-  let g="";
+  let g="", signs="";                                                    // the symbols go in last, above every line
   for(let k=0;k<12;k++){const [x,y]=p(k*30,99),[u,w]=p(k*30,88);g+=`<text class="glyph" style="font-size:7.5px" transform="translate(${p(k*30+15,93.5).join(" ")})">${String.fromCodePoint(0x2648+k)}\uFE0E</text><line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
   if(now){
     const seats=[];
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
-      g+=`<path d="M${u} ${w}L${s} ${t}" stroke="currentColor"/><g opacity="${shown&&!shown.bodies.includes(n)?.35:1}" transform="translate(${x-5} ${y-5}) scale(.42)" fill="none" stroke="currentColor" stroke-width="2"><title>${n} at ${fmt(now[n])}</title><path d="${GLYPHS[n]}"/></g>`}
+      g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
+      signs+=`<g class="body${shown&&!shown.bodies.includes(n)?" dim":""}" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"/>`};
-  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}</svg>`;
+  return `<svg class="flat" id="flat" viewBox="0 0 200 200" role="img" aria-label="Wheel showing the cast"><circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)")}${dot(b,"var(--moon)")}${signs}</svg>`;
 }
 
 /* ---------- birth chart and sky ---------- */
