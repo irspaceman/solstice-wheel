@@ -1,6 +1,8 @@
 // "Review your birth chart": the whole chart in tabs, one placement or one sign, read on the wheel as any other degree would be.
 // Nothing is cast, and nothing leaves the device. Loaded before app.js, which starts everything.
 const natalMap=()=>Object.fromEntries(natalChart().chart);
+// the placements marked as retrograde in Setup
+const natalRetro=()=>new Set(fields.filter(f=>turners.includes(f.dataset.p)&&parse(f.value)!=null&&saysRetro(f.value)).map(f=>f.dataset.p));
 // natal points to check against a reading; a placement is never in contact with itself
 const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb}};
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
@@ -11,8 +13,8 @@ const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your bi
 
 // keeps the choices in step with what has been entered
 function fitNatal(){
-  const have=natalChart().chart, was=$("nat").value, option=(v,t)=>`<option value="${v}">${t}</option>`;
-  $("nat").innerHTML=`<optgroup label="Your whole chart">${PAGES.map(p=>option(...p)).join("")}</optgroup>`+(have.length?`<optgroup label="One placement">${have.map(([n,d])=>option("point:"+n,`${n}, ${fmt(d)}`)).join("")}</optgroup>`:"")+`<optgroup label="One sign">${signs.map((s,i)=>option("sign:"+i,s)).join("")}</optgroup>`;
+  const have=natalChart().chart, rx=natalRetro(), was=$("nat").value, option=(v,t)=>`<option value="${v}">${t}</option>`;
+  $("nat").innerHTML=`<optgroup label="Your whole chart">${PAGES.map(p=>option(...p)).join("")}</optgroup>`+(have.length?`<optgroup label="One placement">${have.map(([n,d])=>option("point:"+n,`${n}, ${fmt(d)}${rx.has(n)?" Rx":""}`)).join("")}</optgroup>`:"")+`<optgroup label="One sign">${signs.map((s,i)=>option("sign:"+i,s)).join("")}</optgroup>`;
   $("nat").value=was;if(!$("nat").value)$("nat").value="all";
   $("natempty").hidden=!!have.length;$("natgo").disabled=!have.length;
 }
@@ -89,14 +91,14 @@ function hexagramPage(map){
 }
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){
-  const row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
+  const rx=natalRetro(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
   return `<section><h2>Placements</h2><p>Choose one to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p>${GROUPS.map(([t,who])=>[t,who.filter(n=>map[n]!=null)]).filter(g=>g[1].length).map(([t,who])=>`<h3>${t}</h3><ul class="plain">${who.map(row).join("")}</ul>`).join("")}</section>`;
 }
 function skyPage(map){
-  const now=sky(stamp);
+  const now=sky(stamp), rx=retrogrades(stamp);
   // each contact with one node is also one with the other, so only the north node is listed
   const near=Object.entries(map).flatMap(([n,d])=>contacts(d,now).filter(c=>c.off<=1&&c.body!=="South Node"&&n!=="South Node").map(c=>({...c,n}))).sort((a,b)=>a.off-b.off);
-  return `<section><h2>The sky’s contacts with your chart now</h2>${near.length?`<p>Within 1°, closest first.</p><ul class="plain">${near.map(c=>`<li class="with">${icon(c.body)}<span>${theBody(c.body).replace(/^t/,"T")} at ${fmt(now[c.body])}, ${c.aspect} your natal ${placeLink(c.n)} (${c.off.toFixed(1)}° off)</span></li>`).join("")}</ul>`:"<p>None within 1°.</p>"}</section>`;
+  return `<section><h2>The sky’s contacts with your chart now</h2>${near.length?`<p>Within 1°, closest first.</p><ul class="plain">${near.map(c=>`<li class="with">${icon(c.body)}<span>${theBody(c.body).replace(/^t/,"T")} at ${fmt(now[c.body])}${rxTag(rx.has(c.body))}, ${c.aspect} your natal ${placeLink(c.n)} (${c.off.toFixed(1)}° off)</span></li>`).join("")}</ul>`:"<p>None within 1°.</p>"}</section>`;
 }
 function showChart(){
   const map=natalMap(), page=brought.page, any=Object.keys(map).length;

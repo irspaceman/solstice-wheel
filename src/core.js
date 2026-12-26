@@ -174,6 +174,31 @@ function sky(date){
   }
   return out;
 }
+/* Retrograde: seen from Earth, a planet appears to move backwards for a while. The Sun, Moon and Lilith's mean point never do,
+   and the mean nodes always do, so none of those is ever marked. It has no part in which lines move. */
+const turners=[...planets.slice(2),"Chiron",...goddesses];
+const RETRO="Retrograde (Rx): seen from Earth, it appears to move backwards through the zodiac. Its themes are traditionally read as turned inward, or gone over again.";
+let retroAt=null, retroWas=null;                        // the last answer, as the wheel asks often
+function retrogrades(date){
+  const hour=Math.round(date/36e5);if(hour===retroAt)return retroWas;
+  const a=sky(new Date((hour-6)*36e5)), b=sky(new Date((hour+6)*36e5));
+  retroAt=hour;return retroWas=new Set(turners.filter(n=>mod(b[n]-a[n])>180));
+}
+// A position typed as "15 Cancer 20 Rx", or with R, ℞ or retrograde after it
+const saysRetro=t=>/℞|(^|[^a-z])r(x|etro(grade)?)?(?![a-z])/i.test(t);
+// The moment a chart was drawn for, found from its placements alone, or null if no moment from 1800 to 2050 fits them all.
+// The Sun gives the day of the year, and the slower planets the year.
+function momentOf(map){
+  const known=turners.filter(n=>map[n]!=null);if(map.Sun==null||known.length<4)return null;
+  let best=null;
+  for(let y=1799;y<=2050;y++){
+    let t=Date.UTC(y,2,20,12)+map.Sun/360*365.2422*864e5, s;
+    for(let i=0;i<4;i++){s=sky(new Date(t));t+=(mod(map.Sun-s.Sun+180)-180)/.98565*864e5}
+    const off=Math.max(...known.map(n=>gap(map[n],s[n])));
+    if(off<=1.5&&(!best||off<best.off))best={off,date:new Date(t)};
+  }
+  return best&&best.date;
+}
 // Fixed stars: ecliptic longitude in 2000, and what tradition gives them. Only a Yang or Yin cast meets them,
 // only by conjunction, and they never move a line: they hardly shift, so they would favour the same lines for good.
 const STAR_ORB=2, STARS={
@@ -380,6 +405,8 @@ const GLYPHS={Sun:dot(12,12,8.5)+dot(12,12,.9),Moon:"M16 3.5A8.7 8.7 0 1 0 16 20
   Lilith:"M14.5 2A6.3 6.3 0 1 0 14.5 13.4A7.4 7.4 0 0 1 14.5 2ZM12 14"+cross,
   "North Node":dot(6.5,18,2.7)+dot(17.5,18,2.7)+"M7.6 15.5C2.5 11 4 3.5 12 3.5C20 3.5 21.5 11 16.4 15.5","South Node":dot(6.5,6,2.7)+dot(17.5,6,2.7)+"M7.6 8.5C2.5 13 4 20.5 12 20.5C20 20.5 21.5 13 16.4 8.5",
   Ascendant:"M2.5 18L6.5 6L10.5 18M4 14H9M21 8.6A4.6 5.8 0 1 0 21 15.4",Midheaven:"M2.5 18V6L6.8 12.5L11 6V18M21.5 8.6A4 5.8 0 1 0 21.5 15.4"};
+// the retrograde sign, small at the lower right of a symbol
+const RX="M19.8 26.2V17.7H23A2.4 2.4 0 0 1 23 22.5H19.8M22.4 22.5L26.8 27M26.8 22.8L22.6 27";
 const noAspects="No aspects to the sky at the time.";
 
 /* ---------- seasons ---------- */

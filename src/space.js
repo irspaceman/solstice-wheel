@@ -70,7 +70,8 @@ const beam=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.Line
 
 /* the sky on the wheel: each planet's symbol inside the ring, with a mark at its exact degree */
 const signs15=new Map(),leads=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:"#b3a4ea",transparent:true,opacity:.85,depthWrite:false,fog:false}));leads.frustumCulled=false;leads.renderOrder=5.5;wheel.add(leads);   // over any mist, which is drawn up to 5
-const symbol=path=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCap=k.lineJoin="round";const p=new Path2D(path);k.shadowColor="#000";k.shadowBlur=26;k.strokeStyle="#000d";k.lineWidth=5.5;k.stroke(p);k.stroke(p);k.shadowBlur=0;k.strokeStyle="#fff";k.lineWidth=1.9;k.stroke(p)});
+const symbol=(path,rx)=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCap=k.lineJoin="round";const p=new Path2D(path);k.shadowColor="#000";k.shadowBlur=26;k.strokeStyle="#000d";k.lineWidth=5.5;k.stroke(p);k.stroke(p);k.shadowBlur=0;k.strokeStyle="#fff";k.lineWidth=1.9;k.stroke(p);
+  if(rx){const q=new Path2D(RX);k.strokeStyle="#000";k.lineWidth=4;k.stroke(q);k.strokeStyle="#fff";k.lineWidth=1.3;k.stroke(q)}});
 function seatSky(){                                                    // symbols that would overlap, or sit on a cast, step inward
   const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.75:1.5]);
   for(const o of [...signs15.values()].sort((a,b)=>a.deg-b.deg)){
@@ -572,9 +573,10 @@ const now=()=>{if(active&&still.matches){facing=+near;face();webT=1;showWeb();mo
 const api={
   stop(){if(run)run.end();active=false;loop++},                          // nothing more is drawn until show()
   sky(list,natal){for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
-    for(const {name,deg,path,small,color} of list){let o=signs15.get(name);
-      if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
-        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,size:small?.86:1})}
+    for(const {name,deg,path,small,color,rx=false} of list){let o=signs15.get(name);
+      if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path,rx),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
+        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,rx,size:small?.86:1})}
+      if(o.rx!==rx){o.rx=rx;o.mesh.material.map.dispose();o.mesh.material.map=symbol(path,rx)}
       o.mesh.material.color.set(color?color:natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},

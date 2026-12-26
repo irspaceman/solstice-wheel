@@ -169,6 +169,14 @@ Click or tap the wheel itself, in the 3D view, the still view or the close view.
 
 Every planet in the sky, and every placement in your chart, also has a hexagram it becomes when the rest of the sky or chart moves its lines, by the same rule as a cast. Pointing at a planet, or opening its card, lights both on the wheel: its own hexagram in cream, and the one it becomes in blue for the sky or amber for your birth chart, at the end of a dashed line. Opening its card also draws a solid line to each planet that moves one of its lines, warm for squares and oppositions and cool for the rest. Closing the card puts back whatever was drawn before. A hexagram's card draws what it becomes for each planet in it, with the moving lines in colour, what moves each one and how many do, and lists the planets elsewhere that become it. When planets in it become different hexagrams, it begins with [the hexagram as a whole](#the-hexagram-as-a-whole). A small arrow marks a line that something rests on. Resting on a line does not move it: only colour means that a line moves.
 
+### Retrograde planets
+
+A small ℞ beside a planet's symbol on the wheel means it is retrograde: seen from Earth, it appears to move backwards for a while. Lists and cards show it as Rx. It is worked out for the sky at the moment shown, and in your birth chart it follows the **Rx** after a position in Setup. "Fill planets" adds these for you, or type them yourself, as in `15 Cancer 20 Rx`.
+
+If your chart was entered before retrogrades were marked, or comes from an older setup note, they are added the first time it is opened. The placements together fit only one moment, which shows how each planet was moving. This happens on your device, and the moment is not kept. Check them against your own chart, above all for a planet within a day or so of turning, and correct any in Setup.
+
+The Sun and Moon are never retrograde. The mean lunar nodes always are and mean Lilith never is, so they are left unmarked. Being retrograde does not change which lines move.
+
 ### Yin and yang
 
 A planet's card also says what it *gives*: which others' lines it turns, and whether they turn to yin or to yang. It always turns the line number it rests on itself. What that line becomes depends on the hexagram it meets, since a yang line turns to yin and a yin line to yang.

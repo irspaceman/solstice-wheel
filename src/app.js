@@ -124,11 +124,11 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
   let g="", signs="";                                                    // the symbols go in last, above every line
   for(let k=0;k<12;k++){const [x,y]=p(k*30,99),[u,w]=p(k*30,88);g+=`<text class="glyph" style="font-size:7.5px" transform="translate(${p(k*30+15,93.5).join(" ")})">${String.fromCodePoint(0x2648+k)}\uFE0E</text><line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
   if(now){
-    const seats=[], given=leaning?gives(now):null, tint={yin:"var(--moon)",yang:"var(--sun)"};
+    const seats=[], rx=retroOn(), given=leaning?gives(now):null, tint={yin:"var(--moon)",yang:"var(--sun)"};
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
-      signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown&&!shown.bodies.includes(n)?" dim":""}"${given&&tint[leans(given[n])]?` style="stroke:${tint[leans(given[n])]}"`:""} transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
+      signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown&&!shown.bodies.includes(n)?" dim":""}"${given&&tint[leans(given[n])]?` style="stroke:${tint[leans(given[n])]}"`:""} transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/>${rx.has(n)?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.turns?`var(--${e.turns==="yin"?"moon":"sun"})`:e.hard?"#e08a6a":e.minor?"#e6cf8a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
@@ -181,7 +181,13 @@ $("out").addEventListener("submit",e=>{
 
 $("natal").innerHTML=points.map(n=>`<label>${n}<input data-p="${n}" autocomplete="off"></label>`).join("");
 const fields=[...document.querySelectorAll("[data-p]")];
-const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value}));chartState()};
+const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value,rx:1}));chartState()};
+// A chart from before retrogrades were marked: its placements fit only one moment, and that tells which they were. The moment itself is not kept.
+function markRetro(){
+  if(fields.some(f=>saysRetro(f.value)))return;
+  const at=momentOf(Object.fromEntries(fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null)));if(!at)return;
+  const rx=retrogrades(at);for(const f of fields)if(rx.has(f.dataset.p)&&parse(f.value)!=null)f.value=f.value.trim()+" Rx";
+}
 function chartState(){
   const n=fields.filter(f=>parse(f.value)!=null).length, bad=fields.filter(f=>f.value&&parse(f.value)==null).length;
   fitNatal();
@@ -190,13 +196,14 @@ function chartState(){
 }
 try{const v=JSON.parse(recall("wheelChart"));
   // charts saved before the asteroids were a plain list: the first twelve fields in order, then the orb
-  if(v){const old=Array.isArray(v);fields.forEach((f,i)=>f.value=(old?i<12&&v[i]:v.places[f.dataset.p])||"");$("orb").value=(old?v[12]:v.orb)||5}
+  if(v){const old=Array.isArray(v);fields.forEach((f,i)=>f.value=(old?i<12&&v[i]:v.places[f.dataset.p])||"");$("orb").value=(old?v[12]:v.orb)||5;if(!v.rx){markRetro();saveChart()}}
 }catch(e){}
 chartState();
 $("fill").onclick=()=>{
   if(!$("born").value)return $("born").focus();
   const k=sky(new Date($("born").value+"Z"));
-  fields.forEach(f=>{if(k[f.dataset.p]!=null)f.value=fmt(k[f.dataset.p])});
+  const rx=retrogrades(new Date($("born").value+"Z"));
+  fields.forEach(f=>{const n=f.dataset.p;if(k[n]!=null)f.value=fmt(k[n])+(rx.has(n)?" Rx":"")});
   saveChart();again();
 };
 [...fields,$("orb")].forEach(f=>f.onchange=()=>{
@@ -216,7 +223,10 @@ let shape=null;                                         // the pattern drawn on 
 let leaning=false;                                      // whether the planets are coloured by what they give: yin, yang or both
 let dial="sky";                                         // whose planets stand on the wheel: "sky" or "natal"
 let staged=null;                                        // an older cast on the wheel while it is revisited: {path, sun, moon, now, said}
-const stage=()=>staged||{sun,moon,now:sky(stamp||new Date),said:stamp?"at the time of your reading":"now"};
+const stage=()=>staged||{sun,moon,date:stamp||new Date,now:sky(stamp||new Date),said:stamp?"at the time of your reading":"now"};
+// which planets on the wheel are retrograde: at the moment shown, or as marked in the birth chart (natal.js)
+const retroOn=()=>dial==="natal"?natalRetro():retrogrades(stage().date);
+const rxTag=on=>on?' <abbr class="rx" title="Retrograde">Rx</abbr>':"";
 const onWheel=()=>dial==="natal"?natalMap():stage().now;
 // what is drawn between the planets: a chosen pattern, or the aspects of the natal placement being read
 function drawn(){
@@ -251,9 +261,9 @@ function drawLines(p=drawn()){
 function dress(){
   unpeek();                                             // a card about the wheel as it was
   if(dial==="natal"&&!natalChart().chart.length){dial="sky";if(shape?.who.includes("@"))shape=null}
-  const map=onWheel(), p=drawn(), all=leaning?gives(map):null;
+  const map=onWheel(), p=drawn(), all=leaning?gives(map):null, rx=retroOn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
-  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all)})),dial==="natal");
+  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),dial==="natal");
   drawLines(p);
   for(const b of document.querySelectorAll(".leaning"))b.setAttribute("aria-pressed",leaning);
   document.querySelector(".quiet.leaning").textContent=leaning?"Hide yin and yang":"Show yin and yang";
@@ -263,8 +273,8 @@ function dress(){
 }
 // what is under the pointer: a planet or a cast, or a line of the hexagrams outside, each with the line it rests on
 function pointed(hit){
-  const map=onWheel(), st=stage(), own=dial==="natal"?"Natal ":"", at=(who,d)=>`${who} at ${fmt(d)}, on ${restsOn(d).text}.`;
-  if(hit.body)return `${at(own+hit.body,map[hit.body])} ${becomingWords(ownReading(map,hit.body))}`;
+  const map=onWheel(), st=stage(), own=dial==="natal"?"Natal ":"", at=(who,d,rx)=>`${who} at ${fmt(d)}${rx?" Rx":""}, on ${restsOn(d).text}.`;
+  if(hit.body)return `${at(own+hit.body,map[hit.body],retroOn().has(hit.body))} ${becomingWords(ownReading(map,hit.body))}`;
   const casts=[["Yang cast",st.sun],["Yin cast",st.moon]].filter(x=>x[1]!=null);
   if(hit.cast){const c=casts.find(x=>x[0].startsWith(hit.cast));return c?at(...c):""}
   if(hit.sign!=null)return `${degreeSaid(hit.deg)}.`;
@@ -362,7 +372,7 @@ function show(){
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yin",m,beside("Yin",moon))
     +(s?block("Yang",s,beside("Yang",sun))+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
-    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
+    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}${rxTag(retrogrades(stamp).has(n))}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
   $("status").textContent=`Yin at ${degName(moon)}.`+(s?` Yang at ${degName(sun)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   dress();refreshFile();
@@ -468,7 +478,7 @@ function loadSetup(s){
   const chartNew=s.places&&fields.some(f=>f.value.trim()!==(s.places[f.dataset.p]||"")), saidNew=s.phrases&&JSON.stringify(s.phrases)!==JSON.stringify(now.phrases);
   const lost=[chartNew&&had?count(had,"placement"):"",saidNew&&held?count(held,"degree symbol"):""].filter(Boolean);
   if(lost.length&&!confirm(`This replaces the ${join(lost)} you have here with those in the note. Continue?`))return setupSay("Nothing was changed.");
-  if(s.places)for(const f of fields)f.value=s.places[f.dataset.p]||"";
+  if(s.places){for(const f of fields)f.value=s.places[f.dataset.p]||"";markRetro()}
   if(s.orb!==undefined)$("orb").value=s.orb;
   if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
   if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}

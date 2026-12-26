@@ -126,7 +126,7 @@ function revisitPart(casts){
   if(!casts.length){unstage();return "<section><p>No casts match these filters.</p></section>"}
   const ask=look.again??={path:null,when:"",then:false}, list=[...casts].reverse(), c=list.find(x=>x.path===ask.path)||list[0], date=ask.when?new Date(ask.when):new Date(), now=sky(date), {then,parts}=revisit(c,now), at=localTime(date).slice(0,16).replace("T"," ");
   const fresh=staged?.path!==c.path, degreeOf=who=>c.parts.find(p=>p.who===who)?.d??null, sunAt=degreeOf("Yang"), moonAt=degreeOf("Yin");
-  staged={path:c.path,sun:sunAt,moon:moonAt,now:ask.then?then:now,said:ask.then?"at the time of the cast":`on ${at}`};
+  staged={path:c.path,sun:sunAt,moon:moonAt,now:ask.then?then:now,date:ask.then?new Date(c.time):date,said:ask.then?"at the time of the cast":`on ${at}`};
   if(fresh){shape=null;dial="sky";window.World?.cast(sunAt,moonAt,true)}
   const small=t=>`<small class="change">${t}</small>`, days=Math.round((date-c.time)/864e5), shapesOf=(d,k)=>patternsAt(d,k).map(p=>p.name).join(", ")||"none";
   return `<section><label>Cast to read again<select id="recast">${list.map(x=>`<option value="${esc(x.path)}"${x===c?" selected":""}>${esc(`${when(x)}: ${excerpt(x.question||"No question",60)}`)}</option>`).join("")}</select></label>
