@@ -525,12 +525,15 @@ function frame(snap){
   W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H;
   if(near){hold();if(snap)Object.assign(view,goal);return}
   const read=document.body.classList.contains("read"),menu=box("solids"),page=box("console"),sheet=read?box("sheet").width:0;
+  const aside=menu.width+Math.min(52,Math.max(20,W*.034)),k=10.05/RIM;       // where the solids end when they stand at the side
   let x0=0,x1=W,y0=H*.1,y1=H*.8;
-  if(W>=900){x0=Math.max(read?menu.right+(document.body.classList.contains("awaiting")?110:0):W*.16,page.width&&W>=1200?page.right:0);x1=read?W-sheet:W*.84;if(W<1200)y1=H*.92}
+  if(W>=900){x0=Math.max(read?aside+(document.body.classList.contains("awaiting")?110:0):W*.16,page.width&&W>=1200?page.right:0);x1=read?W-sheet:W*.84;if(W<1200)y1=H*.92}
   else{y0=H*.14;y1=Math.max(H*.42,menu.top+scrollY-12)}
   goal.x=(x0+x1)/2;
   if(W>=1200){goal.r=Math.min((x1-x0)*.36,H*(sets[v].big||.265));goal.y=H*.7-goal.r*(sets[v].sit||1.05)}
   else{goal.r=Math.min((x1-x0)*.35,(y1-y0)*.35);goal.y=(y0+y1)/2-goal.r*.05}
+  // with nothing open the solids float at the wheel's left, and their words to the left of those
+  if(W>=900&&!read&&!page.width){const from=menu.width+300;goal.r=Math.min(goal.r,(W-from-16)/2*k);goal.x=Math.min(Math.max(goal.x,from+goal.r/k),W-16-goal.r/k)}
   if(snap)Object.assign(view,goal);
 }
 const mouse={x:0,y:0,a:0,b:0};addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&!near){mouse.a=e.clientX/innerWidth-.5;mouse.b=e.clientY/innerHeight-.5}});
@@ -539,7 +542,7 @@ function aim(){
   cam.zoom=view.r*d/(10.05*f);cam.position.set(mouse.x*5,s.cam[1]-mouse.y*1.5,s.cam[2]);cam.lookAt(0,s.cam[1],0);
   cam.setViewOffset(W,H,0,0,W,H);cam.updateMatrixWorld();
   const p=wheel.position.clone().project(cam);                       // where the hub would fall, then slide it into place
-  cam.setViewOffset(W,H,(p.x+1)*W/2-view.x,(1-p.y)*H/2-view.y,W,H);VIEWS.eye(view.x,view.y,view.r*.062);reveal();
+  cam.setViewOffset(W,H,(p.x+1)*W/2-view.x,(1-p.y)*H/2-view.y,W,H);VIEWS.eye(view.x,view.y,view.r*.062);VIEWS.at={x:view.x,y:view.y,r:view.r*RIM/10.05,key:s.key,power:s.power,fill:s.fill,warm:s.warmth||"#fff0dc"};reveal();
 }
 
 /* ---------- motion ---------- */

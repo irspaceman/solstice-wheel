@@ -34,7 +34,10 @@ const round=Array.from({length:12},(_,i)=>V(Math.cos(i*Math.PI/6),Math.sin(i*Mat
 
 const upright=Q(0,0,0).setFromUnitVectors(V(1,1,1).normalize(),V(0,1,0));
 const POSE={sphere:Q(0,0,0),octahedron:Q(.2,.42,0),cube:Q(.5,.68,0),dodecahedron:Q(.12,.3,.1),icosahedron:Q(.2,.25,0),tetrahedron:Q(.22,.5,0).multiply(upright)};
-const HUE={octahedron:"#8f9aab",cube:"#8a7a5c",dodecahedron:"#777391",icosahedron:"#5c8688",tetrahedron:"#9a634b"};      // air, earth, the heavens, water, fire
+// the same, for lines on pale paper
+const HUE={octahedron:"#5f6f8c",cube:"#806a3c",dodecahedron:"#645c88",icosahedron:"#3f7472",tetrahedron:"#96543a"};
+// each is cut from the wheel's own stone, with its colour along the edges and in the signs: air, earth, the heavens, water, fire
+const GLOW={sphere:"#a9dbe4",octahedron:"#8797b5",cube:"#ab905a",dodecahedron:"#857ba8",icosahedron:"#5b9490",tetrahedron:"#b06a4c"};
 const items=[...document.querySelectorAll("#solids .solid")].map((el,i)=>({el,name:el.dataset.solid,form:el.querySelector(".form"),spokes:el.querySelector(".spokes"),i,
   k:0,h:0,flip:0,part:0,natal:0,lean:0,gone:0,phase:i*1.7,q:new T.Quaternion(),x:0,y:0,r:1,ties:[]}));
 const by=Object.fromEntries(items.map(o=>[o.name,o])), con=$("console"), pages=[...con.querySelectorAll(":scope>details")], small=()=>innerWidth<900;
@@ -54,10 +57,10 @@ function settleSpokes(o){
   const s=o.spokes;s.style.top="";if(small()){o.ties=[];return}
   const f=o.form.getBoundingClientRect(), h=s.offsetHeight, top=Math.max(12,Math.min(f.top+f.height/2-h/2,innerHeight-h-12));s.style.top=`${top-f.top}px`;
   // each choice is tied to a corner of its own, as the solid will stand once it has turned
-  const P=points(o), at=P.map(p=>p.clone().applyQuaternion(target(o))), free=new Set(P.keys()), cy=f.top+f.height/2;
+  const side=nav.classList.contains("beside")?-1:1, P=points(o), at=P.map(p=>p.clone().applyQuaternion(target(o))), free=new Set(P.keys()), cy=f.top+f.height/2;
   o.ties=[...s.querySelectorAll("button")].filter(b=>b.offsetParent).map(b=>{
     const r=b.getBoundingClientRect(), y=(cy-(r.top+r.height/2))/Math.max(60,h/2);
-    const i=[...free].sort((a,c)=>at[c].x-Math.abs(at[c].y-y)-at[a].x+Math.abs(at[a].y-y))[0];free.delete(i);return {b,i};
+    const i=[...free].sort((a,c)=>at[c].x*side-Math.abs(at[c].y-y)-at[a].x*side+Math.abs(at[a].y-y))[0];free.delete(i);return {b,i};
   });
 }
 const points=o=>o.name==="sphere"?round:SHAPES[o.name].P;
@@ -124,6 +127,20 @@ function sync(){
 const mouse={x:0,y:0};addEventListener("pointermove",e=>{if(e.pointerType==="mouse"){mouse.x=e.clientX;mouse.y=e.clientY}});
 const ease=t=>t*t*(3-2*t), mix=(a,b,t)=>a+(b-a)*t;
 let time=0;
+// With nothing open the solids float beside the wheel, as part of the scene. A page or a reading sends them to the side.
+const nav=$("solids");let aside=0, went=null;
+function place(dt){
+  const out=small()||!!openPage()||document.body.classList.contains("read"), to=+out, quick=calmly.matches||went===null;
+  aside=quick||Math.abs(to-aside)<.002?to:aside+(to-aside)*(1-Math.exp(-dt*4));
+  let x=0,y=0;
+  if(!small()){
+    const box=$("stillwheel").getBoundingClientRect(), w=window.World?VIEWS.at:box.width?{x:box.left+box.width/2,y:box.top+box.height/2,r:box.width/2}:null;
+    if(w){const n=nav.offsetWidth, h=nav.offsetHeight;x=w.x-w.r-n-8-nav.offsetLeft;y=Math.max(64,Math.min(innerHeight-h-12,w.y-h/2))-nav.offsetTop;x*=1-aside;y*=1-aside}
+  }
+  const at=x||y?`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`:"", moved=at!==went, by=!small()&&aside<.5;went=at;nav.style.transform=at;
+  if(nav.classList.contains("beside")!==by){nav.classList.toggle("beside",by);if(awake)settleSpokes(awake)}
+  return moved;
+}
 // how a solid stands when it is looked at: turned a little towards the pointer
 function target(o){
   const f=o.form.getBoundingClientRect(), lean=v=>Math.max(-1,Math.min(1,v/160)), near=awake===o&&!touched;
@@ -136,7 +153,7 @@ function move(o,dt){
     to("lean",o===by.dodecahedron&&leaning?1:0,4),to("part",o===by.octahedron&&(asked||waiting())?1:0,5)].some(Boolean);
   if(o.gone){o.gone+=dt/.75;if(o.gone>=1)o.gone=0;busyNow=true}
   const f=o.form.getBoundingClientRect(), t=ease(Math.min(1,Math.max(0,o.k)));
-  o.x=f.left+f.width/2;o.y=f.top+f.height/2;o.r=Math.min(f.width,f.height)*.41*(1+.12*o.h*(1-t))*(1-.26*o.part*(1-t));o.gap=o.part*o.r*.42;o.t=t;
+  o.x=f.left+f.width/2;o.y=f.top+f.height/2;o.r=Math.min(f.width,f.height)*(small()?.37:.39)*(1+.12*o.h*(1-t))*(1-.26*o.part*(1-t));o.gap=o.part*o.r*.42;o.t=t;if(window.World&&!quick)o.y+=Math.sin(time*.7+o.phase)*2.5*(1-t)*(1-o.h);
   if(t>0&&!con.hidden){
     const c=con.getBoundingClientRect(), big=asked?Math.max(40,Math.min(c.width*.46,(Math.min(c.top,innerHeight-c.bottom)-10)/1.22)):Math.min(290,Math.max(c.width,c.height)*.6);
     o.x=mix(o.x,c.left+c.width/2,t);o.y=mix(o.y,c.top+c.height/2,t);o.r=mix(o.r,big,t);if(asked)o.gap=mix(o.gap,c.height/2+4+big*.2,t);
@@ -172,21 +189,27 @@ function signSheet(){
   for(let i=0;i<12;i++){const x=(i%4)*256+128,y=(i>>2)*256+136,s=String.fromCodePoint(0x2648+i)+"\uFE0E";k.fillText(s,x,y);k.strokeText(s,x,y)}
   return new T.CanvasTexture(c);
 }
-function stone(o,color,signs){
-  return new T.ShaderMaterial({transparent:true,uniforms:{col:{value:new T.Color(color)},line:{value:new T.Color("#a9dbe4")},wake:{value:0},dim:{value:1},natal:{value:0},lean:{value:0},map:{value:signs},signed:{value:signs?1:0},fade:{value:1}},
+function stone(o,signs){
+  return new T.ShaderMaterial({transparent:true,uniforms:{wake:{value:0},dim:{value:1},glow:{value:new T.Color(GLOW[o.name])},sun:{value:new T.Color("#fff0dc")},key:{value:V(.62,.62,.5)},power:{value:3},fill:{value:.2},natal:{value:0},lean:{value:0},map:{value:signs},signed:{value:signs?1:0},fade:{value:1}},
     vertexShader:"attribute float e,id;varying float vE;varying float vI;varying vec2 vU;varying vec3 vP,vN,vW;void main(){vE=e;vI=id;vU=uv;vP=position;vN=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);vW=normalize(-q.xyz);gl_Position=projectionMatrix*q;}",
-    fragmentShader:`uniform vec3 col,line;uniform float wake,dim,natal,lean,signed,fade;uniform sampler2D map;varying float vE,vI;varying vec2 vU;varying vec3 vP,vN,vW;${NOISE}
-    void main(){vec3 N=normalize(vN),L=normalize(vec3(.62,.62,.5));float id=floor(vI+.5);
-      float big=fbm(vP*2.6+3.),fine=fbm(vP*11.),grit=fbm(vP*30.);
-      vec3 c=mix(col,vec3(.93,.6,.3),natal*.6)*(.5+.9*big)*(.82+.36*fine);
-      float mark=0.;if(signed>.5){vec2 q=clamp(vU,0.,1.);vec2 cell=vec2(mod(id,4.),2.-floor(id/4.));mark=texture2D(map,(cell+q)/vec2(4.,3.)).r;c*=1.-.72*mark*(1.-lean);}
+    fragmentShader:`uniform vec3 glow,sun,key;uniform float power,fill,wake,dim,natal,lean,signed,fade;uniform sampler2D map;varying float vE,vI;varying vec2 vU;varying vec3 vP,vN,vW;${NOISE}
+    void main(){vec3 N=normalize(vN),L=normalize(key);float id=floor(vI+.5);
+      float fine=fbm(vP*11.),grit=fbm(vP*30.);
+      float mark=0.;if(signed>.5){vec2 q=clamp(vU,0.,1.);vec2 cell=vec2(mod(id,4.),2.-floor(id/4.));mark=texture2D(map,(cell+q)/vec2(4.,3.)).r;}
       float d=dot(N,L),day=smoothstep(-.12,.62,d+(grit-.5)*.55+(fine-.5)*.3);
-      vec3 o=mix(c*.075+vec3(.004,.005,.009),c*(.3+.8*max(d,0.)),day);
-      vec3 pole=mod(id,2.)<.5?vec3(1.,.62,.16):vec3(.3,.68,.95);               // yang signs gold, yin signs blue
-      o=mix(o,pole*(.16+.5*day+.75*mark),lean*.85);
-      float w=max(fwidth(vE),.0005),rim=1.-smoothstep(w*.5,w*1.9+.012,vE),worn=smoothstep(.25,.5,fine+wake*.35);
-      o=mix(o,line*(.34+.3*day+.75*wake),rim*mix(worn*.75,1.,wake));
-      o+=line*pow(1.-max(dot(N,normalize(vW)),0.),3.)*(.1+.2*wake);
+      vec3 pole=mod(id,2.)<.5?vec3(.5,.31,.1):vec3(.14,.31,.44);               // yang signs gold, yin signs blue
+      float w=max(fwidth(vE),.0005),worn=smoothstep(.25,.5,fine+wake*.35);
+      // the painted shadow of the wheel, as in space.js
+      vec3 q=vP*2.6,hue=vec3(.45,.386,.305)*.88*mix(vec3(1.),sun,.7)*mix(.5,1.08,smoothstep(.3,.58,fbm(vP*7.+9.)*.6+fbm(vP*17.)*.4));float lum=dot(hue,vec3(.3,.6,.1));
+      float far=clamp(1.-max(fwidth(q.x),max(fwidth(q.y),fwidth(q.z)))*9.,0.,1.),sponge=(fbm(q*2.2)-.48)*.9+(fbm(q*13.)-.48)*1.5*far;
+      float lit=power*max(d,0.)/3.1416*.8+fill*.2,a=smoothstep(.11,.3,lit+sponge*.45),b=smoothstep(.38,.82,lit+sponge*.4);
+      vec3 dusk=mix(hue,vec3(.047,.102,.188)*(lum*1.9+.05),.62)*.42;
+      vec3 o=mix(mix(vec3(.004,.004,.007)+hue*.012,dusk,a),hue*min(.78+.3*lit,1.7),b);o*=1.-.2*smoothstep(.1,.35,sponge)*b;
+      vec3 g=mix(mix(glow,vec3(.46,.25,.11),natal),pole,lean);
+      o=mix(o,g*(.22+.2*day),lean*.35);
+      o=mix(o,g*(.62+.3*day+.35*wake),mark*.9);
+      float edge=1.-smoothstep(w*.6,w*2.1+.02,vE);o=mix(o,g*(.62+.3*day+.3*wake),edge*mix(.72+.28*worn,1.,wake));
+      o+=g*.10*exp(-vE*9.)*(.6+wake);
       gl_FragColor=vec4(o*dim,fade);
       #include <colorspace_fragment>
     }`});
@@ -210,7 +233,7 @@ function build(){
         const l=new T.LineSegments(new T.BufferGeometry().setFromPoints(a),wire);l.scale.setScalar(s);o.g.add(l)}
       o.mats=[glass("#cfeef5","#0b1016")];const ball=new T.Mesh(new T.SphereGeometry(1,64,40),o.mats[0]);ball.material.depthWrite=false;ball.renderOrder=-1;o.g.add(ball);
     }else{
-      const s=SHAPES[o.name], mat=stone(o,HUE[o.name],o.name==="dodecahedron"?signSheet():null);o.mats=[mat];
+      const s=SHAPES[o.name], mat=stone(o,o.name==="dodecahedron"?signSheet():null);o.mats=[mat];
       o.parts=(s.halves||[s]).map(x=>{const m=new T.Mesh(carve(x),mat);o.g.add(m);return m});
       if(s.halves){o.pearl=new T.Mesh(new T.SphereGeometry(.3,40,28),glass("#ffffff","#efe8da",1));o.g.add(o.pearl)}
     }
@@ -224,7 +247,7 @@ function paintStone(){
   for(const o of items){
     o.g.position.set(o.x-W/2,H/2-o.y,0);o.g.scale.setScalar(o.r);o.g.quaternion.copy(o.q);
     const fade=o.gone?1-ease(o.gone):1;
-    for(const m of o.mats){const u=m.uniforms;u.wake.value=Math.min(1,o.h)*(1-o.t*.6);u.dim.value=1-.42*o.t;u.fade.value=fade;(u.line||u.rim).value.set(accent);if(u.natal){u.natal.value=o.natal;u.lean.value=o.lean}}
+    for(const m of o.mats){const u=m.uniforms;u.wake.value=Math.min(1,o.h)*(1-o.t*.6);u.dim.value=1-.42*o.t;u.fade.value=fade;u.rim?.value.set(accent);if(u.key){const s=VIEWS.at;if(s){u.key.value.set(...s.key);u.power.value=s.power;u.fill.value=s.fill;u.sun.value.set(s.warm)}}if(u.natal){u.natal.value=o.natal;u.lean.value=o.lean}}
     if(o.wire){o.wire.color.set(accent);o.wire.opacity=.28+.4*Math.min(1,o.h)}
     if(o.parts?.length===2){const g=o.gap/o.r;o.parts[0].position.y=g;o.parts[1].position.y=-g;o.pearl.visible=o.part>.02&&o.t<.5&&waiting();o.pearl.scale.setScalar(Math.max(.01,o.part*(1+.06*Math.sin(time*2.2))))}
   }
@@ -240,7 +263,7 @@ function paintLines(){
   const c=$("solidflat"), k=c.getContext("2d"), dpr=Math.min(devicePixelRatio,2);
   if(c.width!==Math.round(innerWidth*dpr)||c.height!==Math.round(innerHeight*dpr)){c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr)}
   k.setTransform(dpr,0,0,dpr,0,0);k.clearRect(0,0,innerWidth,innerHeight);k.lineJoin="round";
-  const ink=getComputedStyle(document.querySelector("h1")).color, light=V(.5,.65,.58).normalize();
+  const ink=getComputedStyle(document.querySelector("h1")).color, light=V(.5,.65,.58).normalize(), pale=["fold","gate","stair"].includes(document.documentElement.dataset.art);
   for(const o of [...items].sort((a,b)=>b.t-a.t)){
     const wide=1.1+.7*Math.min(1,o.h), soft=1-.6*o.t*(con.dataset.page!=="ask");
     const draw=({P,faces},dy=0,s=1,fill=true)=>{
@@ -249,7 +272,7 @@ function paintLines(){
         k.beginPath();f.ring.forEach((i,j)=>j?k.lineTo(X(i),Y(i)):k.moveTo(X(i),Y(i)));k.closePath();
         if(front&&fill){k.fillStyle=ink;k.globalAlpha=.05+.2*Math.max(0,1-f.m.dot(light));k.fill();
           if(o.lean||o.natal){k.fillStyle=o.lean>.5?f.i%2?"#4f9cc4":"#d8942f":"#d8842f";k.globalAlpha=.55*Math.max(o.lean,o.natal*.7);k.fill()}}
-        k.strokeStyle=ink;k.lineWidth=front?wide:.7;k.globalAlpha=(fill?front?.95:.28:.4)*soft;k.stroke();
+        k.strokeStyle=(pale?HUE:GLOW)[o.name]||ink;k.lineWidth=front?wide*1.35:.7;k.globalAlpha=(fill?front?.95:.28:.4)*soft;k.stroke();
       }
     };
     if(o.name==="sphere"){for(const [n,s] of [["dodecahedron",.9],["cube",.62]])draw(SHAPES[n],0,s,false);k.globalAlpha=.95*soft;k.lineWidth=wide;k.strokeStyle=ink;k.beginPath();k.arc(o.x,o.y,o.r,0,7);k.stroke()}
@@ -268,8 +291,8 @@ function threads(){
   if(o&&!small())for(const {b,i} of o.ties){
     const p=points(o)[i].clone();if(o.name!=="sphere")p.applyQuaternion(o.q);
     const r=b.getBoundingClientRect();if(!r.width)continue;
-    const lift=o.name==="octahedron"&&o.part?Math.sign(Math.round(points(o)[i].y*10))*o.gap:0, x=o.x+p.x*o.r, y=o.y-p.y*o.r-lift, ty=r.top+r.height/2, bend=Math.max(x+8,r.left-22);
-    d+=`M${x.toFixed(1)} ${y.toFixed(1)}L${bend.toFixed(1)} ${ty.toFixed(1)}H${r.left.toFixed(1)}`;
+    const lift=o.name==="octahedron"&&o.part?Math.sign(Math.round(points(o)[i].y*10))*o.gap:0, x=o.x+p.x*o.r, y=o.y-p.y*o.r-lift, ty=r.top+r.height/2, left=nav.classList.contains("beside"), end=left?r.right:r.left, bend=left?Math.min(x-8,end+22):Math.max(x+8,end-22);
+    d+=`M${x.toFixed(1)} ${y.toFixed(1)}L${bend.toFixed(1)} ${ty.toFixed(1)}H${end.toFixed(1)}`;
   }
   if(svg.dataset.d!==d){svg.dataset.d=d;svg.innerHTML=d?`<path d="${d}"/>`:""}
 }
@@ -283,7 +306,7 @@ function tick(now){
   if(document.body.classList.contains("close")&&!by.icosahedron.gone){for(const c of [$("solidgl"),$("solidflat")])c.hidden=true;threads();return}
   const deep=!!window.World&&build();$("solidgl").hidden=!deep;$("solidflat").hidden=deep;
   if(!calmly.matches)time+=dt;
-  const moving=items.map(o=>move(o,dt)).some(Boolean);
+  const gliding=place(dt), moving=items.map(o=>move(o,dt)).some(Boolean)||gliding;
   const seen=$("solids").getBoundingClientRect(), there=seen.bottom>-400&&seen.top<innerHeight+400;
   if(there||openPage())deep?paintStone():paintLines();
   threads();

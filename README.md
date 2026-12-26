@@ -22,7 +22,7 @@ Each cast lands on one of the wheel's 360 degrees. Its reading has a box for eac
 
 ## The menu
 
-The menu is a sphere and the five Platonic solids, which all fit inside it. They have no names on the page. Point at one, or tap it, and what it holds appears, joined to its corners.
+The menu is a sphere and the five Platonic solids, which all fit inside it. They have no names on the page. They float beside the wheel, and move aside when a page or a reading opens. Point at one, or tap it, and what it holds appears, joined to its corners.
 
 | Solid | Element | Holds |
 |---|---|---|
@@ -36,6 +36,8 @@ The menu is a sphere and the five Platonic solids, which all fit inside it. They
 To cast, open the octahedron. It parts in two, with your question between the halves. The black sphere casts Yin. The white sphere then wakes in the menu, and casts Yang.
 
 The dodecahedron changes instead of opening a page. It turns over and warms for your birth chart, and its twelve faces, one for each sign, turn blue and gold for yin and yang.
+
+The solids are cut from the same stone as the wheel, each with its own colour along the edges.
 
 With a keyboard, Tab moves through the solids and what they hold, Enter chooses, and Escape closes.
 
