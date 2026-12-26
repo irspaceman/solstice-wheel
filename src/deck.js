@@ -98,7 +98,7 @@ const turned=(h,lines)=>hex(lines.reduce((v,l)=>v^(1<<(6-l)),h.v));
 /* ---------- in words, for the page and the note ---------- */
 
 const spanWords=s=>`${fmt(s.from)} up to ${fmt(s.from+s.len)}`;
-const theBody=b=>b==="Sun"||b==="Moon"?"the "+b:b;
+const theBody=b=>["Sun","Moon",...nodes].includes(b)?"the "+b:b;
 const touchWords=t=>[...new Set(t.map(x=>x.line))].map(l=>`Line ${l}: ${t.filter(x=>x.line===l).map(x=>`${theBody(x.body)}, ${x.aspect}${x.off===undefined?` to ${fmt(x.at)}`:` (${x.off.toFixed(1)}° off)`}`).join("; ")}`);
 const planetWords=p=>`${theBody(p.body)} at ${fmt(p.at)}`;
 const aspectWords=p=>`${theBody(p.body)}, ${p.aspect} to ${fmt(p.at)}`;

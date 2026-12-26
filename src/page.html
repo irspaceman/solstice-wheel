@@ -22,24 +22,51 @@
 <main>
 <div id="console">
   <p>Hold your question in mind. Cast Yin, which responds to it. Then cast Yang, which responds to Yin, and let it come to you.</p>
-  <details name="console" id="chart"><summary>Your birth chart (optional)<small id="chartis"></small></summary>
+  <details name="console" id="setup"><summary>Setup<small id="setupis"></small></summary>
+    <p>All of this is optional, and none of it is needed to cast. What you add stays on this device.</p>
+  <details name="setup" id="chart"><summary>Your birth chart<small id="chartis"></small></summary>
     <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
-    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids and Lilith; add Ascendant and Midheaven yourself.</p>
+    <p>Type positions like <b>15 Leo 30</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids, Lilith and the lunar nodes; add Ascendant and Midheaven yourself. The nodes are opposite each other, so typing one fills in the other.</p>
     <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
     <button id="fill" type="button">Fill planets</button>
     <div class="grid" id="natal"></div>
     <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
   </details>
-  <details name="console" id="seasons"><summary>Your seasons<small id="hemiis"></small></summary>
+  <details name="setup" id="seasons"><summary>Your seasons<small id="hemiis"></small></summary>
     <p>Each quarter of the wheel is a season. South of the equator they are reversed: Cancer opens winter there, not summer.</p>
     <label>Where you are<select id="hemi"><option value="north">Northern hemisphere</option><option value="south">Southern hemisphere</option></select></label>
   </details>
-  <details name="console" id="phrases"><summary>Your degree symbols (optional)<small id="phrasesis"></small></summary>
+  <details name="setup" id="phrases"><summary>Your degree symbols<small id="phrasesis"></small></summary>
     <p>If you use a set of symbols with a phrase for each degree, such as the Sabian or Chandra symbols or one of your own, add it here to see it in every cast and review. None is included, as published sets belong to their authors. Yours stays on this device.</p>
     <label>Paste phrases, one to a line, like <b>Aries 1: …</b><textarea id="phrasestext" rows="4"></textarea></label>
     <div class="row"><button id="phrasesadd" type="button">Add these</button><button id="phrasesfile" type="button" class="quiet">Choose a text file</button><button id="phrasesclear" type="button" class="quiet" hidden>Remove all</button></div>
     <input id="phrasesin" type="file" accept=".txt,.md,.csv,text/*" hidden>
     <p id="phrasesmsg" role="status"></p>
+  </details>
+  <details name="setup" id="obsidian"><summary>Obsidian<small id="vaultis"></small></summary>
+    <p><b>Obsidian</b> is a free notes app that keeps its notes as plain files on your own device, in a folder it calls a vault. With it, one button after a reading saves the whole cast as a note, filed by date. “Look back through your notes” can then read those notes and show what recurs.</p>
+    <p>You need Obsidian installed and one vault made. If you leave the names empty, notes go to the top level of the vault you last opened.</p>
+    <div class="pair">
+      <label>Vault name<input id="vault" placeholder="Last opened vault"></label>
+      <label>Folder in it<input id="vfolder" placeholder="Top level"></label>
+    </div>
+    <label>File notes by date<select id="months">
+      <option value="name">2026 / December</option>
+      <option value="number">2026 / 12</option>
+      <option value="both">2026 / 12 - December</option>
+      <option value="none">No date folders</option>
+    </select></label>
+    <button id="vaulttest" type="button" class="quiet">Send a test note</button>
+    <p id="vaultsaid" role="status"></p>
+    <p><small>Your browser may ask to open Obsidian. Allow it always, and it will not ask in the middle of a reading. You can delete the test note afterwards.</small></p>
+  </details>
+    <div id="keepsetup"><h3>Keep a copy</h3>
+      <p>This browser remembers your setup until its site data is cleared. Save a copy to keep it safe, or to load it in another browser or on your phone.</p>
+      <div class="row"><button id="setupob" type="button" class="quiet">Save my setup to Obsidian</button><button id="setupfile" type="button" class="quiet">Save my setup as a file</button><button id="setupload" type="button" class="quiet">Load my setup</button></div>
+      <input id="setupin" type="file" accept=".md,text/markdown" hidden>
+      <p id="setupsaid" role="status"></p>
+      <p><small>The copy is plain text and holds your placements and degree symbols, but not your birth date and time.</small></p>
+    </div>
   </details>
   <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
   <div class="keys">
@@ -50,7 +77,7 @@
   <button id="dial" type="button" class="quiet dial" hidden></button>
   <details name="console"><summary>Enter degrees by hand</summary>
     <form id="byhand" novalidate>
-      <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces).</p>
+      <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces). Or choose each one on the ring of the wheel, Yin first.</p>
       <div class="pair">
         <label>Yin degree<input id="mm" type="number" min="1" max="360" step="any"></label>
         <label>Yang degree<input id="ms" type="number" min="1" max="360" step="any"></label>
@@ -61,7 +88,7 @@
   </details>
   <details name="console"><summary>Bring your own reading</summary>
     <form id="bring" novalidate>
-      <p>Have a card, hexagram or degree from somewhere else? See where it sits on the wheel. Nothing new is cast.</p>
+      <p>Have a card, hexagram or degree from somewhere else? See where it sits on the wheel. You can also choose a sign, for its card, or a hexagram on the wheel itself. Nothing new is cast.</p>
       <label>What did you receive?<select id="kind">
         <option value="tarot">A tarot card</option>
         <option value="hexagram">A Yijing hexagram</option>
@@ -80,9 +107,9 @@
   </details>
   <details name="console"><summary>Review your birth chart</summary>
     <form id="natform">
-      <p>Read your chart on the wheel: all of it, one placement, or one sign. Nothing new is cast.</p>
+      <p>Read your whole chart in five parts, or choose a placement or sign, here or on the wheel itself. Nothing new is cast.</p>
       <label>What would you like to review?<select id="nat"></select></label>
-      <p id="natempty">Add your placements under “Your birth chart” first.</p>
+      <p id="natempty">Add your placements first, in Setup under “Your birth chart”.</p>
       <button id="natgo">Review</button>
     </form>
   </details>
@@ -118,17 +145,7 @@
     </div>
     <p id="done" role="status"></p>
     <details><summary>Saving options</summary>
-      <div class="pair">
-        <label>Obsidian vault name<input id="vault" placeholder="Last opened vault"></label>
-        <label>Folder in that vault<input id="vfolder" placeholder="Top level"></label>
-      </div>
-      <label>File notes by date<select id="months">
-        <option value="name">2026 / December</option>
-        <option value="number">2026 / 12</option>
-        <option value="both">2026 / 12 - December</option>
-        <option value="none">No date folders</option>
-      </select></label>
-      <p><b>Save to Obsidian</b> creates the note in your vault, in its year and month folder, and leaves a copy of it on the clipboard.</p>
+      <p><b>Save to Obsidian</b> creates the note in your vault, filed by date, and leaves a copy of it on the clipboard. Its vault, folder and date style are in <b>Setup</b>, under Obsidian.</p>
       <p><b>Save file</b> goes to your downloads folder. Right-click it and pick <b>Save Link As</b> to choose any folder. To be asked every time, turn on “Always ask you where to save files” in Firefox settings, or “Ask where to save each file” in Brave’s download settings.</p>
       <p>In Brave on a computer you can also turn on <b>brave://flags/#file-system-access-api</b>. This page then remembers one folder and saves there directly.</p>
     </details>
@@ -137,9 +154,12 @@
 </main>
 <div id="lens" role="group" aria-label="Close view of the wheel" hidden>
   <p id="lenstext" role="status"></p>
+  <button id="lensgo" type="button" hidden></button>
   <div><button id="lensout" type="button" aria-label="Zoom out">−</button><button id="lensin" type="button" aria-label="Zoom in">+</button><button type="button" class="dial" hidden></button><button id="lensback" type="button">Back</button></div>
 </div>
 <p id="status" role="status"></p>
+<div id="tip" aria-hidden="true" hidden></div>
+<aside id="peek" aria-label="About this part of the wheel" aria-live="polite" hidden></aside>
 <div id="fade" aria-hidden="true"></div>
 
 <script src="three.min.js"></script>
@@ -157,6 +177,7 @@
 <script src="natal.js"></script>
 <script src="look.js"></script>
 <script src="still.js"></script>
+<script src="touch.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

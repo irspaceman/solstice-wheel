@@ -133,8 +133,8 @@ function revisit(c,now){
   })};
 }
 const revisitCaveat=c=>[c.rule==="degree"?"This cast is from the first version, which always moved one line by its degree and not by the sky, so its lines then and now follow different rules."
-  :c.rule==="sky"?"This cast was read before Chiron, the asteroids and Lilith were added, so lines they move now could not have moved then."
-  :c.rule!==LINE_RULE?"This cast was read before Lilith was added, so a line she moves now could not have moved then.":"",
+  :c.rule==="sky"?"This cast was read before Chiron, the asteroids, Lilith and the lunar nodes were added, so lines they move now could not have moved then."
+  :c.rule!==LINE_RULE?`This cast was read before ${c.rule==="sky-asteroids"?"Lilith and the lunar nodes":"the lunar nodes"} were added, so a line they move now could not have moved then.`:"",
   c.coarse?"Its note recorded whole degrees, so an aspect near its limit may differ.":""].filter(Boolean);
 // the comparison as text, to keep with a hindsight entry. at: when the new sky was, in words
 const revisitText=(c,now,at,h)=>`Read again under the sky of ${at}, in the ${season(now.Sun,h).title.toLowerCase()}.\n\n${revisit(c,now).parts.map(p=>`**${p.who}, ${place(p.d)}°: ${p.r.now.n}, ${names[p.r.now.n-1]}**\n\n${[...p.lines,...patternLines(p.d,now)].map(t=>"- "+t).join("\n")}`).join("\n\n")}${revisitCaveat(c).map(t=>"\n\n"+t).join("")}`;

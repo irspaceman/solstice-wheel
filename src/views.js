@@ -1,5 +1,5 @@
 // Chooses a view at random, and lets the dark sphere at the heart of the wheel carry you to the next.
-// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear(), sky, pattern, close, zoom, pan, near}, or leaves it undefined without WebGL
+// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear(), sky, pattern, point, close, zoom, pan, near}, or leaves it undefined without WebGL
 // or in the still view, which draws nothing in 3D. window.setStill(true or false, sun, moon) changes between them.
 (()=>{
 const ORDER=["ground","plain","asteroid"],root=document.documentElement,eye=document.getElementById("eye"),fade=document.getElementById("fade");
@@ -30,8 +30,8 @@ function deep(){
   let was=null;try{was=localStorage.getItem("wheelView")}catch(e){}
   const named=location.hash.slice(1),pool=ORDER.filter(n=>n!==was);   // random, but never the same place twice running
   document.body.classList.remove("no3d");open(view||(ORDER.includes(named)?named:pool[Math.random()*pool.length|0]));
-  const {sky,pattern,close,zoom,pan,near}=world;
-  window.World={sky,pattern,close,zoom,pan,near,async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}},
+  const {sky,pattern,point,close,zoom,pan,near}=world;
+  window.World={sky,pattern,point,close,zoom,pan,near,async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}},
     async clear(){while(turning||casting)await wait(50);cast=[null,null];world.show(null,null,view)}};
   eye.onclick=travel;
 }

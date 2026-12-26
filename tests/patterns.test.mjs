@@ -44,10 +44,10 @@ test("expected counts are what random casting gives",()=>{
   assert.ok(Math.abs(W.rarity(1,1)-(1-Math.exp(-1)))<1e-12);assert.equal(W.rarity(0,3),1);assert.equal(W.tally(pair).kinds.sign[0].expected,2/12);
 });
 test("notes from before the asteroids are measured by the planets alone",()=>{
-  const only=Object.fromEntries(W.planets.map(b=>[b,now[b]])), t=note({moon:null,sun:5}), old=t.replace("line_rule: sky-lilith","line_rule: sky").replace(/^- (Chiron|Ceres|Pallas|Juno|Vesta|Lilith): .*\n/gm,"");
+  const only=Object.fromEntries(W.planets.map(b=>[b,now[b]])), t=note({moon:null,sun:5}), old=t.replace("line_rule: sky-nodes","line_rule: sky").replace(/^- (Chiron|Ceres|Pallas|Juno|Vesta|Lilith|North Node|South Node): .*\n/gm,"");
   assert.notEqual(t,old);
-  const {Lilith,...before}=now, mid=t.replace("line_rule: sky-lilith","line_rule: sky-asteroids").replace(/^- Lilith: .*\n/m,"");
-  for(const [text,s] of [[t,now],[mid,before],[old,only]]){const p=W.lineChance(s),k=W.tally(W.gather([f("1",text)]).casts).kinds.line;assert.ok(k.length);for(const x of k)assert.ok(Math.abs(x.expected-p[x.v-1])<1e-4)}
+  const {Lilith,"North Node":_n,"South Node":_s,...before}=now, late=t.replace("line_rule: sky-nodes","line_rule: sky-lilith").replace(/^- (North|South) Node: .*\n/gm,""), known={...before,Lilith}, mid=t.replace("line_rule: sky-nodes","line_rule: sky-asteroids").replace(/^- (Lilith|North Node|South Node): .*\n/gm,"");
+  for(const [text,s] of [[t,now],[late,known],[mid,before],[old,only]]){const p=W.lineChance(s),k=W.tally(W.gather([f("1",text)]).casts).kinds.line;assert.ok(k.length);for(const x of k)assert.ok(Math.abs(x.expected-p[x.v-1])<1e-4)}
 });
 test("rarer things rank above common ones seen as often",()=>{
   const g=W.gather([1,2,3,4].map(i=>f(""+i,note({sun:5+i/100,moon:null})))), s=W.standsOut(W.tally(g.casts));

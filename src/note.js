@@ -37,9 +37,9 @@ function noteFolders(castAt,style="name"){
 
 /* ---------- writing ---------- */
 
-const NOTE_TAGS=["divination","solstice-wheel"], LINE_RULE="sky-lilith";
+const NOTE_TAGS=["divination","solstice-wheel"], LINE_RULE="sky-nodes";
 // whose aspects moved the lines, by the rule a note names
-const RULES={sky:planets,"sky-asteroids":bodies.filter(b=>b!=="Lilith"),[LINE_RULE]:bodies};
+const RULES={sky:planets,"sky-asteroids":bodies.filter(b=>b!=="Lilith"&&!nodes.includes(b)),"sky-lilith":bodies.filter(b=>!nodes.includes(b)),[LINE_RULE]:bodies};
 const yaml=props=>`---\n${jsyaml.dump(props,{lineWidth:-1})}---\n`;
 function half(who,d,r){
   return {[who+"_longitude"]:d,[who+"_sign"]:r&&signs[r.s],[who+"_major"]:r&&r.major,[who+"_minor"]:r&&r.card,[who+"_hexagram"]:r&&r.now.n,
@@ -143,7 +143,7 @@ function readNote(text){
   if(props.schema_version!==1)throw new Error(`it uses note format ${props.schema_version}, which this version does not know`);
   const lines=h=>{const a=under(body,h);return a?a.text.split(/\r?\n## /)[0].split(/\r?\n/).filter(l=>l.startsWith("- ")).map(l=>l.slice(2)):[]};
   const sky={}, transits=[];
-  for(const l of lines("Transits")){const m=l.match(/^(\w+): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
+  for(const l of lines("Transits")){const m=l.match(/^(\w+(?: Node)?): ([\d.]+)°/);if(m&&bodies.includes(m[1]))sky[m[1]]=+m[2];else transits.push(l)}
   return {props,id:props.id,castAt:props.cast_at,question:props.question??"",sun:props.sun_longitude??null,moon:props.moon_longitude??null,first:/^yin/.test(props.cast_order)?"yin":"yang",
     sky:Object.keys(sky).length?sky:null,transits,stars:lines("Fixed stars"),natal:lines("Natal contacts"),both:lines("(?:Yin-Yang|Sun-Moon) dialogue").filter(l=>l.startsWith("Both ")),midpoint:props.midpoint_longitude!=null,...ownWords(body)};
 }
@@ -188,4 +188,38 @@ function readOldNote(text,day,local=localTime){
   const {date:_d,sun:_s,moon:_m,tags,...kept}=props||{};
   return {body,props:{type:"divination-cast",schema_version:1,id:null,cast_at:castAt,question:question==="(none)"?"":question,...put("sun",S),...put("moon",M),
     sun_moon_aspect:M?aspectName:null,line_rule:rule,degree_precision:1,...kept,tags:[...new Set([...(Array.isArray(tags)?tags:tags?String(tags).split(/[ ,]+/):[]),...NOTE_TAGS])]}};
+}
+
+/* ---------- the setup note ---------- */
+
+// A copy of what was entered under Setup, to carry to another browser or keep safe. Never the birth date and time.
+// s: {day, places: {Sun: "10 Aquarius 00"}, orb, patternOrb (null for the usual), hemisphere, vault, folder, months, phrases: {0: "…"}}
+function writeSetup(s){
+  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,conjunction_orb:s.orb,pattern_orb:s.patternOrb,obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
+  const places=points.filter(n=>s.places[n]&&parse(s.places[n])!=null).map(n=>`- ${n}: ${s.places[n]}`), said=Object.keys(s.phrases).map(Number).sort((a,b)=>a-b).map(d=>`- ${signs[Math.floor(d/30)]} ${d%30+1}: ${s.phrases[d]}`);
+  return `${yaml(props)}\n# Solstice Wheel setup\n\nTo use this, open Setup on the wheel and choose “Load my setup”. You can edit it here first.\n${places.length?`\n## Birth chart\n\n${places.join("\n")}\n`:""}${said.length?`\n## Degree symbols\n\n${said.join("\n")}\n`:""}`;
+}
+// Gives only what the note holds, so that loading it leaves everything else alone. unread: placements that could not be understood
+function readSetup(text){
+  const {props,body}=splitNote(text), out={unread:[]};
+  if(props?.type!=="solstice-wheel-setup")throw new Error("it is not a setup note from this wheel");
+  if(props.schema_version!==1)throw new Error(`it uses setup format ${props.schema_version}, which this version does not know`);
+  const part=h=>{const a=body.split(new RegExp(`^## ${h}[ \\t]*\\r?$`,"m"))[1];return a===undefined?null:a.split(/^## /m)[0]};
+  const chart=part("Birth chart"), said=part("Degree symbols");
+  if(chart!==null){
+    const places={};
+    for(const l of chart.split(/\r?\n/)){
+      const m=l.match(/^\s*[-*+]\s+([^:]+?)\s*:\s*(.*?)\s*$/);if(!m)continue;
+      const n=points.find(x=>x.toLowerCase()===m[1].toLowerCase());
+      if(n&&parse(m[2])!=null)places[n]=m[2];else out.unread.push(m[1]);
+    }
+    if(Object.keys(places).length)out.places=places;
+  }
+  if(said!==null){const p=readPhrases(said);if(Object.keys(p).length)out.phrases=p}
+  const number=(k,lo,hi)=>typeof props[k]==="number"&&props[k]>=lo&&props[k]<=hi?props[k]:undefined, words=k=>props[k]==null?undefined:String(props[k]).slice(0,300);
+  out.orb=number("conjunction_orb",0,15);out.patternOrb=props.pattern_orb===null?null:number("pattern_orb",.1,10);
+  if(["north","south"].includes(props.hemisphere))out.hemisphere=props.hemisphere;
+  if(["name","number","both","none"].includes(props.date_folders))out.months=props.date_folders;
+  out.vault=words("obsidian_vault");out.folder=words("obsidian_folder");
+  return out;
 }

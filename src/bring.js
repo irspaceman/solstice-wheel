@@ -48,7 +48,7 @@ function showBrought(){
   if(brought.whole)return showChart();
   const b=brought,now=sky(stamp),natal=b.kind==="natal",x=explore(b.place,now,{...chartFor(b),hexagram:b.hexagram}),h=b.hexagram?derived(HEX_FROM[b.hexagram]).now:null,q=$("q").value.trim();
   const list=(a,c="plain")=>`<ul class="${c}">${a.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`, small=t=>`<small class="change">${esc(t)}</small>`;
-  const parts=[`<section class="brought"><h2>${natal?"From your birth chart":"Your reading"}</h2><p class="degree">${esc(b.original)}</p>${b.kind==="tarot"?`<p><b>Planet of the card.</b> ${esc(planetOfCard(b.original))}.</p>`:""}
+  const parts=[`<section class="brought"><h2>${natal?"Your birth chart":"Your reading"}</h2>${natal?natalTabs(""):""}<p class="degree">${esc(b.original)}</p>${b.kind==="tarot"?`<p><b>Planet of the card.</b> ${esc(planetOfCard(b.original))}.</p>`:""}
     ${h?`<ul class="hexes">${hexagram("As given",h,b.lines,`<small>${h.tri}</small>`+small(b.lines.length?`Changing lines, as given: ${b.lines.join(", ")}`:"No changing lines were given."))}${b.lines.length?became("Becoming",turned(h,b.lines),b.lines):""}</ul>`:""}
     ${b.words?`<p style="white-space:pre-wrap">${esc(b.words)}</p>`:""}</section>`];
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
@@ -63,7 +63,7 @@ function showBrought(){
     if(b.hexagram||x.point!=null)at.push(`<h2>Lines touched by the sky</h2><p>${x.touched.length?(natal?"From the planets in the sky now, not from your chart.":"From the planets at the time of the reading. These are not part of what you were given."):"No planet touched a line here at the time of the reading."}</p>${x.touched.length?list(touchWords(x.touched)):""}`);
     if(x.point==null)at.push(`<h2>Planets here</h2>${x.planets.length?list(x.planets.map(planetWords)):"<p>None at the time of the reading.</p>"}${x.aspects.length?`<details><summary>Aspects that are exact here (${x.aspects.length})</summary>${list(x.aspects.map(aspectWords))}</details>`:""}`);
     if(b.natal)at.push(aspectsPart("Natal@"+b.natal,b.place.point,without(natalMap(),b.natal),`Aspects within your chart`,true));
-    if(chartFor(b).chart.length)at.push(`<h2>Natal contacts</h2>${x.natal.length?list(x.natal):`<p>${b.natal?"No other placement is":"None of your natal placements are"} here.</p>`}`);
+    if(!b.natal&&chartFor(b).chart.length)at.push(`<h2>Natal contacts</h2>${x.natal.length?list(x.natal):"<p>None of your natal placements are here.</p>"}`);
     parts.push(...at.map(t=>`<section>${t}</section>`));
     if(x.spans.length){
       const total=x.spans.reduce((t,s)=>t+s.len,0), step=total>20?.5:.125;
@@ -79,6 +79,6 @@ function showBrought(){
     slide.oninput=tell;tell();
     $("closer").onclick=()=>{b.slide=+slide.value;b.chosen=along(b.place.spans,b.slide);showBrought();$("chosen").focus({preventScroll:true});$("chosen").scrollIntoView({block:"nearest"})};
   }
-  if(natal)$("out").insertAdjacentHTML("beforeend",`<section><button type="button" class="quiet" data-natal="all">See the whole chart</button><p><small>If you save this, the note will include this part of your birth chart.</small></p></section>`);
+  if(natal)$("out").insertAdjacentHTML("beforeend",`<section><p><small>If you save this, the note will include this part of your birth chart.</small></p></section>`);
   $("status").textContent=`Exploring ${b.original}.`;$("sheet").hidden=false;document.body.classList.add("read");refreshFile();
 }

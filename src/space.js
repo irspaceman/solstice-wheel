@@ -77,8 +77,9 @@ function seatSky(){                                                    // symbol
     let r=6.4;while(r>2.6&&taken.some(([x,y,far])=>Math.hypot(x-at(o.deg,r)[0],y-at(o.deg,r)[1])<far))r-=.5;
     o.goal=r;taken.push([...at(o.deg,r),1.08])}
 }
+let over=null;
 function moveSky(k){
-  const p=[];for(const o of signs15.values()){o.g=(o.g+((o.deg-o.g+540)%360-180)*k+360)%360;o.r+=(o.goal-o.r)*k;o.mesh.position.set(...at(o.g,o.r),.75);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)?1:.6)-m.opacity)*k;
+  const p=[];for(const o of signs15.values()){o.g=(o.g+((o.deg-o.g+540)%360-180)*k+360)%360;o.r+=(o.goal-o.r)*k;o.mesh.position.set(...at(o.g,o.r),.75);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)||over===o.name?1:.6)-m.opacity)*k;const big=o.size*(over===o.name?1.4:1),s=o.mesh.scale.x;o.mesh.scale.setScalar(s+(big-s)*Math.min(1,k*3));
     p.push(...at(o.g,7.42),.6,...at(o.g,Math.min(7.1,o.r+.5)),.6)}
   leads.geometry.setAttribute("position",new T.Float32BufferAttribute(p,3));
 }
@@ -127,7 +128,7 @@ function weave(p){
   for(const o of [...web.children]){web.remove(o);o.geometry.dispose();o.material.dispose()}
   lit=p?new Set(p.bodies):null;webT=0;if(!p)return;
   for(const e of p.edges){const a=V(...at(e.from,7.2),.45),b=V(...at(e.to,7.2),.45),l=a.distanceTo(b);
-    for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.hard?"#f0906a":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
+    for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.hard?"#f0906a":e.minor?"#f0d890":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
       m.userData.o=o;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
 }
 const showWeb=()=>web.children.forEach(m=>{m.material.opacity=m.userData.o*webT});
@@ -370,21 +371,23 @@ const api={
   sky(list,natal){for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
     for(const {name,deg,path,small} of list){let o=signs15.get(name);
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
-        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh})}
+        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,size:small?.86:1})}
       o.mesh.material.color.set(natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},
+  point(name){if(over===name)return;over=name;now()},                    // one symbol, raised under the pointer
   close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
   zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},
   pan(x,y){if(!near)return;goal.x+=x;goal.y+=y;hold();Object.assign(view,goal);now()},
-  near(x,y){let best=null,d=view.r*.075;for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best={body:o.name}}}
+  near(x,y){let best=null,d=Math.max(14,view.r*.075);for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best={body:o.name}}}
     if(best)return best;
     for(const [k,cast,size] of [[S,"Yang",.09],[M,"Yin",.062]])if(k.g.visible){const p=k.g.getWorldPosition(V()).project(cam);if(Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y)<view.r*size)return {cast}}
     // the hexagrams: on the scale the line is told by the degree, among the bars by the height, and on a name it is all six
-    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),cam);const m=wheel.matrixWorld.clone().invert(),o=ray.ray.origin.clone().applyMatrix4(m),q=ray.ray.direction.clone().transformDirection(m),t=(FACE-o.z)/q.z,X=o.x+q.x*t,Y=o.y+q.y*t,r=Math.hypot(X,Y);
-    if(r<10.15||r>12.8)return null;
-    const arc=((Math.atan2(Y,X)/Math.PI*180+90+180)%360+360)%360/5.625,ring=Math.floor(arc);
-    return {ring,line:r<FOOT-RISE/2?Math.floor((arc-ring)*6)+1:r<FOOT+5.5*RISE?Math.floor((r-FOOT)/RISE+.5)+1:null}},
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),cam);const m=wheel.matrixWorld.clone().invert(),o=ray.ray.origin.clone().applyMatrix4(m),q=ray.ray.direction.clone().transformDirection(m),t=(FACE-o.z)/q.z,X=o.x+q.x*t,Y=o.y+q.y*t,r=Math.hypot(X,Y),deg=((Math.atan2(Y,X)/Math.PI*180-180)%360+360)%360;
+    if(r<7.5||r>12.8)return null;
+    if(r<10.15)return {sign:Math.floor(deg/30)%12,deg};
+    const arc=(deg+90)%360/5.625,ring=Math.floor(arc);
+    return {ring,deg,line:r<FOOT-RISE/2?Math.floor((arc-ring)*6)+1:r<FOOT+5.5*RISE?Math.floor((r-FOOT)/RISE+.5)+1:null}},
   cast(a,b,fresh){
     if(run)run.end();
     // Yin (b) goes first and Yang (a) sets out from where it lies. An older cast may hold Yang alone.

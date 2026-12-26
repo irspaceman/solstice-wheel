@@ -88,14 +88,14 @@ const isYang=(v,line)=>!!(v>>(6-line)&1);
 const restsOn=d=>{const {v,line}=seat(d), {n}=hex(v);return {n,v,line,text:`line ${line} of hexagram ${n}, ${names[n-1]}`}};
 // The sky moves the lines: a planet in aspect to the cast degree changes the line it is sitting on itself.
 // Coins and yarrow stalks move 1.5 lines a cast on average. The planets alone, at 3.5°, move 1.4. Chiron and the
-// asteroids (and Lilith) have a narrow orb, and the four goddesses move one line between them, which brings the average to 1.5.
+// asteroids (and Lilith and the nodes) have a narrow orb, and the four goddesses move one line between them, which brings the average to 1.52. The nodes make it 1.55.
 const ASPECTS=[[0,"conjunct"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposite"]], LINE_ORB=3.5, MINOR_ORB=.75;
 const lineOrb=body=>minor.includes(body)?MINOR_ORB:LINE_ORB;
 // Every body in aspect to a degree. corner: which way round the wheel it stands from there, 0 to 300; exact: where the aspect would be perfect.
-// now: the sky, or a birth chart, which can also hold the Ascendant and Midheaven
-function contacts(d,now){
+// now: the sky, or a birth chart, which can also hold the Ascendant and Midheaven. orb: one for every body, in place of those that move lines
+function contacts(d,now,orb=null){
   return points.flatMap(body=>{
-    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=lineOrb(body));
+    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=(orb??lineOrb(body)));
     if(!hit)return [];
     const corner=hit[0]%180&&mod(now[body]-d)>180?360-hit[0]:hit[0];
     return [{body,aspect:hit[1],off:Math.abs(apart-hit[0]),line:seat(now[body]).line,corner,exact:mod(d+corner)}];
@@ -118,7 +118,7 @@ function reading(d,now){
 const degName=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}° (wheel degree ${Math.floor(d)+1})`;
 
 const planets="Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn,Uranus,Neptune,Pluto".split(",");
-const goddesses=["Ceres","Pallas","Juno","Vesta"], minor=["Chiron",...goddesses,"Lilith"], bodies=[...planets,...minor];
+const goddesses=["Ceres","Pallas","Juno","Vesta"], nodes=["North Node","South Node"], minor=["Chiron",...goddesses,"Lilith",...nodes], bodies=[...planets,...minor];
 const points=[...planets,"Ascendant","Midheaven",...minor];
 const outer=["Jupiter","Saturn","Uranus","Neptune","Pluto","Chiron"];
 // JPL approximate elements (1800-2050): a,e,I,L,peri,node, then change per century
@@ -148,6 +148,9 @@ function lilith(T){
   const far=263.3532465+4069.0137287*T-.01032*T*T-T**3/80053, node=125.0445479-1934.1362891*T+.0020754*T*T, u=far-node;
   return mod(node+Math.atan2(sin(u)*cos(5.145396),cos(u))/R);
 }
+// The mean north node: where the Moon's path rises through the zodiac. It moves backwards, about 19° a year. The south node is always exactly
+// opposite, and opposite degrees fall on the same line of their hexagrams, so the two always stand on one line and move it together.
+const node=T=>mod(125.0445479-1934.1362891*T+.0020754*T*T+T**3/467441);
 // a, e, inclination, mean anomaly, argument of perihelion, node
 function onOrbit(a,e,I,anomaly,p,O){
   const M=mod(anomaly)*R;let E=M;
@@ -163,6 +166,7 @@ function sky(date){
       const M=134.963+477198.868*T,D=297.850+445267.112*T;
       out[n]=mod(218.316+481267.881*T+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(357.529+35999.05*T)-.114*sin(2*(93.272+483202.018*T)));
     }else if(n==="Lilith")out[n]=lilith(T);
+    else if(nodes.includes(n))out[n]=mod(node(T)+(n==="South Node"?180:0));
     else{
       const P=n==="Sun"?[0,0]:minor.includes(n)?small(n,T):helio(n,T);
       out[n]=mod(Math.atan2(P[1]-E[1],P[0]-E[0])/R+1.397*T);
@@ -183,7 +187,7 @@ function starsNear(d,date){
   const T=(date/864e5+2440587.5-2451545)/36525;
   return Object.entries(STARS).map(([name,[lon,theme]])=>{const at=mod(lon+1.397*T);return {name,theme,at,off:gap(d,at)}}).filter(s=>s.off<=STAR_ORB);
 }
-const fmt=d=>{const m=Math.floor(mod(d)*60);return `${Math.floor(m/60)%30} ${signs[Math.floor(m/1800)]} ${String(m%60).padStart(2,"0")}`};
+const fmt=d=>{const m=Math.floor(mod(d)*60+1e-6)%21600;return `${Math.floor(m/60)%30} ${signs[Math.floor(m/1800)]} ${String(m%60).padStart(2,"0")}`};
 function parse(t){
   const n=(t.match(/\d+(\.\d+)?/g)||[]).map(Number), w=t.match(/[a-z]{3,}/i);
   if(!n.length)return null;
@@ -201,19 +205,19 @@ function aspect(a,b){
 }
 
 // the lines in words
-const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degree, nor Chiron, Lilith or an asteroid within ${MINOR_ORB}°, so no line moves. Read this hexagram on its own.`;
+const still=`Still. No planet is within ${LINE_ORB}° of an aspect to this degree, nor Chiron, Lilith, an asteroid or a lunar node within ${MINOR_ORB}°, so no line moves. Read this hexagram on its own.`;
 const cause=m=>`${theName(m.body)}, ${m.aspect} (${m.off.toFixed(1)}° off)`;
 // one entry per moving line, with every planet that moves it
 const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.line===line).map(cause).join("; ")}`);
 
 /* ---------- aspects to the sky, and the patterns they make ---------- */
 
-const theName=b=>["Sun","Moon","Ascendant","Midheaven"].includes(b)?"the "+b:b;
+const theName=b=>["Sun","Moon","Ascendant","Midheaven",...nodes].includes(b)?"the "+b:b;
 // one line for each body in aspect, closest first
-const aspectLines=(d,now)=>aspectList(d,now).map(x=>x.text);
-function aspectList(d,now){
+const aspectLines=(d,now,orb)=>aspectList(d,now,orb).map(x=>x.text);
+function aspectList(d,now,orb=null){
   const moving=movers(d,now).map(m=>m.body), voice=moving.find(b=>goddesses.includes(b));
-  return contacts(d,now).sort((a,b)=>a.off-b.off).map(c=>({body:c.body,text:`${c.aspect[0].toUpperCase()+c.aspect.slice(1)} ${theName(c.body)} at ${fmt(now[c.body])}: exact at ${fmt(c.exact)}, ${c.off.toFixed(1)}° off. ${moving.includes(c.body)?`Moves line ${c.line}.`:`Moves no line, as ${voice} is closer.`}`}));
+  return contacts(d,now,orb).sort((a,b)=>a.off-b.off).map(c=>({body:c.body,text:`${c.aspect[0].toUpperCase()+c.aspect.slice(1)} ${theName(c.body)} at ${fmt(now[c.body])}: exact at ${fmt(c.exact)}, ${c.off.toFixed(1)}° off. ${moving.includes(c.body)?`Moves line ${c.line}.`:c.off>lineOrb(c.body)?"Too wide to move a line.":`Moves no line, as ${voice} is closer.`}`}));
 }
 // The corners that must be filled for each pattern, counted round the wheel from the cast, which is itself a corner.
 const PATTERNS=[
@@ -223,30 +227,95 @@ const PATTERNS=[
   ["Mystic rectangle",[[60,180,240],[120,180,300]],"two oppositions held together by trines and sextiles"],
   ["Grand trine",[[120,240]],"a closed circle of support, easy to rest in"],
   ["T-square",[[90,270],[90,180],[180,270]],"an opposition that presses on the point between"]];
+// Patterns made with minor aspects: the inconjunct (150°), quintile (72°), biquintile (144°) and semi-square (45°). They are only named and drawn.
+// These aspects are not in ASPECTS, so they never move a line. Corners are counted from the tip or middle, where there is one.
+// orb: for every placement alike, as Chiron's or a node's narrow orb would hide most of theirs. most: how far a chosen orb can widen it, because
+// a biquintile and an inconjunct are only 6° apart.
+const MINOR_PATTERNS=[
+  ["Grand quintile",[72,144,216,288],"a rare five-pointed star, of gifts that feed one another",{orb:2,most:3}],
+  ["Yod",[150,210],"two that work well together both press on the tip, which has to keep adjusting",{orb:3,most:10,tip:"at the tip"}],
+  ["Golden yod",[144,216],"two creative gifts that find their outlet at the tip",{orb:2,most:3,tip:"at the tip"}],
+  ["Quintile triangle",[72,288],"a creative gift, carried by the one in the middle",{orb:2,most:3,tip:"in the middle"}],
+  ["Semi-square triangle",[45,315],"a square with its friction gathered in the middle, small but persistent",{orb:2,most:3,tip:"in the middle"}]];
+const CAST="this cast";
 // Only the largest patterns: a grand cross is not also reported as three T-squares.
 function patternsAt(d,now){
   const all=contacts(d,now), full=new Set(all.map(c=>c.corner));
   const found=PATTERNS.flatMap(([name,shapes,meaning])=>shapes.filter(s=>s.every(c=>full.has(c))).map(corners=>({name,corners,meaning})));
-  return found.filter(p=>!found.some(q=>q.corners.length>p.corners.length&&p.corners.every(c=>q.corners.includes(c)))).map(p=>{
+  const large=found.filter(p=>!found.some(q=>q.corners.length>p.corners.length&&p.corners.every(c=>q.corners.includes(c)))).map(p=>{
     const at=p.corners.map(c=>all.filter(x=>x.corner===c)), missing=p.name==="T-square"?[90,180,270].find(c=>!p.corners.includes(c)):null;
     return {...p,at,lines:[...new Set(at.flat().map(x=>x.line))].sort(),open:missing===null?null:mod(d+missing)};
   });
-}
-const patternLines=(d,now)=>patternsAt(d,now).map(p=>`${p.name} with ${join(p.at.map(g=>g.map(x=>theName(x.body)).join(" or ")))}, ${p.lines.length>1?`on lines ${join(p.lines)}`:`all on line ${p.lines[0]}`}: ${p.meaning}.${p.open===null?"":` The open corner, which would make it a grand cross, is ${fmt(p.open)}.`}`);
-// Every pattern in a birth chart, once each. from and i find it again with patternsAt, seen from that placement.
-function chartPatterns(chart){
-  const seen=new Set;
-  return Object.keys(chart).flatMap(from=>{
-    const rest={...chart};delete rest[from];
-    return patternsAt(chart[from],rest).flatMap((p,i)=>{
-      const who=[from,...p.at.map(g=>[...g].sort((a,b)=>a.off-b.off)[0].body)], key=p.name+[...who].sort();
-      if(seen.has(key))return [];seen.add(key);
-      return [{from,i,name:p.name,who,text:`between ${join(who.map(theName))}: ${p.meaning}.${p.open===null?"":` The open corner is ${fmt(p.open)}.`}`}];
-    });
+  const small=shapesIn({[CAST]:d,...now},[],null,CAST).map(p=>{
+    const at=p.slots.filter(s=>s[0]!==CAST).map(s=>s.map(body=>({body,line:seat(now[body]).line})));
+    return {name:p.name,meaning:p.meaning,at,lines:[...new Set(at.flat().map(x=>x.line))].sort(),open:null,edges:p.edges,words:`${p.name} ${p.text} Its minor aspects move no lines.`};
   });
+  return [...large,...small];
 }
-// The lines of a pattern, as pairs of degrees: from the cast and between the planets. hard: a square or an opposition.
+const patternLines=(d,now)=>patternsAt(d,now).map(p=>p.words??`${p.name} with ${join(p.at.map(g=>g.map(x=>theName(x.body)).join(" or ")))}, ${p.lines.length>1?`on lines ${join(p.lines)}`:`all on line ${p.lines[0]}`}: ${p.meaning}.${p.open===null?"":` The open corner, which would make it a grand cross, is ${fmt(p.open)}.`}${bothNodes(p.name,p.at.flat().map(x=>x.body))}`);
+// Every pattern in a birth chart, once each. orb: how close every aspect in it must be, for all placements alike; without one, 3.5°.
+// Placements that could stand in for each other at one corner share it: [["Sun","Mercury"],["Mars"],["Pluto"]].
+const chartPatterns=(chart,orb=null)=>shapesIn(chart,PATTERNS,orb);
+// large: which of PATTERNS to look for beside the minor ones. must: a placement every pattern has to include
+function shapesIn(chart,large,orb=null,must=null){
+  const all=Object.keys(chart), seen=new Set;
+  let found=[];
+  for(const [name,shapes,meaning,own] of [...large,...MINOR_PATTERNS.map(([n,s,m,o])=>[n,[s],m,o])])for(const shape of shapes)for(const from of all){
+    const corners=[0,...shape], limit=own?orb===null?own.orb:Math.min(orb,own.most):orb??LINE_ORB, near=(a,b,c)=>gap(chart[b]-chart[a],c)<=limit+1e-9;
+    (function fill(who){
+      if(who.length<corners.length){for(const n of all)if(!who.includes(n)&&who.every((w,i)=>near(w,n,corners[who.length]-corners[i])))fill([...who,n]);return}
+      if(must&&!who.includes(must))return;
+      const key=name+[...who].sort();if(seen.has(key))return;seen.add(key);
+      // a corner is known by the aspects it makes to the others, such as the point of a T-square, square to both
+      found.push({name,meaning,tip:own?.tip,slots:who.map((w,i)=>({corner:corners[i],role:corners.map(c=>gap(c,corners[i])).sort((x,y)=>x-y).join(),who:[w]}))});
+    })([from]);
+  }
+  const names=p=>p.slots.flatMap(s=>s.who);
+  found=found.filter(p=>!found.some(q=>q.slots.length>p.slots.length&&names(p).every(n=>names(q).includes(n))));
+  const id=s=>s.role+":"+[...s.who].sort();
+  // repeated until nothing changes, as one merge can make another possible
+  for(let more=true;more;){more=false;for(let i=0;i<found.length;i++)for(let j=i+1;j<found.length;j++){
+    const p=found[i], q=found[j];if(p.name!==q.name)continue;
+    const mine=p.slots.filter(s=>!q.slots.some(x=>id(x)===id(s))), other=q.slots.filter(s=>!p.slots.some(x=>id(x)===id(s)));
+    if(mine.length!==1||other.length!==1||mine[0].role!==other[0].role)continue;
+    mine[0].who=[...new Set([...mine[0].who,...other[0].who])];found.splice(j,1);j=i;more=true;
+  }}
+  return found.map(p=>{
+    const at=p.slots.map(s=>chart[s.who[0]]), tip=p.name==="T-square"?p.slots.findIndex(s=>s.role==="0,90,90"):-1;
+    const edges=at.flatMap((from,i)=>at.slice(i+1).map((to,j)=>{const x=gap(p.slots[i].corner,p.slots[i+1+j].corner);return {from,to,hard:x===90||x===180,minor:!ASPECTS.some(([a])=>a===x)}}));
+    const say=s=>s.who.map(theName).join(" or ");
+    if(p.tip){                                                          // the tip or middle is always the first corner
+      const [top,...rest]=p.slots;
+      return {name:p.name,meaning:p.meaning,slots:p.slots.map(s=>s.who),who:names(p),edges,text:`with ${say(top)} ${p.tip}, between ${join(rest.map(say))}: ${p.meaning}.${p.name==="Yod"?` The point opposite the tip, where it can find release, is ${fmt(at[0]+180)}.`:""}`};
+    }
+    return {name:p.name,meaning:p.meaning,slots:p.slots.map(s=>s.who),who:names(p),edges,text:`between ${join(p.slots.map(say))}: ${p.meaning}.${tip<0?"":` The open corner is ${fmt(at[tip]+180)}.`}${bothNodes(p.name,names(p))}`};
+  }).sort((x,y)=>y.slots.length-x.slots.length);
+}
+const bothNodes=(name,who)=>name==="T-square"&&nodes.every(n=>who.includes(n))?" The two nodes are always opposite, so this is a square to both ends of the nodal path.":"";
+// a placement is not in aspect to itself, nor one node to the other, as they are opposite in every chart
+const itself=(n,own)=>n===own||nodes.includes(n)&&nodes.includes(own);
+const without=(map,name)=>Object.fromEntries(Object.entries(map).filter(([n])=>!itself(n,name)));
+// Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
+function chartHexagrams(chart){
+  const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);
+  const put=(list,h,x)=>{let e=list.find(e=>e.h.n===h.n);if(!e)list.push(e={h,on:[]});e.on.push(x)};
+  for(const [name,d] of Object.entries(chart)){const r=reading(d,without(chart,name));put(rest,r.now,{name,line:seat(d).line});if(r.next)put(next,r.next,{name,from:r.now.n});else still.push(name)}
+  for(const l of [rest,next])l.sort((a,b)=>b.on.length-a.on.length||ring(a.h.n)-ring(b.h.n));
+  return {rest,next,still};
+}
+// Three or more placements within 5°, all of them counted alike.
+const STELLIUM=5;
+function stelliums(chart){
+  const here=Object.keys(chart), groups=here.map(a=>here.filter(b=>mod(chart[b]-chart[a]+1e-9)<=STELLIUM+2e-9).sort((x,y)=>mod(chart[x]-chart[a]+1e-9)-mod(chart[y]-chart[a]+1e-9))).filter(g=>g.length>2);
+  return groups.filter((g,i)=>!groups.some((h,j)=>i!==j&&g.every(n=>h.includes(n))&&(h.length>g.length||j<i))).map(who=>{
+    const from=chart[who[0]], to=chart[who.at(-1)], hexagrams=[];      // in order along the wheel; 5° can touch no more than two
+    for(const n of who){const s=seat(chart[n]), h=hex(s.v);let e=hexagrams.find(x=>x.h.n===h.n);if(!e)hexagrams.push(e={h,on:[]});e.on.push({name:n,line:s.line})}
+    return {who,from,to,wide:mod(to-from),hexagrams};
+  }).sort((x,y)=>x.from-y.from);
+}
+// The lines of a pattern, as pairs of degrees: from the cast and between the planets. hard: a square or an opposition. minor: a minor aspect.
 function patternEdges(d,now,p){
+  if(p.edges)return p.edges;
   const spots=[[0,d],...p.corners.map((c,i)=>[c,now[[...p.at[i]].sort((a,b)=>a.off-b.off)[0].body]])];
   return spots.flatMap(([c,from],i)=>spots.slice(i+1).flatMap(([e,to])=>{const apart=gap(c,e);return ASPECTS.some(([a])=>a===apart)?[{from,to,hard:apart===90||apart===180}]:[]}));
 }
@@ -259,6 +328,7 @@ const GLYPHS={Sun:dot(12,12,8.5)+dot(12,12,.9),Moon:"M16 3.5A8.7 8.7 0 1 0 16 20
   Chiron:"M12 2V13.6M17.5 2.5L12 7.5L17.5 12.5"+dot(12,17.6,4),Ceres:"M7.5 5A5.7 5.7 0 1 1 12 14.3"+cross,Pallas:"M12 2L17 8L12 14L7 8ZM12 14"+cross,
   Juno:"M12 2"+cross+"M6.5 8H17.5M8 4L16 12M16 4L8 12",Vesta:"M4.5 11H8L12 20.5L16 11H19.5M12 13.5C8.5 10.5 11.5 7 12 3C12.5 7 15.5 10.5 12 13.5Z",
   Lilith:"M14.5 2A6.3 6.3 0 1 0 14.5 13.4A7.4 7.4 0 0 1 14.5 2ZM12 14"+cross,
+  "North Node":dot(6.5,18,2.7)+dot(17.5,18,2.7)+"M7.6 15.5C2.5 11 4 3.5 12 3.5C20 3.5 21.5 11 16.4 15.5","South Node":dot(6.5,6,2.7)+dot(17.5,6,2.7)+"M7.6 8.5C2.5 13 4 20.5 12 20.5C20 20.5 21.5 13 16.4 8.5",
   Ascendant:"M2.5 18L6.5 6L10.5 18M4 14H9M21 8.6A4.6 5.8 0 1 0 21 15.4",Midheaven:"M2.5 18V6L6.8 12.5L11 6V18M21.5 8.6A4 5.8 0 1 0 21.5 15.4"};
 const noAspects="No aspects to the sky at the time.";
 

@@ -13,12 +13,12 @@ Each cast lands on one of the wheel's 360 degrees. Its reading has a box for eac
 - **Tarot:** the card of that decan, its ruling planet and the sign's major arcana card. Every card names its planet, or says that it has none. [Cards and planets](#cards-and-planets) lists them.
 - **Yijing:** the hexagram at that degree, and its shadow from the opposite side of the wheel. Planets in aspect to your cast move its lines, and you see what it becomes. [How the lines move](#how-the-lines-move) explains this.
 - **Degree symbol:** the phrase for that degree from any set you use, once you have [added your copy](#your-degree-symbols).
-- **Season:** the quarter of the year at that degree, with its Western and Chinese associations, its solar term (one of 24 in the Chinese calendar), and whether yang or yin is growing. Aries opens spring, Cancer summer, Libra autumn and Capricorn winter. Choose the southern hemisphere under "Your seasons" to reverse them. The Chinese seasons begin about six weeks earlier, halfway between solstice and equinox. The signs, cards and hexagrams are the same in both hemispheres.
+- **Season:** the quarter of the year at that degree, with its Western and Chinese associations, its solar term (one of 24 in the Chinese calendar), and whether yang or yin is growing. Aries opens spring, Cancer summer, Libra autumn and Capricorn winter. Choose the southern hemisphere in Setup, under "Your seasons", to reverse them. The Chinese seasons begin about six weeks earlier, halfway between solstice and equinox. The signs, cards and hexagrams are the same in both hemispheres.
 - **Yin-Yang dialogue:** the aspect between your two casts, what their signs share, how their seasons follow each other, and their hexagrams compared line by line, with an open question to reflect on. You can also calculate their midpoint. A line moves in its hexagram where both casts show the same energy, yin or yang, before and after their own changes. If either cast is still, so is the midpoint.
-- **Aspects to the sky:** every planet in aspect to each cast, with its position, where the aspect would be exact and how far off it is. If they form a grand trine, T-square, grand cross, kite, mystic rectangle or grand sextile with your cast, it is named. A T-square also shows its open corner.
-- **The sky on the wheel:** the planets, Chiron, the asteroids and Lilith stand inside the ring at their degrees. "Show on the wheel" beside a pattern draws it between them: cool lines for trines and sextiles, warm lines for squares and oppositions. "Look closer at the wheel" fills the window with it. Scroll, pinch or use + and − to zoom, drag to move, and point at a symbol to name it.
+- **Aspects to the sky:** every planet in aspect to each cast, with its position, where the aspect would be exact and how far off it is. If they form a grand trine, T-square, grand cross, kite, mystic rectangle or grand sextile with your cast, it is named. A T-square also shows its open corner. Patterns of minor aspects are named too: see [below](#patterns-of-minor-aspects).
+- **The sky on the wheel:** the planets, Chiron, the asteroids, Lilith and the lunar nodes stand inside the ring at their degrees. "Show on the wheel" beside a pattern draws it between them: cool lines for trines and sextiles, warm lines for squares and oppositions, gold lines for minor aspects. "Look closer at the wheel" fills the window with it. Scroll, pinch or use + and − to zoom, drag to move, and point at a symbol to name it.
 - **The hexagrams on the wheel:** all 64 stand around the outside, with line 1 nearest the stone. Each planet and cast lights the line it rests on, planets in cream, Yang in gold and Yin in blue. Look closer and zoom in to see a numbered scale with the exact degree marked, and the hexagrams' names. Point at or tap a planet, a cast or any line to read its line, degrees and what stands there.
-- **Considerations:** contacts with the planets, Chiron, the asteroids and Lilith now, and with your birth chart if you enter one. A Yang or Yin cast within 2° of Algol, Aldebaran, Sirius, Regulus, Spica or Antares also names that fixed star. Stars never move lines.
+- **Considerations:** contacts with the planets, Chiron, the asteroids, Lilith and the lunar nodes now, and with your birth chart if you enter one. A Yang or Yin cast within 2° of Algol, Aldebaran, Sirius, Regulus, Spica or Antares also names that fixed star. Stars never move lines.
 
 ## How the lines move
 
@@ -35,13 +35,27 @@ How close the aspect must be:
 | Body | Within |
 |---|---|
 | Sun, Moon and planets | 3.5° |
-| Chiron, Ceres, Pallas, Juno, Vesta and mean Black Moon Lilith | 0.75° |
+| Chiron, Ceres, Pallas, Juno, Vesta, mean Black Moon Lilith and the mean North and South Nodes | 0.75° |
 
-Ceres, Pallas, Juno and Vesta act together: only the closest to exact moves a line. Several planets on the same line move it once. If nothing is close enough, the hexagram is still. These distances were chosen so that a cast averages about 1.5 moving lines, as coins and yarrow stalks do.
+Ceres, Pallas, Juno and Vesta act together: only the closest to exact moves a line. The lunar nodes are always exactly opposite, and opposite degrees always fall on the same line number, so the two nodes move one line together. They count in patterns too. Because they always oppose each other, any planet square to one is square to both, and is shown as a T-square with the nodes. Several planets on the same line move it once. If nothing is close enough, the hexagram is still. These distances were chosen so that a cast averages about 1.55 moving lines, close to the 1.5 that coins and yarrow stalks give.
 
 This rule belongs to this wheel and is not a traditional method. Moving lines are highlighted on the hexagram they move in, and the hexagram it becomes is left plain.
 
 The line your cast itself rests on is shown on the outer ring and beside its degree. It does not move unless a planet moves it.
+
+### Patterns of minor aspects
+
+Inconjuncts (150°), quintiles (72°), biquintiles (144°) and semi-squares (45°) never move a line. They are named only when they form one of these patterns, in casts and in your birth chart:
+
+| Pattern | Made of | Within |
+|---|---|---|
+| Yod | Two placements in sextile, both inconjunct a third at the tip | 3° |
+| Golden yod | Two in quintile, both biquintile a third at the tip | 2° |
+| Quintile triangle | Two in biquintile, both quintile one in the middle | 2° |
+| Grand quintile | Five placements, each 72° from the next | 2° |
+| Semi-square triangle | Two in square, both semi-square one in the middle | 2° |
+
+These distances are the same for every placement, Chiron and the nodes included, and apply to every aspect in the pattern. A yod also shows the point opposite its tip.
 
 ## Cards and planets
 
@@ -59,7 +73,7 @@ Some modern decks give Uranus, Neptune and Pluto to The Fool, The Hanged Man and
 
 ## Your degree symbols
 
-Some astrologers use a set of symbols with one phrase for each degree of the zodiac, such as the Sabian or Chandra symbols. Published sets belong to their authors, so none is part of this project. Open "Your degree symbols" to add phrases from your own copy of any set, or phrases you wrote yourself, by pasting them or choosing a text file:
+Some astrologers use a set of symbols with one phrase for each degree of the zodiac, such as the Sabian or Chandra symbols. Published sets belong to their authors, so none is part of this project. Open "Your degree symbols" in Setup to add phrases from your own copy of any set, or phrases you wrote yourself, by pasting them or choosing a text file:
 
 ```
 Aries 1: the phrase for the first degree
@@ -80,7 +94,40 @@ You see the cards, hexagrams, planets and aspects found there, and can open any 
 
 ## Review your birth chart
 
-Once your chart is entered, open "Review your birth chart" to read all of it, one placement or one sign as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The whole chart also lists its major patterns and the sky's closest contacts. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects use the same closeness as casts: 3.5°, or 0.75° for Chiron, the asteroids and Lilith.
+Once your chart is entered in Setup, open "Review your birth chart" to read your whole chart, one placement or one sign. The whole chart is in five tabs: **Placements**, **Hexagrams**, **Patterns**, **Nodal Path** and **Sky now**, which lists the sky's closest contacts with your chart. A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
+
+### Hexagrams
+
+Every hexagram your placements rest in, with the line each one rests on. Those shared by several placements come first. Below them are the hexagrams they become when the rest of your chart moves their lines.
+
+### Nodal Path
+
+Choose "Nodal Path" to read the two lunar nodes of your birth chart in full: first the South Node, "Where you're coming from", then the North Node, "Where you're going". Each has its cards, hexagram, degree symbol, season and aspects within your chart. Only your birth chart moves their lines, so the reading does not change with the sky.
+
+"Fill planets" gives the mean nodes. If you prefer the true node, which can differ by up to about 1.7°, type its position and the other node is filled in.
+
+### Patterns and stelliums
+
+"Aspect orb in degrees" sets how close an aspect must be, up to 10°, for every placement alike. It applies to patterns and to the aspects listed for each placement. Left empty, it is 3.5°, with 3° for yods and 2° for quintile and semi-square patterns. Placements that could fill the same corner are listed together, as in "the Sun or Mercury". Yods follow your number too. Quintile and semi-square patterns stop at 3°, because a biquintile and an inconjunct are only 6° apart. The number is remembered on your device and never affects casts or moving lines.
+
+A stellium is three or more placements within 5° of each other, whatever the orb. Every placement counts, Chiron, the asteroids, Lilith, the nodes and the angles included. It is shown with its hexagram, or both when it spans two, and the line each placement rests on.
+
+## Touching the wheel
+
+Click or tap the wheel itself, in the 3D view, the still view or the close view. With a mouse, a label first says what a click will do. It depends on where you are:
+
+| Where you are | What you touch | What happens |
+|---|---|---|
+| Before or after a cast | A planet, sign or hexagram | A small card about it, with a planet's aspect to your casts |
+| After a cast | The Yin or Yang sphere | Goes to that part of the reading |
+| Review your birth chart | A placement or a sign | Opens its full reading |
+| The Patterns tab | A placement | Shows a pattern or stellium it is in; again for the next |
+| Enter degrees by hand | The ring of signs or the hexagrams | Sets Yin, then Yang |
+| Bring your own reading | A sign or a hexagram | Fills in its card, hexagram or degree |
+| Looking back, Thread tab | A sign or a hexagram | Follows it through your notes |
+| Looking back, Wheel tab | One of your casts | Reads that cast again |
+
+Pointing at a placement's name in your chart also lights it on the wheel. In the close view, a finger names a thing first and a second tap opens it. While a cast is open, touching a birth chart placement shows its card and does not close your reading. Everything can still be reached from the menus and lists, without the wheel.
 
 ## Look back through your notes
 
@@ -109,6 +156,10 @@ Open it once from the new icon while you are online. After that it also works wi
 
 **If your phone gets warm:** scroll to the end of the menu and tap **Switch to the still view**. It replaces the moving 3D wheel with a flat drawing of the same wheel, with the hexagrams, planets and patterns. "Look closer at the wheel" works there too, with the same zoom, scale and names. Your choice is remembered on that device, and works on a computer too.
 
+**Setup**, at the top of the menu, holds everything you may want to do once before casting: your birth chart, your seasons, your degree symbols and Obsidian. All of it is optional. Under Obsidian you can name your vault and folder and send a test note, so that your browser asks its questions then and not after a reading.
+
+Your browser remembers all of this on your device, separately for each browser and for the online and downloaded wheel, until its site data is cleared. **Save my setup** writes a copy as a note in Obsidian or as a file, and **Load my setup** reads it back, in another browser or on your phone. The note is plain text that you can edit. It holds your placements, orbs, hemisphere, degree symbols and Obsidian settings, but never your birth date and time. Loading replaces only what the note holds, and asks first if that would overwrite placements or symbols. If your vault is shared or synced, the note is too.
+
 To keep a reading, use **Save to Obsidian** if you have the Obsidian app, **Save file**, or **Copy** to paste it into any notes app.
 
 ## On a computer
@@ -132,7 +183,7 @@ On Windows, use `python` instead of `python3`. The page opens in your browser wi
 
 ## The notes
 
-Notes are filed by date and named after the question, such as `2026/December/2026-12-23 2327 - Should I take the new role.md`. "Saving options" lets you pick another folder style. An existing note is never overwritten.
+Notes are filed by date and named after the question, such as `2026/December/2026-12-23 2327 - Should I take the new role.md`. Setup lets you pick another folder style, under Obsidian. An existing note is never overwritten.
 
 Each note starts with properties that Obsidian can search and sort:
 
@@ -151,12 +202,12 @@ Each note starts with properties that Obsidian can search and sort:
 | `sun_moon_aspect` | `conjunction`, `sextile`, `square`, `trine`, `opposition` or `none` |
 | `midpoint_longitude` | Only if you calculated the midpoint. Exactly opposite casts have two |
 | `midpoint_changing_lines`, `midpoint_resulting_hexagram` | The midpoint's own moving lines, and what they make of its hexagram |
-| `line_rule` | `sky-lilith` when planets, Chiron, the asteroids and Lilith moved the lines; `sky-asteroids` for casts from before Lilith was added; `sky` when only planets did; `degree` for the first version, which always moved one |
+| `line_rule` | `sky-nodes` when planets, Chiron, the asteroids, Lilith and the lunar nodes moved the lines; `sky-lilith` for casts from before the nodes were added; `sky-asteroids` for casts from before Lilith was added; `sky` when only planets did; `degree` for the first version, which always moved one |
 | `degree_precision` | Only on updated older notes, which recorded whole degrees |
 
 The Yang and Yin casts used to be called Sun and Moon. The properties keep the names `sun_` and `moon_`, so searches find old and new notes together. The `sun_` properties are empty for a Yin-only cast.
 
-Until December 2026 Yang was cast first, for the situation, and Yin second. Those notes are not changed: they are still read and revisited in the order they were cast, and only their `moon_` properties can be empty. The text lists the planets' positions, so the moving lines can be checked later. Your birth date is never written, and your chart is not either, only the contacts it makes. The exception is a birth chart review you choose to save, which includes the placement or sign you reviewed. If you share a note, remember that those contacts still hint at your chart.
+Until December 2026 Yang was cast first, for the situation, and Yin second. Those notes are not changed: they are still read and revisited in the order they were cast, and only their `moon_` properties can be empty. The text lists the planets' positions, so the moving lines can be checked later. Your birth date is never written in a reading's note, and your chart is not either, only the contacts it makes. The exception is a birth chart review you choose to save, which includes the placement or sign you reviewed. If you share a note, remember that those contacts still hint at your chart.
 
 A reading you brought is saved with the type `divination-expansion`. It has `read_at` (when you received it), `original_reading`, `original_kind`, `wheel_spans` or `wheel_degree`, and `chosen_longitude` if you opened a degree. A hexagram also has `original_hexagram`, `original_changing_lines` and `original_resulting_hexagram`.
 

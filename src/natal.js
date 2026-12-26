@@ -1,27 +1,30 @@
-// "Review your birth chart": the whole chart, one placement or one sign, read on the wheel as any other degree would be.
+// "Review your birth chart": the whole chart in tabs, one placement or one sign, read on the wheel as any other degree would be.
 // Nothing is cast, and nothing leaves the device. Loaded before app.js, which starts everything.
 const natalMap=()=>Object.fromEntries(natalChart().chart);
-const without=(map,name)=>Object.fromEntries(Object.entries(map).filter(([n])=>n!==name));
 // natal points to check against a reading; a placement is never in contact with itself
-const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>n!==b.natal),orb}};
-const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal)).map(t=>`In your chart: ${t}`):[];
+const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb}};
+const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
+
+// the pages of the review, in the order of their tabs
+const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["path","Nodal Path"],["sky","Sky now"]];
+const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div>`;
 
 // keeps the choices in step with what has been entered
 function fitNatal(){
   const have=natalChart().chart, was=$("nat").value, option=(v,t)=>`<option value="${v}">${t}</option>`;
-  $("nat").innerHTML=option("all","The whole chart")+(have.length?`<optgroup label="Your placements">${have.map(([n,d])=>option("point:"+n,`${n}, ${fmt(d)}`)).join("")}</optgroup>`:"")+`<optgroup label="Signs">${signs.map((s,i)=>option("sign:"+i,s)).join("")}</optgroup>`;
+  $("nat").innerHTML=`<optgroup label="Your whole chart">${PAGES.map(p=>option(...p)).join("")}</optgroup>`+(have.length?`<optgroup label="One placement">${have.map(([n,d])=>option("point:"+n,`${n}, ${fmt(d)}`)).join("")}</optgroup>`:"")+`<optgroup label="One sign">${signs.map((s,i)=>option("sign:"+i,s)).join("")}</optgroup>`;
   $("nat").value=was;if(!$("nat").value)$("nat").value="all";
   $("natempty").hidden=!!have.length;$("natgo").disabled=!have.length;
 }
 addEventListener("DOMContentLoaded",()=>{$("natform").onsubmit=e=>{e.preventDefault();if(!busy)reviewNatal($("nat").value)}});
 
-// pick: "all", "point:Venus" or "sign:4". again: the chart was edited while it was open, so keep the time and the journal
+// pick: one of PAGES, "point:Venus" or "sign:4". again: the chart was edited while it was open, so keep the time and the journal
 function reviewNatal(pick,again=false){
   const map=natalMap(), [kind,v]=pick.split(":"), b={kind:"natal",pick,lines:[],hexagram:null,chosen:null,words:"",place:{spans:[],why:""}};
   if(kind==="point"&&map[v]!=null){
     Object.assign(b,{natal:v,original:`Natal ${v} at ${fmt(map[v])}`,place:{spans:[],point:Math.round(map[v]*1e6)/1e6%360,why:`Your ${v} is here in your birth chart.`}});
   }else if(kind==="sign")Object.assign(b,{sign:+v,original:`${signs[v]} in your birth chart`,place:{spans:[span(v*30,30)],why:`${signs[v]} is the sign of ${majors[v]}.`}});
-  else Object.assign(b,{whole:true,pick:"all",original:"Your birth chart"});
+  else Object.assign(b,{whole:true,page:PAGES.some(p=>p[0]===kind)?kind:"all",original:"Your birth chart"});
   brought=b;shape=null;dial="natal";
   if(!again){staged=null;sun=moon=null;stamp=new Date();id=newId();notes=[];$("note").value="";$("done").textContent="";window.World?.clear()}
   showBrought();dress();buttons();
@@ -41,12 +44,62 @@ function becomings(d,now,own){
     :`<li class="calm"><p>${name[0].toUpperCase()+name.slice(1)} moves no line here.</p></li>`;
   return `<li><div class="hexagram two" aria-hidden="true">${bars}</div><div><small>Hexagram here</small><b>${here.n}, ${names[here.n-1]} <span lang="zh-Hant">${zhName}</span></b><p lang="zh-Hant">${text}</p><small>${here.tri}</small>${why}${shared}</div></li>${by.map(result).join("")}`;
 }
+// The Nodal Path: the two nodes of the birth chart, read from the chart alone. The sky now has no part in it.
+const PATH=[["South Node","Where you’re coming from"],["North Node","Where you’re going"]];
+const noNodes="<p>Your nodes are not entered yet. Open “Your birth chart” in Setup and either enter your birth date and time and choose “Fill planets”, or type one node’s position. The other is filled in for you.</p>";
+function pathPage(map){
+  if(map["South Node"]==null||map["North Node"]==null)return `<section><h2>Nodal Path</h2>${noNodes}</section>`;
+  return `<section><h2>Nodal Path</h2><p>Your lunar nodes as they stood at your birth. Only your birth chart moves their lines here, so this reading stays the same.</p><p><small>The nodes are always exactly opposite. Both rest on line ${seat(map["South Node"]).line}, and each one’s hexagram is the other’s shadow.</small></p></section>${PATH.map(([n,title])=>{
+    const d=map[n], rest=without(map,n), r=reading(d,rest), count=aspectList(d,rest,chartOrb()).length+chartPatterns(map,patternOrb()).filter(f=>f.who.includes(n)).length;
+    return `<section class="path"><h2>${title}</h2><p class="with">${icon(n)}<span>${n} at ${fmt(d)}</span></p>${degreeHead(r)}${tarotPart(r)}${yijingPart(d,hexesOf(r))}${phrasePart(d)}${seasonPart(d)}${fold("natalaspects","Aspects within your chart",count?`${count} found`:"none this close",aspectsPart("Natal@"+n,d,rest,"",true))}</section>`;
+  }).join("")}`;
+}
+/* patterns and stelliums in the birth chart, with an orb the person can choose for every placement alike */
+const patternOrb=()=>{const n=parseFloat(recall("wheelPatternOrb"));return n>0&&n<=10?n:null}, chartOrb=()=>patternOrb()??LINE_ORB;
+const shapeButton=(who,i)=>`<button type="button" class="quiet little" data-shape="${who}:${i}" aria-pressed="false">Show on the wheel</button>`;
+const shapeLine=(f,i)=>`<p class="shape"><b>${f.name}</b> ${f.text} ${shapeButton("Chart@",i)}</p>`;
+const groupWords=g=>`${join(g.who.map(theName))}, within ${g.wide.toFixed(1)}°.`, stelliumWords=g=>`Stellium of ${groupWords(g)}`;
+const placeLink=n=>`<button type="button" class="link" data-natal="point:${n}">${n}</button>`;
+// which placements rest on each line of a hexagram
+const restLines=on=>[1,2,3,4,5,6].filter(l=>on.some(x=>x.line===l)).map(l=>`<small class="change">Line ${l}: ${join(on.filter(x=>x.line===l).map(x=>placeLink(x.name)))}</small>`).join("");
+const heldBy=(label,{h,on})=>hexagram(label,h,on.map(x=>x.line),`<small>${h.tri}</small>${restLines(on)}`);
+function stelliumPart(g,i){
+  const two=g.hexagrams.length>1;
+  return box("Stellium",`${fmt(g.from)} to ${fmt(g.to)}`,`<p class="shape">${groupWords(g).replace(/^t/,"T")} ${shapeButton("Stellium@",i)}</p><p>${two?"It spans two hexagrams.":"It rests in one hexagram."} The coloured lines are the ones its placements rest on.</p>
+    <ul class="hexes">${g.hexagrams.map((e,k)=>heldBy(two?["First hexagram","Second hexagram"][k]:"Hexagram",e)).join("")}</ul>`);
+}
+// the patterns one placement belongs to, and any stellium it is in
+function natalShapes(own){
+  const map=natalMap();
+  return chartPatterns(map,patternOrb()).map((f,i)=>f.who.includes(own)?shapeLine(f,i):"").join("")+stelliums(map).map((g,i)=>g.who.includes(own)?`<p class="shape"><b>Stellium</b> of ${groupWords(g)} ${shapeButton("Stellium@",i)}</p>`:"").join("");
+}
+function patternSection(map){
+  const orb=patternOrb(), found=chartPatterns(map,orb).map(shapeLine), close=stelliums(map), MOST=10;
+  return `<section id="patterns"><h2>Patterns</h2>
+    <label>Aspect orb in degrees<input id="patorb" type="number" min="0.5" max="10" step="0.5" value="${orb??""}" placeholder="${LINE_ORB}"><small>${orb===null?`Empty: ${LINE_ORB}° for every placement, with 3° for yods and 2° for quintile and semi-square patterns.`:`Every aspect is within ${orb}°, for every placement alike.${orb>3?" Quintile and semi-square patterns stop at 3°.":""}`} Up to 10°. Lines still move only within the narrower distances used in casts.</small></label>
+    ${found.slice(0,MOST).join("")||"<p>No pattern at this orb.</p>"}${found.length>MOST?fold("morepatterns",`${found.length-MOST} more`,"",found.slice(MOST).join("")):""}
+    <h3>Stelliums</h3><p><small>Three or more placements within ${STELLIUM}°, whatever the orb above.</small></p>${close.map(stelliumPart).join("")||"<p>None in your chart.</p>"}</section>`;
+}
+function hexagramPage(map){
+  const {rest,next,still}=chartHexagrams(map), shared=rest.filter(e=>e.on.length>1), alone=rest.filter(e=>e.on.length===1), n=Object.keys(map).length, few=(k,one,many)=>`${k} ${k===1?one:many}`;
+  return `<section><h2>Hexagrams</h2><p>Your ${few(n,"placement rests","placements rest")} in ${few(rest.length,"hexagram","hexagrams")}. The coloured lines are the ones they rest on.</p>
+    ${shared.length?`<h3>Shared by several placements</h3><ul class="hexes">${shared.map(e=>heldBy(`${e.on.length} placements`,e)).join("")}</ul>`:""}
+    ${!shared.length?`<ul class="hexes">${alone.map(e=>heldBy("",e)).join("")}</ul>`:alone.length?fold("alonehex","Held by one placement",few(alone.length,"hexagram","hexagrams"),`<ul class="hexes">${alone.map(e=>heldBy("",e)).join("")}</ul>`):""}</section>
+    <section><h2>What they become</h2><p>Where the rest of your chart moves a placement’s lines, its hexagram becomes another. This stays the same for life.</p>${next.length?`<ul class="plain">${next.map(({h,on})=>`<li><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${zh[h.n-1][0]}</span></b>: from ${join(on.map(x=>`${placeLink(x.name)} (${x.from})`))}${rest.some(e=>e.h.n===h.n)?". Also held in your chart":""}</li>`).join("")}</ul>`:""}${still.length?`<p>Still: ${join(still.map(placeLink))}.</p>`:""}</section>`;
+}
+const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
+function placementPage(map){
+  const row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
+  return `<section><h2>Placements</h2><p>Choose one to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p>${GROUPS.map(([t,who])=>[t,who.filter(n=>map[n]!=null)]).filter(g=>g[1].length).map(([t,who])=>`<h3>${t}</h3><ul class="plain">${who.map(row).join("")}</ul>`).join("")}</section>`;
+}
+function skyPage(map){
+  const now=sky(stamp);
+  // each contact with one node is also one with the other, so only the north node is listed
+  const near=Object.entries(map).flatMap(([n,d])=>contacts(d,now).filter(c=>c.off<=1&&c.body!=="South Node"&&n!=="South Node").map(c=>({...c,n}))).sort((a,b)=>a.off-b.off);
+  return `<section><h2>The sky’s contacts with your chart now</h2>${near.length?`<p>Within 1°, closest first.</p><ul class="plain">${near.map(c=>`<li class="with">${icon(c.body)}<span>${theBody(c.body).replace(/^t/,"T")} at ${fmt(now[c.body])}, ${c.aspect} your natal ${placeLink(c.n)} (${c.off.toFixed(1)}° off)</span></li>`).join("")}</ul>`:"<p>None within 1°.</p>"}</section>`;
+}
 function showChart(){
-  const {chart}=natalChart(), map=Object.fromEntries(chart), now=sky(stamp), found=chartPatterns(map);
-  const near=chart.flatMap(([n,d])=>contacts(d,now).filter(c=>c.off<=1).map(c=>({...c,n}))).sort((a,b)=>a.off-b.off);
-  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${window.World?"":flatWheel(null,null,map)}
-    ${chart.length?`<p>Choose a placement to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p><ul class="plain">${chart.map(([n,d])=>{const r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span><button type="button" class="link" data-natal="point:${n}">${n}</button> at ${fmt(d)}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`}).join("")}</ul>`:"<p>No placements are entered.</p>"}</section>
-    <section><h2>Patterns in your chart</h2>${found.map(f=>`<p class="shape"><b>${f.name}</b> ${f.text} <button type="button" class="quiet little" data-shape="Natal@${f.from}:${f.i}">Show on the wheel</button></p>`).join("")||"<p>No major pattern, at the same closeness the casts use.</p>"}</section>
-    <section><h2>The sky’s contacts with your chart now</h2>${near.length?`<p>Within 1°, closest first.</p><ul class="plain">${near.map(c=>`<li class="with">${icon(c.body)}<span>${theBody(c.body).replace(/^t/,"T")} at ${fmt(now[c.body])}, ${c.aspect} your natal ${c.n} (${c.off.toFixed(1)}° off)</span></li>`).join("")}</ul>`:"<p>None within 1°.</p>"}</section>`;
-  $("journalbox").hidden=true;$("asked").hidden=true;$("status").textContent="Your birth chart.";$("sheet").hidden=false;document.body.classList.add("read");
+  const map=natalMap(), page=brought.page, any=Object.keys(map).length;
+  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage}[page](map):""}`;
+  $("journalbox").hidden=true;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");
 }

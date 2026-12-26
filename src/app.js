@@ -53,7 +53,7 @@ function seasonPart(d){
 function phrasePart(d,edit=false){
   const at=Math.floor(d), said=phraseAt(d);
   return box("Degree symbol",degreeTitle(d),said&&!edit?`<p class="phrase">${esc(said)}</p><button type="button" class="link" data-rephrase="${at}">Edit</button>`
-    :`<form class="phrasing" data-at="${at}"><label>${said?"Phrase for this degree":"Not added yet. Type the phrase from your copy, or add the whole list under “Your degree symbols”."}<input name="phrase" maxlength="400" autocomplete="off" value="${esc(said)}"></label><button class="quiet little">Keep this phrase</button></form>`,` data-phrase="${at}"`);
+    :`<form class="phrasing" data-at="${at}"><label>${said?"Phrase for this degree":"Not added yet. Type the phrase from your copy, or add the whole list in Setup, under “Your degree symbols”."}<input name="phrase" maxlength="400" autocomplete="off" value="${esc(said)}"></label><button class="quiet little">Keep this phrase</button></form>`,` data-phrase="${at}"`);
 }
 // a cast's aspects and contacts, with what matters most in the title
 function skyPart(who,d,now,lines=[],title="Sky"){
@@ -128,7 +128,7 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
       signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown&&!shown.bodies.includes(n)?" dim":""}" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
-    for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":"#8fd0c8"}" stroke-width="1.6"/>`}
+    for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":e.minor?"#e6cf8a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
   const resting=[...points.filter(n=>now?.[n]!=null).map(n=>({name:n,d:now[n],color:"#fff1d6"})),...[["Yang",a,"var(--sun)"],["Yin",b,"var(--moon)"]].filter(x=>x[1]!=null).map(([w,d,color])=>({name:w+" cast",d,color}))];
@@ -139,7 +139,12 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
 
 // "wheelChandra" is where they were kept while this was for one set only
 try{setPhrases(JSON.parse(recall("wheelPhrases")??recall("wheelChandra"))||{})}catch(e){}
-const phraseState=()=>{const n=Object.keys(PHRASES).length;$("phrasesis").textContent=n?`${n} of 360 added`:"Not added yet";$("phrasesclear").hidden=!n};
+const phraseState=()=>{const n=Object.keys(PHRASES).length;$("phrasesis").textContent=n?`${n} of 360 added`:"Not added yet";$("phrasesclear").hidden=!n;setupState()};
+// what has been set up so far, in a few words
+function setupState(){
+  const on=[["chartis","birth chart"],["phrasesis","degree symbols"],["vaultis","Obsidian"]].filter(([k])=>/added$|^Vault/.test($(k).textContent)).map(x=>x[1]), t=join(on);
+  $("setupis").textContent=t?`${t[0].toUpperCase()+t.slice(1)} added`:"Optional";
+}
 phraseState();
 // puts new phrases into whatever is being read, without disturbing anything typed there
 function keepPhrases(all){
@@ -158,6 +163,13 @@ $("phrasesadd").onclick=()=>addPhrases($("phrasestext").value);
 $("phrasesfile").onclick=()=>$("phrasesin").click();
 $("phrasesin").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>4e6)return $("phrasesmsg").textContent="That file is too large to be a list of phrases.";addPhrases(await f.text())};
 $("phrasesclear").onclick=()=>{if(confirm("Remove every degree symbol from this device?")){keepPhrases({});$("phrasesmsg").textContent="Removed."}};
+$("out").addEventListener("change",e=>{
+  if(e.target.id!=="patorb")return;
+  const v=e.target.value.trim(), n=v===""?null:Math.min(10,Math.max(.1,+v||.1));
+  remember("wheelPatternOrb",n===null?"":String(n));
+  if(shape?.who==="Chart@")shape=null;                                  // the list it pointed into has changed
+  $("patterns").outerHTML=patternSection(natalMap());dress();$("patorb").focus({preventScroll:true});
+});
 $("out").addEventListener("submit",e=>{
   if(!e.target.matches(".phrasing"))return;
   e.preventDefault();const at=e.target.dataset.at, words=e.target.phrase.value.trim(), all={...PHRASES};
@@ -173,6 +185,7 @@ function chartState(){
   const n=fields.filter(f=>parse(f.value)!=null).length, bad=fields.filter(f=>f.value&&parse(f.value)==null).length;
   fitNatal();
   $("chartis").textContent=bad?`${bad} could not be read`:n?`${n} of ${fields.length} placements added`:"Not added yet";
+  setupState();
 }
 try{const v=JSON.parse(recall("wheelChart"));
   // charts saved before the asteroids were a plain list: the first twelve fields in order, then the orb
@@ -185,7 +198,12 @@ $("fill").onclick=()=>{
   fields.forEach(f=>{if(k[f.dataset.p]!=null)f.value=fmt(k[f.dataset.p])});
   saveChart();again();
 };
-[...fields,$("orb")].forEach(f=>f.onchange=()=>{saveChart();again()});
+[...fields,$("orb")].forEach(f=>f.onchange=()=>{
+  // the nodes are always opposite, so entering one gives the other
+  const other=nodes.includes(f.dataset.p)&&fields.find(x=>x!==f&&nodes.includes(x.dataset.p)), d=parse(f.value);
+  if(other&&(d!=null||!f.value))other.value=d==null?"":fmt(d+180);
+  saveChart();again();
+});
 const hemiState=()=>$("hemiis").textContent=$("hemi").selectedOptions[0].textContent;
 if(recall("wheelHemisphere")==="south")$("hemi").value="south";
 hemiState();
@@ -193,7 +211,7 @@ $("hemi").onchange=()=>{remember("wheelHemisphere",hemisphere());hemiState();aga
 function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought)showBrought();else if(moon!=null)show();else dress()}
 
 const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
-let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast (or "Natal@Venus") and its place in patternsAt
+let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast (or "Chart@" or "Stellium@" for the birth chart) and its place in the list
 let dial="sky";                                         // whose planets stand on the wheel: "sky" or "natal"
 let staged=null;                                        // an older cast on the wheel while it is revisited: {path, sun, moon, now, said}
 const stage=()=>staged||{sun,moon,now:sky(stamp||new Date),said:stamp?"at the time of your reading":"now"};
@@ -201,22 +219,28 @@ const onWheel=()=>dial==="natal"?natalMap():stage().now;
 // what is drawn between the planets: a chosen pattern, or the aspects of the natal placement being read
 function drawn(){
   if(shape){
-    const st=stage(), own=shape.who.split("@")[1], now=own?without(natalMap(),own):st.now, d=own?natalMap()[own]:shape.who==="Yang"?st.sun:st.moon, p=d==null?null:patternsAt(d,now)[shape.i];
-    return p&&{edges:patternEdges(d,now,p),bodies:[...p.at.flat().map(x=>x.body),...own?[own]:[]],text:own?`Your birth chart: ${p.name} between ${join([own,...p.at.flat().map(x=>x.body)].map(theName))}.`:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`};
+    const st=stage(), now=st.now, d=shape.who==="Yang"?st.sun:st.moon;
+    if(shape.who==="Chart@"){const f=chartPatterns(natalMap(),patternOrb())[shape.i];return f?{edges:f.edges,bodies:f.who,text:`Your birth chart: ${f.name} ${f.text}`}:null}
+    if(shape.who==="Stellium@"){const g=stelliums(natalMap())[shape.i];return g?{edges:[],bodies:g.who,text:`Your birth chart: ${stelliumWords(g)}`}:null}
+    const p=d==null?null:patternsAt(d,now)[shape.i];
+    return p&&{edges:patternEdges(d,now,p),bodies:p.at.flat().map(x=>x.body),text:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`};
   }
   if(dial!=="natal"||looking||brought?.kind!=="natal")return null;
   const map=natalMap(), own=brought.natal;
-  if(own){const c=contacts(map[own],without(map,own));return {edges:c.filter(x=>x.corner).map(x=>({from:map[own],to:map[x.body],hard:x.aspect==="square"||x.aspect==="opposite"})),bodies:[own,...c.map(x=>x.body)],text:`Natal ${own} at ${fmt(map[own])}, with its aspects in your chart.`}}
+  if(own){const c=contacts(map[own],without(map,own),chartOrb());return {edges:c.filter(x=>x.corner).map(x=>({from:map[own],to:map[x.body],hard:x.aspect==="square"||x.aspect==="opposite"})),bodies:[own,...c.map(x=>x.body)],text:`Natal ${own} at ${fmt(map[own])}, with its aspects in your chart.`}}
+  if(brought.page==="path")return map[nodes[0]]==null?null:{edges:[{from:map["South Node"],to:map["North Node"],hard:false}],bodies:nodes,text:`Your Nodal Path, from ${fmt(map["South Node"])} to ${fmt(map["North Node"])}.`};
   const here=brought.sign==null?[]:Object.keys(map).filter(n=>Math.floor(map[n]/30)===brought.sign);
   return here.length?{edges:[],bodies:here,text:`${join(here)} in ${signs[brought.sign]}, in your birth chart.`}:null;
 }
 // puts the sky, and any chosen pattern, on the wheel
 function dress(){
+  unpeek();                                             // a card about the wheel as it was
   if(dial==="natal"&&!natalChart().chart.length){dial="sky";if(shape?.who.includes("@"))shape=null}
   const map=onWheel(), st=stage(), p=drawn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
   if(window.World){World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name)})),dial==="natal");World.pattern(p)}
-  else{const w=flatWheel(st.sun,st.moon,map,p);if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"");Flat.draw()}
+  else{const w=flatWheel(st.sun,st.moon,map,p).replace(/<title>.*?<\/title>/g,"");            // touch.js names what is pointed at
+    if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"");Flat.draw();relift()}
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
   caption();
 }
@@ -226,11 +250,12 @@ function pointed(hit){
   if(hit.body)return at(own+hit.body,map[hit.body]);
   const casts=[["Yang cast",st.sun],["Yin cast",st.moon]].filter(x=>x[1]!=null);
   if(hit.cast){const c=casts.find(x=>x[0].startsWith(hit.cast));return c?at(...c):""}
+  if(hit.sign!=null)return `${degreeSaid(hit.deg)}.`;
   const h=HEX_RING[hit.ring], all=[...points.filter(n=>map[n]!=null).map(n=>[own+n,map[n]]),...casts], where=hit.line?span(h.from+(hit.line-1)*.9375,.9375):span(h.from,5.625), here=all.filter(x=>inside(x[1],where));
   return `${hit.line?`Line ${hit.line} of hexagram`:"Hexagram"} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}${hit.line?`, ${isYang(h.v,hit.line)?"yang":"yin"}`:""}: ${spanWords(where)}.${here.length?` Here: ${here.map(([n,d])=>hit.line?n:`${n} (line ${seat(d).line})`).join(", ")}.`:""}`;
 }
 const caption=hit=>{const p=drawn(), said=hit&&pointed(hit);
-  $("lenstext").textContent=said||(p?p.text:`${dial==="natal"?"Your birth chart":`The sky ${stage().said}`}. Point at or tap a symbol, or a line of the hexagrams outside, to name it.`)};
+  $("lenstext").textContent=said||(p?p.text:`${dial==="natal"?"Your birth chart":`The sky ${stage().said}`}. Point at or tap a symbol, or a line of the hexagrams outside, to name it, and choose it to open it.`)};
 // in the still view, brings the wheel in the reading into sight, unless it is hidden because one already stands beside the reading
 function seeFlat(){
   const f=$("flat"), r=f?.getBoundingClientRect();if(r?.width&&(r.top<0||r.bottom>innerHeight))goTo(f);
@@ -251,7 +276,7 @@ const wheelView=()=>window.World||Flat;                 // Flat is the same clos
 function lens(on,from){
   if(document.body.classList.contains("close")===on)return;
   document.body.classList.toggle("close",on);document.documentElement.style.overflow=on?"hidden":"";$("lens").hidden=!on;
-  wheelView().close(on);caption();
+  wheelView().close(on);lensRest();caption();
   if(on){lensFrom=from;$("lensback").focus({preventScroll:true})}else lensFrom?.focus({preventScroll:true});
 }
 $("closer3d").onclick=e=>lens(true,e.currentTarget);
@@ -260,21 +285,25 @@ $("lensin").onclick=()=>wheelView().zoom(1.5);$("lensout").onclick=()=>wheelView
 addEventListener("keydown",e=>{if(!document.body.classList.contains("close"))return;
   if(e.key==="Escape")lens(false);else if(e.key==="+"||e.key==="=")wheelView().zoom(1.5);else if(e.key==="-")wheelView().zoom(1/1.5);
   else if(e.key.startsWith("Arrow")){wheelView().pan(...{ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key]);e.preventDefault()}});
-for(const c of [$("world"),$("stillclose")]){const held=new Map;                      // fingers or mouse buttons on the wheel
+for(const c of [$("world"),$("stillclose")]){const held=new Map;let down=null;        // fingers or mouse buttons on the wheel, and where a tap began
 c.addEventListener("wheel",e=>{e.preventDefault();wheelView().zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*.0025),e.clientX,e.clientY)},{passive:false});
-c.addEventListener("pointerdown",e=>{c.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);caption(wheelView().near(e.clientX,e.clientY))});
+c.addEventListener("pointerdown",e=>{c.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);down=held.size===1?[e.clientX,e.clientY]:null;caption(wheelView().near(e.clientX,e.clientY))});
 c.addEventListener("pointermove",e=>{
-  const was=held.get(e.pointerId);if(!was){caption(wheelView().near(e.clientX,e.clientY));return}
+  const was=held.get(e.pointerId);if(!was){const hit=wheelView().near(e.clientX,e.clientY);lift(hit?.body??null);c.classList.toggle("over",!!deed(hit));caption(hit);return}
+  if(down){if(Math.hypot(e.clientX-down[0],e.clientY-down[1])<8)return;down=null;unpeek()}      // a tap may tremble a little
   const other=[...held].find(([k])=>k!==e.pointerId)?.[1], at=[e.clientX,e.clientY];
   if(other){const far=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);wheelView().zoom(far(at)/Math.max(20,far(was)),(at[0]+other[0])/2,(at[1]+other[1])/2,true);wheelView().pan((at[0]-was[0])/2,(at[1]-was[1])/2)}
   else wheelView().pan(at[0]-was[0],at[1]-was[1]);
   held.set(e.pointerId,at)});
-for(const k of ["pointerup","pointercancel"])c.addEventListener(k,e=>held.delete(e.pointerId))}
+c.addEventListener("pointerup",e=>{held.delete(e.pointerId);if(down){down=null;lensTap(wheelView().near(e.clientX,e.clientY),e.clientX,e.clientY,e.pointerType!=="mouse")}});
+c.addEventListener("pointercancel",e=>{held.delete(e.pointerId);down=null})}
 
 // each cast's aspects to the sky, after any pattern they make
 function aspectsPart(who,d,now,heading=`${who} cast, aspects to the sky`,natal=false){
-  const shapes=patternLines(d,now), list=aspectList(d,now);
-  return `${heading?`<h3>${heading}</h3>`:""}${shapes.map((t,i)=>`<p class="shape">${(natal?t.replace(/, (?:all )?on lines? .*?:/,":"):t).replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${natal?"No aspects this close within your chart.":noAspects}</p>`}`;
+  const own=natal&&who.split("@")[1], list=aspectList(d,now,natal?chartOrb():null);
+  if(natal)return `${heading?`<h3>${heading}</h3>`:""}${natalShapes(own)}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:"<p>No aspects this close within your chart.</p>"}<p><small>Within ${chartOrb()}°. <button type="button" class="link" data-natal="patterns">Change the orb</button></small></p>`;
+  const shapes=patternLines(d,now);
+  return `${heading?`<h3>${heading}</h3>`:""}${shapes.map((t,i)=>`<p class="shape">${t.replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${noAspects}</p>`}`;
 }
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
@@ -285,7 +314,7 @@ function consider(){
   for(const [who,d] of [["Yin",moon],["Yang",sun]]){
     if(d==null)continue;
     const hit=chart.filter(([,x])=>gap(d,x)<=orb), tr=bodies.filter(n=>gap(d,now[n])<=orb);
-    hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`,who));
+    hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${n==="South Node"?"look to where you’re coming from.":n==="North Node"?"look to where you’re going.":outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`,who));
     if(chart.length&&!hit.length)add("natal",`${who} cast touches no natal placement: take a mental, focused reading of the content.`,who);
     tr.forEach(n=>add("sky",`${who} cast conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`,who));
     starsNear(d,stamp).forEach(s=>add("star",`${who} cast conjunct the fixed star ${s.name} at ${fmt(s.at)} (${s.off.toFixed(1)}°): ${s.theme}.`,who));
@@ -326,7 +355,7 @@ function show(){
 async function turn(newSun,newMoon,fresh){
   if(busy)return;
   busy=true;buttons();
-  if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId();brought=null}
+  if(fresh){$("note").value="";$("done").textContent="";stamp=new Date();id=newId();brought=null;$("setup").open=false}
   midpoint=resulting=false;shape=staged=null;dial="sky";window.World?.pattern(null);
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
@@ -377,13 +406,55 @@ $("cp").onclick=()=>navigator.clipboard.writeText(markdown()).then(()=>say("Copi
 //    The text goes by clipboard because browsers cut long links short.
 $("vault").value=recall("wheelVault")||"";$("vfolder").value=recall("wheelVaultFolder")||"";$("months").value=recall("wheelMonths")||"name";
 $("months").onchange=()=>remember("wheelMonths",$("months").value);
+const vaultState=()=>{const v=$("vault").value.trim();$("vaultis").textContent=v?`Vault: ${v}`:"Uses the vault you last opened";setupState()};
+const vaultFolder=()=>$("vfolder").value.trim().replace(/^\/+|\/+$/g,"");
+for(const k of ["vault","vfolder"])$(k).oninput=()=>{remember("wheelVault",$("vault").value.trim());remember("wheelVaultFolder",vaultFolder());vaultState()};
+vaultState();
+const obsidianLink=(parts,rest)=>{const vault=$("vault").value.trim(), dir=vaultFolder();return `obsidian://new?${vault?`vault=${encodeURIComponent(vault)}&`:""}file=${encodeURIComponent([...(dir?[dir]:[]),...parts].join("/"))}&${rest}`};
+$("vaulttest").onclick=()=>{
+  location.href=obsidianLink(["Solstice Wheel test"],`content=${encodeURIComponent("The Solstice Wheel can save notes here. You can delete this one.")}`);
+  $("vaultsaid").textContent="Sent. Look in Obsidian for a note called “Solstice Wheel test”. If it says the vault was not found, check the name above.";
+};
 $("ob").onclick=async()=>{
-  const vault=$("vault").value.trim(), dir=$("vfolder").value.trim().replace(/^\/+|\/+$/g,"");
-  remember("wheelVault",vault);remember("wheelVaultFolder",dir);
   try{await navigator.clipboard.writeText(markdown())}catch(e){return say("The browser blocked the clipboard, which Obsidian needs here. Use Save file instead.")}
-  location.href=`obsidian://new?${vault?`vault=${encodeURIComponent(vault)}&`:""}file=${encodeURIComponent([...(dir?[dir]:[]),...folders(),fileName()].join("/"))}&clipboard`;
+  location.href=obsidianLink([...folders(),fileName()],"clipboard");
   say("Sent to Obsidian");
 };
+
+/* a copy of the setup, to a note and back */
+const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),hemisphere:hemisphere(),
+  vault:$("vault").value.trim(),folder:vaultFolder(),months:$("months").value,phrases:PHRASES});
+const setupSay=t=>$("setupsaid").textContent=t, setupName=()=>`Solstice Wheel setup ${localTime(new Date()).slice(0,10)}`;
+$("setupob").onclick=async()=>{
+  try{await navigator.clipboard.writeText(writeSetup(setupNow()))}catch(e){return setupSay("The browser blocked the clipboard, which Obsidian needs here. Save it as a file instead.")}
+  location.href=obsidianLink([setupName()],"clipboard");setupSay(`Sent to Obsidian as “${setupName()}”.`);
+};
+$("setupfile").onclick=()=>{
+  const a=document.createElement("a"), url=URL.createObjectURL(new Blob([writeSetup(setupNow())],{type:"text/markdown"}));
+  a.href=url;a.download=`${setupName()}.md`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1e4);setupSay("Saved to your downloads folder.");
+};
+$("setupload").onclick=()=>$("setupin").click();
+$("setupin").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f||busy)return;
+  try{if(f.size>4e6)throw new Error("it is too large to be a setup note");loadSetup(readSetup(await f.text()))}
+  catch(x){setupSay(`Nothing was loaded from ${f.name}: ${x.message.split("\n")[0]}.`)}
+};
+function loadSetup(s){
+  const count=(n,one)=>`${n} ${one}${n===1?"":"s"}`, had=fields.filter(f=>f.value).length, held=Object.keys(PHRASES).length, now=setupNow();
+  const chartNew=s.places&&fields.some(f=>f.value.trim()!==(s.places[f.dataset.p]||"")), saidNew=s.phrases&&JSON.stringify(s.phrases)!==JSON.stringify(now.phrases);
+  const lost=[chartNew&&had?count(had,"placement"):"",saidNew&&held?count(held,"degree symbol"):""].filter(Boolean);
+  if(lost.length&&!confirm(`This replaces the ${join(lost)} you have here with those in the note. Continue?`))return setupSay("Nothing was changed.");
+  if(s.places)for(const f of fields)f.value=s.places[f.dataset.p]||"";
+  if(s.orb!==undefined)$("orb").value=s.orb;
+  if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
+  if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}
+  if(s.months){$("months").value=s.months;remember("wheelMonths",s.months)}
+  if(s.vault!==undefined)$("vault").value=s.vault;if(s.folder!==undefined)$("vfolder").value=s.folder;$("vault").oninput();
+  const kept=s.phrases?keepPhrases(s.phrases):true;
+  saveChart();again();
+  const got=[s.places?count(Object.keys(s.places).length,"placement"):"",s.phrases?count(Object.keys(s.phrases).length,"degree symbol"):""].filter(Boolean);
+  setupSay(`Loaded${got.length?` ${join(got)}, and`:""} your other choices.${s.unread.length?` Could not read: ${join(s.unread)}.`:""}${kept?"":" This browser would not store the symbols, so they last only until the page is closed."}`);
+}
 
 // 3. Folder saving: through solstice_server.py when it is running, else the browser's folder picker.
 const web=location.protocol.startsWith("http"), served=web&&["localhost","127.0.0.1"].includes(location.hostname), picker=!!window.showDirectoryPicker;

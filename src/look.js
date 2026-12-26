@@ -93,10 +93,10 @@ function wheelPart(casts){
   for(let k=0;k<12;k++)g+=`<path d="M${p(k*30,96)}L${p(k*30,80)}" stroke="currentColor"/><text class="glyph" transform="translate(${p(k*30+15,88)})">${String.fromCodePoint(0x2648+k)}\uFE0E</text>`;
   for(const c of casts)for(const s of sides(c,look.who)){
     n[s.who]++;const title=`<title>${esc(`${degreeWords(s)}, ${when(c)}${c.question?", "+c.question:""}`)}</title>`,[x,y]=p(s.d,s.who==="Yang"?70:54);
-    g+=s.who==="Yang"?`<circle cx="${x}" cy="${y}" r="3.2" fill="var(--sun)" fill-opacity=".75">${title}</circle>`:`<path d="M${x} ${y-4}L${x+4} ${y}L${x} ${y+4}L${x-4} ${y}Z" fill="none" stroke="var(--moon)" stroke-width="1.5">${title}</path>`;
+    g+=s.who==="Yang"?`<circle cx="${x}" cy="${y}" r="3.2" fill="var(--sun)" fill-opacity=".75" data-revisit="${esc(c.path)}">${title}</circle>`:`<path d="M${x} ${y-4}L${x+4} ${y}L${x} ${y+4}L${x-4} ${y}Z" fill="none" stroke="var(--moon)" stroke-width="1.5" pointer-events="all" data-revisit="${esc(c.path)}">${title}</path>`;
   }
   return `<section><svg class="flat wide" viewBox="0 0 200 200" role="img" aria-label="Zodiac wheel with ${plural(n.Yang,"Yang degree")} and ${plural(n.Yin,"Yin degree")}"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="80" fill="none" stroke="currentColor"/>${g}</svg>
-    <p>Yin casts are open diamonds on the inner ring (${n.Yin}). Yang casts are filled circles on the outer ring (${n.Yang}).</p>
+    <p>Yin casts are open diamonds on the inner ring (${n.Yin}). Yang casts are filled circles on the outer ring (${n.Yang}). Choose one to read that cast again.</p>
     <details><summary>As a list</summary><ul class="plain">${casts.map(c=>`<li>${when(c)}: ${sides(c,look.who).map(degreeWords).join(", ")||"no degree of this kind"}</li>`).join("")}</ul></details></section>`;
 }
 function castItem(c,note=""){
@@ -115,7 +115,7 @@ function hindsightPart(casts){
   const list=waiting(casts,look.days), direct=!!look.dir;
   return `<section><label>Casts at least this many days old<input id="days" type="number" min="0" value="${look.days}"></label>
     <p>${list.length?`${plural(list.length,"cast")} with no hindsight yet. What do you see now?`:"Nothing is waiting for hindsight."}</p>
-    ${list.length&&!direct?`<p><small>“Add through Obsidian” uses the vault name in Saving options, or the last vault you opened.</small></p>`:""}
+    ${list.length&&!direct?`<p><small>“Add through Obsidian” uses the vault name in Setup, or the last vault you opened.</small></p>`:""}
     <ul class="notes">${list.map(c=>`<li>${castItem(c)}<form class="later" data-path="${esc(c.path)}"><textarea name="words" rows="3" aria-label="Hindsight for ${esc(when(c))}" placeholder="With hindsight"></textarea>
       ${keepButtons()}<output></output></form></li>`).join("")}</ul></section>`;
 }
