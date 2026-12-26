@@ -141,7 +141,7 @@ function weave(p){
   for(const o of [...web.children]){web.remove(o);o.geometry.dispose();o.material.dispose()}
   lit=p?new Set(p.bodies):null;webT=0;if(!p)return;
   for(const e of p.edges){const a=V(...at(e.from,7.2),.45),b=V(...at(e.to,7.2),.45),l=a.distanceTo(b);
-    for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.hard?"#f0906a":e.minor?"#f0d890":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
+    for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.color?e.color:e.hard?"#f0906a":e.minor?"#f0d890":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
       m.userData.o=o;m.renderOrder=5.6;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
 }
 const showWeb=()=>web.children.forEach(m=>{m.material.opacity=m.userData.o*webT});
@@ -572,10 +572,10 @@ const now=()=>{if(active&&still.matches){facing=+near;face();webT=1;showWeb();mo
 const api={
   stop(){if(run)run.end();active=false;loop++},                          // nothing more is drawn until show()
   sky(list,natal){for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
-    for(const {name,deg,path,small} of list){let o=signs15.get(name);
+    for(const {name,deg,path,small,color} of list){let o=signs15.get(name);
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
         mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,size:small?.86:1})}
-      o.mesh.material.color.set(natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
+      o.mesh.material.color.set(color?color:natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},
   glow(list){shine(list);now()},

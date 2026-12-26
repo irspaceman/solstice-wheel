@@ -321,6 +321,30 @@ function overall(list){
     return {line,count:weigh(by.map(x=>x.body)),text:`Line ${line}, ${movedBy(by.map(x=>x.body))}: ${groups.map(g=>`${join(g.who.map(theName))}, for ${join(g.to.map(theName))}`).join("; ")}`};
   })};
 }
+// What each placement gives: which others' lines it moves, by what those lines turn into. A yang line it moves turns to yin.
+// It always moves the line number it rests on itself. map: the sky, or a birth chart; gives {name: {line, yin: [names], yang: [names]}}
+function gives(map){
+  const out=Object.fromEntries(points.filter(n=>map[n]!=null).map(n=>[n,{line:seat(map[n]).line,yin:[],yang:[]}]));
+  for(const n of Object.keys(out)){const {v}=seat(map[n]);for(const m of movers(map[n],without(map,n)))out[m.body][isYang(v,m.line)?"yin":"yang"].push(n)}
+  return out;
+}
+// which way one leans: "yin", "yang", "even", or null where it gives nothing
+const leans=g=>g.yin.length+g.yang.length?g.yin.length===g.yang.length?"even":g.yin.length>g.yang.length?"yin":"yang":null;
+// All of it together. The nodes act as one, so what both give is counted once.
+function givenIn(all){
+  const sum={yin:0,yang:0}, both=nodes.every(n=>all[n]);
+  for(const [n,g] of Object.entries(all))if(!(both&&n===nodes[1]))for(const k of ["yin","yang"])sum[k]+=g[k].length;
+  return sum;
+}
+// How astrology has traditionally spoken of each, after Ptolemy. It has no part in any calculation.
+const NATURES={
+  ...Object.fromEntries(["Sun","Mars","Jupiter","Saturn"].map(n=>[n,"Traditionally yang (masculine)."])),
+  ...Object.fromEntries(["Moon","Venus"].map(n=>[n,"Traditionally yin (feminine)."])),
+  Mercury:"Traditionally both yin and yang: it takes after whatever it is with.",
+  ...Object.fromEntries(["Uranus","Neptune","Pluto"].map(n=>[n,"Neither yin nor yang by tradition, as it was discovered long after. Modern astrologers differ."])),
+  Chiron:"Neither yin nor yang by tradition, as it was discovered in 1977. In myth, a male centaur.",
+  ...Object.fromEntries(goddesses.map(n=>[n,"Yin (feminine) by its name, that of a goddess. A modern association."])),
+  Lilith:"Yin (feminine) by its name, that of a woman in legend. A modern association."};
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){
   const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);

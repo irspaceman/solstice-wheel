@@ -104,7 +104,8 @@ h3{font-size:1.05rem;font-weight:600;margin:1.3rem 0 .4rem}
 .ico{flex:none;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .with{display:flex;gap:.6rem}.with .ico{margin-top:.22em;color:var(--accent)}
 dt{display:flex;align-items:center;gap:.45rem}
-#closer3d,#dial{width:100%;margin:.2rem 0 .7rem}#dial{margin-top:0}
+#closer3d,#dial,.quiet.leaning{width:100%;margin:.2rem 0 .7rem}#dial,.quiet.leaning{margin-top:0}
+#leansaid{margin:0 0 .8rem;font-size:.95rem}.toyin{color:#8fd3ea}.toyang{color:#f3bd5c}
 /* close view: the page steps aside and the wheel can be moved */
 .close :is(header,main,#eye){visibility:hidden;pointer-events:none}.close main>*{pointer-events:none}
 .close #world{pointer-events:auto;touch-action:none;cursor:grab}.close #world:active{cursor:grabbing}

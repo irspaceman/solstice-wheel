@@ -124,12 +124,12 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
   let g="", signs="";                                                    // the symbols go in last, above every line
   for(let k=0;k<12;k++){const [x,y]=p(k*30,99),[u,w]=p(k*30,88);g+=`<text class="glyph" style="font-size:7.5px" transform="translate(${p(k*30+15,93.5).join(" ")})">${String.fromCodePoint(0x2648+k)}\uFE0E</text><line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
   if(now){
-    const seats=[];
+    const seats=[], given=leaning?gives(now):null, tint={yin:"var(--moon)",yang:"var(--sun)"};
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
-      signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown&&!shown.bodies.includes(n)?" dim":""}" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
-    for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.hard?"#e08a6a":e.minor?"#e6cf8a":"#8fd0c8"}" stroke-width="1.6"/>`}
+      signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown&&!shown.bodies.includes(n)?" dim":""}"${given&&tint[leans(given[n])]?` style="stroke:${tint[leans(given[n])]}"`:""} transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/></g>`}
+    for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.turns?`var(--${e.turns==="yin"?"moon":"sun"})`:e.hard?"#e08a6a":e.minor?"#e6cf8a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
   const resting=[...points.filter(n=>now?.[n]!=null).map(n=>({name:n,d:now[n],color:"#fff1d6"})),...[["Yang",a,"var(--sun)"],["Yin",b,"var(--moon)"]].filter(x=>x[1]!=null).map(([w,d,color])=>({name:w+" cast",d,color}))];
@@ -213,6 +213,7 @@ function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brough
 
 const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
 let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast (or "Chart@" or "Stellium@" for the birth chart) and its place in the list
+let leaning=false;                                      // whether the planets are coloured by what they give: yin, yang or both
 let dial="sky";                                         // whose planets stand on the wheel: "sky" or "natal"
 let staged=null;                                        // an older cast on the wheel while it is revisited: {path, sun, moon, now, said}
 const stage=()=>staged||{sun,moon,now:sky(stamp||new Date),said:stamp?"at the time of your reading":"now"};
@@ -227,6 +228,7 @@ function drawn(){
     const p=d==null?null:patternsAt(d,now)[shape.i];
     return p&&{edges:patternEdges(d,now,p),bodies:p.at.flat().map(x=>x.body),text:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`};
   }
+  if(leaning){const all=gives(onWheel());return {edges:[],bodies:Object.keys(all).filter(n=>leans(all[n])),text:leanSaid(all)}}
   if(dial!=="natal"||looking||brought?.kind!=="natal")return null;
   const map=natalMap(), own=brought.natal;
   if(own){const c=contacts(map[own],without(map,own),chartOrb());return {edges:c.filter(x=>x.corner).map(x=>({from:map[own],to:map[x.body],hard:x.aspect==="square"||x.aspect==="opposite"})),bodies:[own,...c.map(x=>x.body)],text:`Natal ${own} at ${fmt(map[own])}, with its aspects in your chart.`}}
@@ -234,6 +236,11 @@ function drawn(){
   const here=brought.sign==null?[]:Object.keys(map).filter(n=>Math.floor(map[n]/30)===brought.sign);
   return here.length?{edges:[],bodies:here,text:`${join(here)} in ${signs[brought.sign]}, in your birth chart.`}:null;
 }
+/* Yin and yang: each planet in the colour of what it gives most of. In the still view the colours come from the artwork. */
+const LEAN={yin:"#74c7ee",yang:"#ffb733",even:"#fff1d6"};
+const leanColor=(n,all)=>leaning&&all?LEAN[leans(all[n])]??null:null;
+const leanSaid=all=>{const {yin,yang}=givenIn(all), lines=n=>`${n} ${n===1?"line":"lines"}`;return `${dial==="natal"?"In your birth chart":`In the sky ${stage().said}`}, the planets turn ${lines(yin)} to yin and ${lines(yang)} to yang. Blue gives more yin, gold more yang, and cream as much of each. The dim ones give nothing.`};
+for(const b of document.querySelectorAll(".leaning"))b.onclick=()=>{leaning=!leaning;shape=null;dress()};
 // draws those lines: in 3D over what stands there already, and in the still view by drawing the wheel again
 function drawLines(p=drawn()){
   if(window.World)return World.pattern(p);
@@ -244,10 +251,13 @@ function drawLines(p=drawn()){
 function dress(){
   unpeek();                                             // a card about the wheel as it was
   if(dial==="natal"&&!natalChart().chart.length){dial="sky";if(shape?.who.includes("@"))shape=null}
-  const map=onWheel(), p=drawn();
+  const map=onWheel(), p=drawn(), all=leaning?gives(map):null;
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
-  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name)})),dial==="natal");
+  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all)})),dial==="natal");
   drawLines(p);
+  for(const b of document.querySelectorAll(".leaning"))b.setAttribute("aria-pressed",leaning);
+  document.querySelector(".quiet.leaning").textContent=leaning?"Hide yin and yang":"Show yin and yang";
+  $("leansaid").hidden=!leaning;$("leansaid").textContent=leaning?leanSaid(all):"";
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
   caption();glow();
 }

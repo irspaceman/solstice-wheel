@@ -110,3 +110,19 @@ test("a hexagram seen whole moves each line once, and counts every planet that m
   assert.equal(W.weigh(["Sun","North Node","South Node"]),2);          // the nodes act as one
   assert.equal(W.weigh(["Sun","North Node"]),2);
 });
+test("what a planet gives is what the others receive from it, by what their lines turn into",()=>{
+  const g=W.gives(W.sky(new Date("2026-12-26T08:30:00Z")));
+  assert.deepEqual([g.Uranus.line,g.Uranus.yin,g.Uranus.yang,W.leans(g.Uranus)],[1,["Neptune","Pluto","Pallas"],[],"yin"]);
+  assert.deepEqual([g.Neptune.yin,g.Neptune.yang,W.leans(g.Neptune)],[["Uranus"],["Sun","Mercury","Pluto"],"yang"]);
+  assert.equal(W.leans(g.Ceres),null);
+  for(let i=0;i<300;i++){
+    const map={...W.sky(new Date(Date.UTC(1950,0,1)+i*864e5*97)),Ascendant:(i*47)%360}, all=W.gives(map);
+    for(const n of Object.keys(map)){
+      const r=W.ownReading(map,n), from=Object.keys(all).filter(k=>[...all[k].yin,...all[k].yang].includes(n));
+      assert.deepEqual(from.sort(),r.moved.map(m=>m.body).sort());
+      for(const m of r.moved)assert.ok(all[m.body][W.isYang(r.now.v,m.line)?"yin":"yang"].includes(n)&&(!r.next||W.isYang(r.next.v,m.line)!==W.isYang(r.now.v,m.line)));
+    }
+    const {yin,yang}=W.givenIn(all), once=Object.entries(all).filter(([n])=>n!=="South Node").reduce((x,[,g])=>x+g.yin.length+g.yang.length,0);assert.equal(yin+yang,once);
+  }
+  for(const n of [...W.planets,...W.minor])assert.equal(!!W.NATURES[n],!n.includes("Node"),n);
+});

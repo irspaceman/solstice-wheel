@@ -40,6 +40,7 @@ const follow=(kind,v)=>leave(()=>{look.symbol=[kind,v];look.tab="thread";lookAt(
 // what a tap would do here: [words for it, the act]. The act may return a sentence to show.
 function deed(hit){
   if(!hit||busy)return null;
+  if(leaning&&hit.body)return ["See what it gives",()=>{peek(hit)}];
   if(hit.deg!=null&&opened("byhand"))return [`Use ${degreeSaid(hit.deg)} for ${nextHand()==="mm"?"Yin":"Yang"}`,()=>handDegree(hit.deg)];
   if(hit.deg!=null&&opened("bring"))return ["Use this in your reading",()=>bringThis(hit)];
   if(hit.cast){const s=document.querySelector(`#out section.${hit.cast==="Yang"?"sun":"moon"}`);return s?[`Go to ${hit.cast}`,leave(()=>goTo(s))]:null}
@@ -77,7 +78,7 @@ function hexSpot(n){
   return g?[g.left+g.width/2,g.top+g.height/2]:null;
 }
 function glow(){
-  const map=onWheel(), list=lifted&&map[lifted]!=null?glowFor(lifted,map,dialColor(),true):pinned??pageGlow(), said=JSON.stringify(list);
+  const map=onWheel(), list=lifted&&map[lifted]!=null?leaning?glowFor(lifted,map,dialColor()).slice(0,1):glowFor(lifted,map,dialColor(),true):pinned??pageGlow(), said=JSON.stringify(list);
   if(window.World){if(said!==glowing)World.glow(list);glowing=said;return}
   glowing=null;                                         // the 3D wheel may still be lit from before
   for(const svg of document.querySelectorAll("svg.flat")){
@@ -106,11 +107,13 @@ function peek(hit){
   const wasTied=tied;tied=null;
   let html="";
   if(hit.body){
-    const d=map[hit.body], r=ownReading(map,hit.body), {line}=seat(d), said=phraseAt(d);
-    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map((x,i)=>`<small class="change">${x.replace(" moves:",`, ${movedBy(r.moved.filter(m=>m.line===r.lines[i]).map(m=>m.body))}:`)}</small>`).join("")}`,[line])}${r.next?became("Becoming",r.next,r.lines):""}</ul>
-      <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. On the wheel, lines join it to each one that moves a line: warm for squares and oppositions, cool for the rest. Its own hexagram is lit in cream, and a dashed line leads to the one it becomes, in ${natal?"amber":"blue"}.`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>`;
-    pinned=glowFor(hit.body,map,dialColor(),true);
-    if(r.moved.length)tied={bodies:[hit.body,...r.moved.map(m=>m.body)],edges:r.moved.map(m=>({from:d,to:map[m.body],hard:m.aspect==="square"||m.aspect==="opposite"})),text:`${natal?"Natal ":""}${hit.body} at ${fmt(d)}, with what moves its lines: ${join([...new Set(r.moved.map(m=>theName(m.body)))])}.`};
+    const d=map[hit.body], r=ownReading(map,hit.body), {line}=seat(d), said=phraseAt(d), g=gives(map)[hit.body], each=k=>g[k].length?`<b class="to${k}">${g[k].length} to ${k}</b>: ${join(g[k].map(theName))}`:`<b class="to${k}">None to ${k}</b>`;
+    const gift=`<h3>What it gives</h3>${leans(g)?`<p>It rests on line ${line}, so line ${line} is the one it turns in others’ hexagrams.</p><p>${each("yin")}.<br>${each("yang")}.</p>`:"<p>It moves no other planet’s lines.</p>"}`;
+    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${NATURES[hit.body]?`<p><small>${NATURES[hit.body]}</small></p>`:""}${said?`<p class="phrase">${esc(said)}</p>`:""}${leaning?gift:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map((x,i)=>`<small class="change">${x.replace(" moves:",`, ${movedBy(r.moved.filter(m=>m.line===r.lines[i]).map(m=>m.body))}:`)}</small>`).join("")}`,[line])}${r.next?became("Becoming",r.next,r.lines):""}</ul>
+      <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. ${leaning?"On the wheel, lines join it to each one it gives to: blue to yin, gold to yang.":`On the wheel, lines join it to each one that moves a line: warm for squares and oppositions, cool for the rest. Its own hexagram is lit in cream, and a dashed line leads to the one it becomes, in ${natal?"amber":"blue"}.`}`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>${leaning?"":gift}`;
+    pinned=leaning?glowFor(hit.body,map,dialColor()).slice(0,1):glowFor(hit.body,map,dialColor(),true);
+    if(leaning)tied={bodies:[hit.body,...g.yin,...g.yang],edges:["yin","yang"].flatMap(k=>g[k].map(n=>({from:d,to:map[n],color:LEAN[k],turns:k}))),text:`${natal?"Natal ":""}${hit.body} turns line ${line}: ${g.yin.length} to yin and ${g.yang.length} to yang.`};
+    else if(r.moved.length)tied={bodies:[hit.body,...r.moved.map(m=>m.body)],edges:r.moved.map(m=>({from:d,to:map[m.body],hard:m.aspect==="square"||m.aspect==="opposite"})),text:`${natal?"Natal ":""}${hit.body} at ${fmt(d)}, with what moves its lines: ${join([...new Set(r.moved.map(m=>theName(m.body)))])}.`};
     if(!natal)for(const [who,c] of casts){const x=aspectList(c,map).find(a=>a.body===hit.body);if(x)html+=`<p><b>${who}.</b> ${x.text}</p>`}
     if(natal&&!links)acts.push(["Close this and read the placement",leave(()=>{if(![$("note"),...document.querySelectorAll("form.later textarea")].some(x=>x.value.trim())||confirm("Leave this page? Anything you wrote here and have not saved will be lost."))reviewNatal("point:"+hit.body)})]);
   }else if(hit.sign!=null){
@@ -166,7 +169,7 @@ function tip(text,x=0,y=0){
   t.textContent=text;const {width,height}=t.getBoundingClientRect();
   t.style.left=`${Math.max(8,Math.min(x+16,innerWidth-width-8))}px`;t.style.top=`${y+22+height>innerHeight?y-height-12:y+22}px`;
 }
-const called=hit=>hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
+const called=hit=>hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length} to yin, ${g.yang.length} to yang`:"gives nothing"}`)(gives(onWheel())[hit.body]):hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
 // what is under a point of the page when the wheel is not in its close view; undefined where the wheel cannot be reached
 function underPointer(e){
   if(document.body.classList.contains("close")||!(e.target instanceof Element))return;

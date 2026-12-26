@@ -169,6 +169,21 @@ Click or tap the wheel itself, in the 3D view, the still view or the close view.
 
 Every planet in the sky, and every placement in your chart, also has a hexagram it becomes when the rest of the sky or chart moves its lines, by the same rule as a cast. Pointing at a planet, or opening its card, lights both on the wheel: its own hexagram in cream, and the one it becomes in blue for the sky or amber for your birth chart, at the end of a dashed line. Opening its card also draws a solid line to each planet that moves one of its lines, warm for squares and oppositions and cool for the rest. Closing the card puts back whatever was drawn before. A hexagram's card draws what it becomes for each planet in it, with the moving lines in colour, what moves each one and how many do, and lists the planets elsewhere that become it. When planets in it become different hexagrams, it begins with [the hexagram as a whole](#the-hexagram-as-a-whole). A small arrow marks a line that something rests on. Resting on a line does not move it: only colour means that a line moves.
 
+### Yin and yang
+
+A planet's card also says what it *gives*: which others' lines it turns, and whether they turn to yin or to yang. It always turns the line number it rests on itself. What that line becomes depends on the hexagram it meets, since a yang line turns to yin and a yin line to yang.
+
+"Show yin and yang" colours the wheel this way, for the sky or your birth chart:
+
+- **Blue** planets turn more lines to yin, and **gold** ones more to yang.
+- **Cream** planets turn as many to each. **Dim** ones give nothing.
+- Point at a planet to see its counts. Choose it to draw a line to each planet it gives to, blue to yin and gold to yang.
+- A total for the whole sky or chart stands under the button. The two lunar nodes act as one, so what they give is counted once.
+
+These are plain counts, usually two or three for each planet that gives anything, so a planet that gives only yin is common and describes the moment more than the planet. Your Yin and Yang casts are not part of it.
+
+A card, and a placement in your birth chart, also names how astrology has traditionally seen that planet, as a reminder only. After Ptolemy, the Sun, Mars, Jupiter and Saturn are yang (masculine), the Moon and Venus are yin (feminine), and Mercury is both. Uranus, Neptune, Pluto and Chiron were discovered too late to have a place in that tradition. The asteroids and Lilith are called yin only because of their names. Other traditions differ. None of this affects which lines move, or how the wheel is coloured.
+
 Pointing at a placement's name in your chart also lights it on the wheel. In the close view, a finger names a thing first and a second tap opens it. While a cast is open, touching a birth chart placement shows its card and does not close your reading. Everything can still be reached from the menus and lists, without the wheel.
 
 ## Look back through your notes
