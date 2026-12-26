@@ -14,10 +14,11 @@ function goTo(e){
 
 /* ---------- reading ---------- */
 
-// draws a hexagram; `marks` are the moving lines, counted from the bottom, and `rests` the lines something stands on, which need not move
-function figure(h,marks=[],rests=[]){
+// draws a hexagram; `marks` are the moving lines, counted from the bottom, `rests` the lines something stands on, which need not move,
+// and `counts` how many placements move each line
+function figure(h,marks=[],rests=[],counts={}){
   let bars="";
-  for(let line=6;line>=1;line--)bars+=`<i class="${h.v>>(6-line)&1?"yang":"yin"}${marks.includes(line)?" moving":""}${rests.includes(line)?" rests":""}"></i>`;
+  for(let line=6;line>=1;line--)bars+=`<i class="${h.v>>(6-line)&1?"yang":"yin"}${marks.includes(line)?" moving":""}${rests.includes(line)?" rests":""}"${counts[line]?` data-count="${counts[line]}"`:""}></i>`;
   return `<div class="hexagram" aria-hidden="true">${bars}</div>`;
 }
 function hexagram(role,h,marks,note,rests){
@@ -218,6 +219,7 @@ const stage=()=>staged||{sun,moon,now:sky(stamp||new Date),said:stamp?"at the ti
 const onWheel=()=>dial==="natal"?natalMap():stage().now;
 // what is drawn between the planets: a chosen pattern, or the aspects of the natal placement being read
 function drawn(){
+  if(tied)return tied;                                  // an open card about a planet: the aspects that move its lines
   if(shape){
     const st=stage(), now=st.now, d=shape.who==="Yang"?st.sun:st.moon;
     if(shape.who==="Chart@"){const f=chartPatterns(natalMap(),patternOrb())[shape.i];return f?{edges:f.edges,bodies:f.who,text:`Your birth chart: ${f.name} ${f.text}`}:null}
@@ -232,15 +234,20 @@ function drawn(){
   const here=brought.sign==null?[]:Object.keys(map).filter(n=>Math.floor(map[n]/30)===brought.sign);
   return here.length?{edges:[],bodies:here,text:`${join(here)} in ${signs[brought.sign]}, in your birth chart.`}:null;
 }
+// draws those lines: in 3D over what stands there already, and in the still view by drawing the wheel again
+function drawLines(p=drawn()){
+  if(window.World)return World.pattern(p);
+  const st=stage(), w=flatWheel(st.sun,st.moon,onWheel(),p).replace(/<title>.*?<\/title>/g,"");  // touch.js names what is pointed at
+  if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"");Flat.draw();relift();
+}
 // puts the sky, and any chosen pattern, on the wheel
 function dress(){
   unpeek();                                             // a card about the wheel as it was
   if(dial==="natal"&&!natalChart().chart.length){dial="sky";if(shape?.who.includes("@"))shape=null}
-  const map=onWheel(), st=stage(), p=drawn();
+  const map=onWheel(), p=drawn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
-  if(window.World){World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name)})),dial==="natal");World.pattern(p)}
-  else{const w=flatWheel(st.sun,st.moon,map,p).replace(/<title>.*?<\/title>/g,"");            // touch.js names what is pointed at
-    if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"");Flat.draw();relift()}
+  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name)})),dial==="natal");
+  drawLines(p);
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
   caption();glow();
 }

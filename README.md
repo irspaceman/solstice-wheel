@@ -67,6 +67,20 @@ Take the sky of 26 December 2026, at 07:50 UTC:
 
 The sky keeps moving, so these results do too. The Moon crosses a line in about two hours: by 08:08 UTC it had passed from line 3 to line 4, and Pallas became 28, Great Excess, instead.
 
+#### The hexagram as a whole
+
+When planets in one hexagram become different ones, its card also shows them together. Every line that moves for any of them moves once, and a number beside it counts the planets that move it. Each planet counts once for a line, however many it moves it for, and the two nodes count as one because they always act together.
+
+At 07:50, for Neptune and Pallas together in 19:
+
+| Line | Moved by | Count |
+|---|---|---|
+| 1 | Uranus and Pluto, for both; Mercury, for Neptune | 3 |
+| 3 | the Moon and Saturn, for Pallas | 2 |
+| 5 | the Sun, for both | 1 |
+
+So 19 as a whole becomes 48, The Well. This matches Pallas's own result here only because Neptune's moving lines are all among those of Pallas. A higher count can suggest where the emphasis lies, but it does not make a line move any further. Casts are left out, as each is a response of its own.
+
 The orbs still differ by body. Pallas is square to the Sun by about 1°, so the Sun moves a line for Pallas, but Pallas does not move one for the Sun: an asteroid must be within 0.75°.
 
 ### Patterns of minor aspects
@@ -153,7 +167,7 @@ Click or tap the wheel itself, in the 3D view, the still view or the close view.
 | Looking back, Thread tab | A sign or a hexagram | Follows it through your notes |
 | Looking back, Wheel tab | One of your casts | Reads that cast again |
 
-Every planet in the sky, and every placement in your chart, also has a hexagram it becomes when the rest of the sky or chart moves its lines, by the same rule as a cast. Pointing at a planet, or opening its card, lights both on the wheel: its own hexagram in cream, and the one it becomes in blue for the sky or amber for your birth chart. A hexagram's card draws what it becomes for each planet in it, with the moving lines in colour and what moves each one, and lists the planets elsewhere that become it. A small arrow marks a line that something rests on. Resting on a line does not move it: only colour means that a line moves.
+Every planet in the sky, and every placement in your chart, also has a hexagram it becomes when the rest of the sky or chart moves its lines, by the same rule as a cast. Pointing at a planet, or opening its card, lights both on the wheel: its own hexagram in cream, and the one it becomes in blue for the sky or amber for your birth chart, at the end of a dashed line. Opening its card also draws a solid line to each planet that moves one of its lines, warm for squares and oppositions and cool for the rest. Closing the card puts back whatever was drawn before. A hexagram's card draws what it becomes for each planet in it, with the moving lines in colour, what moves each one and how many do, and lists the planets elsewhere that become it. When planets in it become different hexagrams, it begins with [the hexagram as a whole](#the-hexagram-as-a-whole). A small arrow marks a line that something rests on. Resting on a line does not move it: only colour means that a line moves.
 
 Pointing at a placement's name in your chart also lights it on the wheel. In the close view, a finger names a thing first and a second tap opens it. While a cast is open, touching a birth chart placement shows its card and does not close your reading. Everything can still be reached from the menus and lists, without the wheel.
 

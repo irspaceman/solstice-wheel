@@ -69,7 +69,7 @@ function place(k,deg){const [x,y]=at(deg,6.1);k.g.position.set(x,y,.9);k.line.ge
 const beam=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:"#efe3cc",transparent:true,opacity:.5,depthWrite:false}));beam.frustumCulled=false;wheel.add(beam);
 
 /* the sky on the wheel: each planet's symbol inside the ring, with a mark at its exact degree */
-const signs15=new Map(),leads=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:"#b3a4ea",transparent:true,opacity:.85,depthWrite:false,fog:false}));leads.frustumCulled=false;wheel.add(leads);
+const signs15=new Map(),leads=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:"#b3a4ea",transparent:true,opacity:.85,depthWrite:false,fog:false}));leads.frustumCulled=false;leads.renderOrder=5.5;wheel.add(leads);   // over any mist, which is drawn up to 5
 const symbol=path=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCap=k.lineJoin="round";const p=new Path2D(path);k.shadowColor="#000";k.shadowBlur=26;k.strokeStyle="#000d";k.lineWidth=5.5;k.stroke(p);k.stroke(p);k.shadowBlur=0;k.strokeStyle="#fff";k.lineWidth=1.9;k.stroke(p)});
 function seatSky(){                                                    // symbols that would overlap, or sit on a cast, step inward
   const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.75:1.5]);
@@ -128,8 +128,10 @@ function shine(list){
   for(const o of [...paths.children]){paths.remove(o);o.geometry.dispose();o.material.dispose()}
   if(!list.length)return;
   halo=plateMesh(list.flatMap(({n,color})=>{const h=HEX_RING.find(x=>x.n===n);return [{g:h.from+2.8125,r:FOOT+.5,w:.98,h:1.34,color:new T.Color(color).multiplyScalar(.24)},...[1,2,3,4,5,6].flatMap(l=>barOf(h,l,color,1.3))]}),6.5);
-  for(const {n,color,from} of list)if(from!=null){const h=HEX_RING.find(x=>x.n===n),a=V(...at(from,7.2),.5),b=V(...at(h.from+2.8125,10.1),FACE),m=new T.Mesh(new T.PlaneGeometry(a.distanceTo(b),.06),new T.MeshBasicMaterial({color,transparent:true,opacity:.8,depthTest:false,depthWrite:false,fog:false}));
-    m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);m.renderOrder=6;paths.add(m)}
+  for(const {n,color,from} of list)if(from!=null){const h=HEX_RING.find(x=>x.n===n),a=V(...at(from,7.2),.5),b=V(...at(h.from+2.8125,10.1),FACE),far=a.distanceTo(b),many=Math.max(1,Math.round(far/.5));
+    // dashed, so it is not taken for an aspect
+    for(let i=0;i<many;i++){const m=new T.Mesh(new T.PlaneGeometry(far/many*.6,.06),new T.MeshBasicMaterial({color,transparent:true,opacity:.8,depthTest:false,depthWrite:false,fog:false}));
+      m.position.copy(a).lerp(b,(i+.5)/many);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);m.renderOrder=6;paths.add(m)}}
 }
 const reveal=()=>{if(!gua)return;const k=soft(Math.min(1,Math.max(0,(view.r/whole()-1.3)/.9)));for(const m of gua.fine){m.visible=k>0;m.material.opacity=k*(m.userData.o||1)}};
 /* a pattern, drawn from degree to degree: cool lines flow, warm lines press */
@@ -140,7 +142,7 @@ function weave(p){
   lit=p?new Set(p.bodies):null;webT=0;if(!p)return;
   for(const e of p.edges){const a=V(...at(e.from,7.2),.45),b=V(...at(e.to,7.2),.45),l=a.distanceTo(b);
     for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.hard?"#f0906a":e.minor?"#f0d890":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
-      m.userData.o=o;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
+      m.userData.o=o;m.renderOrder=5.6;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
 }
 const showWeb=()=>web.children.forEach(m=>{m.material.opacity=m.userData.o*webT});
 

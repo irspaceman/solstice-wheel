@@ -303,10 +303,23 @@ function turns(list){
   const out=[];for(const {name,r} of list)if(r.next){let e=out.find(e=>e.next.n===r.next.n);if(!e)out.push(e={next:r.next,lines:[...r.lines],who:[],by:[]});e.who.push(name);e.by.push(r)}
   return out;
 }
+// How many placements move a line. The two nodes always act as one, so they count once.
+const weigh=who=>{const all=new Set(who);return all.size-(nodes.every(n=>all.has(n))?1:0)};
+const movedBy=who=>`moved by ${weigh(who)}${nodes.every(n=>who.includes(n))?" (the two nodes count once)":""}`;
 // What moves each line of one of those: said once where it is the same for every placement, and for each in turn where it is not.
 function turnCauses({lines,who,by}){
-  const from=(r,l)=>ASPECTS.map(([,a])=>[a,r.moved.filter(m=>m.line===l&&m.aspect===a).map(m=>theName(m.body))]).filter(x=>x[1].length).map(([a,b])=>`${join(b)}, ${a}`).join("; ");
-  return lines.flatMap(l=>{const said=by.map(r=>from(r,l));return said.every(t=>t===said[0])?[`Line ${l} moves: ${said[0]}`]:said.map((t,i)=>`Line ${l} moves for ${theName(who[i])}: ${t}`)});
+  const on=(r,l)=>r.moved.filter(m=>m.line===l), from=(r,l)=>`${movedBy(on(r,l).map(m=>m.body))}: ${ASPECTS.map(([,a])=>[a,on(r,l).filter(m=>m.aspect===a).map(m=>theName(m.body))]).filter(x=>x[1].length).map(([a,b])=>`${join(b)}, ${a}`).join("; ")}`;
+  return lines.flatMap(l=>{const said=by.map(r=>from(r,l));return said.every(t=>t===said[0])?[`Line ${l}, ${said[0]}`]:said.map((t,i)=>`Line ${l} for ${theName(who[i])}, ${t}`)});
+}
+// A hexagram seen whole: every line that moves for any placement in it, moved once however many times it is moved, and who moves it for whom.
+// list: [{name, r}] of placements in the same hexagram. Gives null when nothing moves.
+function overall(list){
+  const lines=[...new Set(list.flatMap(x=>x.r.lines))].sort(), now=list[0]?.r.now;if(!lines.length)return null;
+  return {now,next:hex(lines.reduce((v,l)=>v^(1<<(6-l)),now.v)),lines:lines.map(line=>{
+    const by=[];for(const {name,r} of list)for(const m of r.moved)if(m.line===line){let e=by.find(e=>e.body===m.body);if(!e)by.push(e={body:m.body,to:[]});e.to.push(name)}
+    const groups=[];for(const {body,to} of by.sort((a,b)=>b.to.length-a.to.length)){let g=groups.find(g=>g.to.join()===to.join());if(!g)groups.push(g={to,who:[]});g.who.push(body)}
+    return {line,count:weigh(by.map(x=>x.body)),text:`Line ${line}, ${movedBy(by.map(x=>x.body))}: ${groups.map(g=>`${join(g.who.map(theName))}, for ${join(g.to.map(theName))}`).join("; ")}`};
+  })};
 }
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){

@@ -92,10 +92,21 @@ test("planets in one hexagram that move the same lines are told together, and by
   assert.deepEqual(["Sun","Mercury"].map(n=>W.seat(sky[n]).line),[5,1]);
   assert.deepEqual(W.turns(["Neptune","Pallas","Mars"].map(of)).map(t=>[t.who[0],t.next.n]),[["Neptune",29],["Pallas",48]]);
   // each line is told with what moves it: the line number is the mover's own
-  assert.deepEqual(W.turnCauses(both[0]),["Line 2 moves: Neptune, square"]);
-  assert.deepEqual(W.turnCauses(W.turns([of("Neptune")])[0]).map(t=>t.replace(/the Sun/i,"Sun")),["Line 1 moves: Uranus and Pluto, sextile; Mercury, square","Line 5 moves: Sun, square"]);
+  assert.deepEqual(W.turnCauses(both[0]),["Line 2, moved by 1: Neptune, square"]);
+  assert.deepEqual(W.turnCauses(W.turns([of("Neptune")])[0]),["Line 1, moved by 3: Uranus and Pluto, sextile; Mercury, square","Line 5, moved by 1: the Sun, square"]);
   const r=of("Sun").r, other={...r,moved:[{body:"Mars",aspect:"trine",line:2,off:1}]};
-  assert.match(W.turnCauses({lines:[2],who:["Mercury","Venus"],by:[r,other]}).join("|"),/^Line 2 moves for Mercury: Neptune, square\|Line 2 moves for Venus: Mars, trine$/);
+  assert.deepEqual(W.turnCauses({lines:[2],who:["Mercury","Venus"],by:[r,other]}),["Line 2 for Mercury, moved by 1: Neptune, square","Line 2 for Venus, moved by 1: Mars, trine"]);
   // from one hexagram, the same result can only come from the same lines
   for(const h of W.HEX_RING){const here=W.points.filter(n=>sky[n]!=null&&W.inside(sky[n],W.span(h.from,5.625))).map(of);for(const t of W.turns(here))for(const n of t.who)assert.deepEqual([...of(n).r.lines].sort(),[...t.lines].sort())}
+});
+test("a hexagram seen whole moves each line once, and counts every planet that moves it once",()=>{
+  const sky=W.sky(new Date("2026-12-26T07:50:00Z")), of=name=>({name,r:W.ownReading(sky,name)}), whole=W.overall(["Neptune","Pallas"].map(of));
+  assert.deepEqual(whole.lines.map(x=>[x.line,x.count]),[[1,3],[3,2],[5,1]]);
+  assert.equal(whole.lines[0].text,"Line 1, moved by 3: Uranus and Pluto, for Neptune and Pallas; Mercury, for Neptune");
+  assert.equal(whole.lines[2].text,"Line 5, moved by 1: the Sun, for Neptune and Pallas");
+  assert.deepEqual([whole.now.n,whole.next.n],[19,48]);
+  assert.equal(W.overall(["Sun","Mercury"].map(of)).next.n,19);        // the same as each of them alone
+  assert.equal(W.overall([of("Mars")]),null);assert.equal(W.overall([]),null);
+  assert.equal(W.weigh(["Sun","North Node","South Node"]),2);          // the nodes act as one
+  assert.equal(W.weigh(["Sun","North Node"]),2);
 });

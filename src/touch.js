@@ -54,7 +54,8 @@ function deed(hit){
 /* ---------- a small card about one thing on the wheel ---------- */
 
 let spot=[0,0];                                         // where the wheel was last touched
-function unpeek(){$("peek").hidden=true;if(pinned){pinned=null;glow()}}
+let tied=null;                                          // the aspects an open card draws between the planets: {edges, bodies, text}
+function unpeek(){$("peek").hidden=true;if(tied){tied=null;drawLines();caption()}if(pinned){pinned=null;glow()}}
 
 /* What a hexagram becomes, on the wheel: cream where something rests, amber for what a birth chart makes of it, blue for the sky. */
 const GLOW={rest:"#fff1d6",born:"#eda545",passing:"#7fcfe0"};
@@ -84,19 +85,32 @@ function glow(){
     const at=(d,r)=>{const t=(180+d)*Math.PI/180;return `${100+r*Math.cos(t)} ${100-r*Math.sin(t)}`};
     for(const {n,color,from} of list){const g=svg.querySelector(`.gua[data-n="${n}"]`);if(!g)continue;
       g.classList.add("glow");g.style.setProperty("--glow",color);
-      if(from!=null)g.insertAdjacentHTML("beforebegin",`<path class="toward" d="M${at(from,88)}L${at(+g.dataset.mid,100)}" stroke="${color}"/>`)}
+      if(from!=null)g.insertAdjacentHTML("beforebegin",`<path class="toward" d="M${at(from,88)}L${at(+g.dataset.mid,100)}" stroke="${color}" stroke-dasharray="3 2"/>`)}
   }
+}
+// puts the card beside the wheel, level with its middle, so nothing on the wheel is covered. Gives false where there is no room for that.
+function beside(p){
+  const at=HEX_RING.map(h=>hexSpot(h.n)).filter(Boolean);if(!at.length)return false;
+  const xs=at.map(a=>a[0]), ys=at.map(a=>a[1]), [l,r,t,b]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)], gap=(r-l)*.03+16, {width,height}=p.getBoundingClientRect();
+  const top=Math.max(12,Math.min((t+b)/2-height/2,innerHeight-height-12)), panels=[...document.querySelectorAll("main>*")].map(e=>e.getBoundingClientRect()).filter(e=>e.width&&e.height);
+  const over=x=>panels.reduce((n,e)=>n+Math.max(0,Math.min(x+width,e.right)-Math.max(x,e.left))*Math.max(0,Math.min(top+height,e.bottom)-Math.max(top,e.top)),0);
+  // the side that covers less of the page, and then the nearer one
+  const edge=(r-l)*.03, most=innerWidth-width-6, [x]=[Math.min(r+gap,most),Math.max(l-gap-width,6)].filter(x=>x>=r+edge||x+width<=l-edge&&x>=6).sort((a,b)=>over(a)-over(b)||Math.abs(a+width/2-spot[0])-Math.abs(b+width/2-spot[0]));
+  if(x==null)return false;
+  p.style.left=`${x}px`;p.style.top=`${top}px`;return true;
 }
 function peek(hit){
   const map=onWheel(), st=stage(), natal=dial==="natal", links=natal&&free(), acts=[];
   const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...points.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
   const within=s=>all.filter(x=>inside(x[1],s)), called=([n,,link])=>link?placeLink(n):map[n]!=null?`<button type="button" class="link" data-peek="${n}">${n}</button>`:n;
+  const wasTied=tied;tied=null;
   let html="";
   if(hit.body){
     const d=map[hit.body], r=ownReading(map,hit.body), {line}=seat(d), said=phraseAt(d);
-    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map(x=>`<small class="change">${x}</small>`).join("")}`,[line])}${r.next?became("Becoming",r.next,r.lines):""}</ul>
-      <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. On the wheel, its own hexagram is lit in cream and the one it becomes in ${natal?"amber":"blue"}.`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>`;
+    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map((x,i)=>`<small class="change">${x.replace(" moves:",`, ${movedBy(r.moved.filter(m=>m.line===r.lines[i]).map(m=>m.body))}:`)}</small>`).join("")}`,[line])}${r.next?became("Becoming",r.next,r.lines):""}</ul>
+      <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. On the wheel, lines join it to each one that moves a line: warm for squares and oppositions, cool for the rest. Its own hexagram is lit in cream, and a dashed line leads to the one it becomes, in ${natal?"amber":"blue"}.`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>`;
     pinned=glowFor(hit.body,map,dialColor(),true);
+    if(r.moved.length)tied={bodies:[hit.body,...r.moved.map(m=>m.body)],edges:r.moved.map(m=>({from:d,to:map[m.body],hard:m.aspect==="square"||m.aspect==="opposite"})),text:`${natal?"Natal ":""}${hit.body} at ${fmt(d)}, with what moves its lines: ${join([...new Set(r.moved.map(m=>theName(m.body)))])}.`};
     if(!natal)for(const [who,c] of casts){const x=aspectList(c,map).find(a=>a.body===hit.body);if(x)html+=`<p><b>${who}.</b> ${x.text}</p>`}
     if(natal&&!links)acts.push(["Close this and read the placement",leave(()=>{if(![$("note"),...document.querySelectorAll("form.later textarea")].some(x=>x.value.trim())||confirm("Leave this page? Anything you wrote here and have not saved will be lost."))reviewNatal("point:"+hit.body)})]);
   }else if(hit.sign!=null){
@@ -108,9 +122,13 @@ function peek(hit){
     const own=([n,d])=>n.endsWith(" cast")?reading(d,st.now):ownReading(map,n), into=all.filter(x=>own(x).next?.n===h.n);
     const now=derived(h.from+2.8).now, byName=new Map(all.map(x=>[x[0],x])), said=who=>join(who.map(n=>called(byName.get(n))));
     const still=here.filter(x=>!own(x).next).map(x=>x[0]), froms=[...new Set(into.map(x=>own(x).now.n))];
+    // the hexagram seen whole counts the planets in it. A cast is its own response, so it is only told by itself.
+    const each=turns(here.map(x=>({name:x[0],r:own(x)}))), moving=here.filter(x=>map[x[0]]!=null&&own(x).next).map(x=>({name:x[0],r:own(x)})), whole=turns(moving).length>1?overall(moving):null;
+    const pair=(lines,n,counts)=>`<div class="turning">${figure(now,lines,[],counts)}<span aria-hidden="true">→</span>${figure(n)}</div>`, title=n=>`<b>${n.n}, ${names[n.n-1]} <span lang="zh-Hant">${zh[n.n-1][0]}</span></b>`;
     html=`<h2>Hexagram</h2><ul class="hexes">${hexagram(spanWords(s),now,[],`<small>${now.tri}</small>${marks.sort().map(l=>`<small class="resting">Line ${l}: ${join(here.filter(x=>seat(x[1]).line===l).map(called))} ${here.filter(x=>seat(x[1]).line===l).length>1?"rest":"rests"} here</small>`).join("")}`,marks)}</ul>
       ${here.length?"":"<p>Nothing on the wheel rests here.</p>"}
-      ${still.length<here.length?`<h3>What it becomes</h3><ul class="hexes">${turns(here.map(x=>({name:x[0],r:own(x)}))).map(turn=>{const {who,lines,next:n}=turn;return `<li class="turn"><div class="turning">${figure(now,lines)}<span aria-hidden="true">→</span>${figure(n)}</div><div><small>For ${said(who)}</small><b>${n.n}, ${names[n.n-1]} <span lang="zh-Hant">${zh[n.n-1][0]}</span></b>${turnCauses(turn).map(x=>`<small class="change">${x}</small>`).join("")}</div></li>`}).join("")}</ul>`:""}
+      ${whole?`<h3>What it becomes overall</h3><ul class="hexes"><li class="turn whole">${pair(whole.lines.map(x=>x.line),whole.next,Object.fromEntries(whole.lines.map(x=>[x.line,x.count])))}<div><small>For ${said(moving.map(x=>x.name))} together</small>${title(whole.next)}</div>${whole.lines.map(x=>`<small class="change">${x.text}</small>`).join("")}</li></ul><p><small>The numbers count what moves each line. A line moved for more than one still changes once.</small></p>`:""}
+      ${each.length?`<h3>${whole?"What it becomes for each":"What it becomes"}</h3><ul class="hexes">${each.map(turn=>`<li class="turn">${pair(turn.lines,turn.next)}<div><small>For ${said(turn.who)}${!whole&&turn.who.length>1?" alike, and so overall":""}</small>${title(turn.next)}${turnCauses(turn).map(x=>`<small class="change">${x}</small>`).join("")}</div></li>`).join("")}</ul>`:""}
       ${still.length?`<p>No line moves for ${said(still)}.</p>`:""}
       ${into.length?`<h3>What becomes this</h3>${froms.map(n=>{const who=into.filter(x=>own(x).now.n===n).map(x=>x[0]);return `<p>${said(who)}, in ${n}, ${names[n-1]}.</p>`}).join("")}`:""}`;
     pinned=[...here.flatMap(x=>own(x).next?[{n:own(x).next.n,color:GLOW[x[0].endsWith(" cast")?"passing":dialColor()],from:x[1]}]:[]),{n:h.n,color:GLOW.rest}];
@@ -121,11 +139,13 @@ function peek(hit){
     // its card takes the place of this one, and the click must not reach the wheel behind
     if(b.dataset.peek){e.stopPropagation();peek({body:b.dataset.peek});return p.querySelector('[data-act=close]').focus({preventScroll:true})}
     b.dataset.act==="close"?unpeek():acts[b.dataset.act][1]()};
-  p.hidden=false;p.scrollTop=0;glow();
+  p.hidden=false;p.scrollTop=0;if(tied||wasTied){drawLines();caption()}glow();
   p.style.left=p.style.top="";if(narrow())return;
-  // beside what was touched, or wherever near it hides the fewest of the lit hexagrams
+  if(beside(p))return;
+  // no room beside the wheel: near what was touched, wherever it hides the least of the lit hexagrams and the lines drawn
   const {width,height}=p.getBoundingClientRect(), [x,y]=spot, fit=(v,most)=>Math.max(12,Math.min(v,most-12)), W=innerWidth-width, H=innerHeight-height;
-  const lit=[[x,y],...pinned.map(({n})=>hexSpot(n)).filter(Boolean)], hides=(l,t)=>lit.filter(([a,b])=>a>l-22&&a<l+width+22&&b>t-22&&b<t+height+22).length;
+  const by=d=>hexSpot(HEX_RING[Math.floor(mod(d+90)/5.625)].n), along=(tied?.edges||[]).flatMap(e=>{const a=by(e.from), b=by(e.to);return a&&b?[.25,.5,.75,.92].map(k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]):[]});
+  const lit=[[x,y],...pinned.map(({n})=>hexSpot(n)).filter(Boolean),...along], hides=(l,t)=>lit.filter(([a,b])=>a>l-22&&a<l+width+22&&b>t-22&&b<t+height+22).length;
   const best=[x+24,x-24-width,x+190,x-190-width,x-width/2,12,W].flatMap(l=>[y-height/3,y+30,y-height-30,12,H].map(t=>[fit(l,W),fit(t,H)]))
     .map(([l,t])=>[l,t,hides(l,t)*1e5+Math.hypot(l+width/2-x,t+height/2-y)]).sort((a,b)=>a[2]-b[2])[0];
   p.style.left=`${best[0]}px`;p.style.top=`${best[1]}px`;
