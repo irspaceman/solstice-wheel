@@ -82,7 +82,10 @@ let over=null;
 function moveSky(k){
   const p=[];for(const o of signs15.values()){o.g=(o.g+((o.deg-o.g+540)%360-180)*k+360)%360;o.r+=(o.goal-o.r)*k;o.mesh.position.set(...at(o.g,o.r),.75);const m=o.mesh.material;m.opacity+=((!lit||lit.has(o.name)||over===o.name?1:.6)-m.opacity)*k;const big=o.size*(over===o.name?1.4:1),s=o.mesh.scale.x;o.mesh.scale.setScalar(s+(big-s)*Math.min(1,k*3));
     p.push(...at(o.g,7.42),.6,...at(o.g,Math.min(7.1,o.r+.5)),.6)}
-  leads.geometry.setAttribute("position",new T.Float32BufferAttribute(p,3));
+  // written over the same numbers each time: a new attribute for every frame would leave its buffer behind on the graphics card
+  let a=leads.geometry.attributes.position;
+  if(!a||a.array.length<p.length){leads.geometry.dispose();a=new T.BufferAttribute(new Float32Array(Math.max(p.length,150)),3);a.setUsage(T.DynamicDrawUsage);leads.geometry.setAttribute("position",a)}
+  a.array.set(p);a.needsUpdate=true;leads.geometry.setDrawRange(0,p.length/3);
 }
 /* the 64 hexagrams round the outside, line 1 nearest the stone. Between them and the stone runs a scale of six lines to each
    hexagram; whatever stands on a line marks its exact degree there and lights that line. Close to, the scale is numbered and named. */
@@ -522,7 +525,8 @@ let near=false,facing=0;const NEAREST=9,whole=()=>Math.min(W,H-90)*.47*10.05/RIM
 function hold(){goal.r=Math.min(Math.max(goal.r,whole()),whole()*NEAREST);const far=(goal.r-whole())*1.4,mx=W/2,my=(H-70)/2;goal.x=Math.min(Math.max(goal.x,mx-far),mx+far);goal.y=Math.min(Math.max(goal.y,my-far),my+far)}
 function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;wheel.rotation.set(x*k,y*k,z*k);wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert()}
 function frame(snap){
-  W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H;
+  // only for a window of another size: this throws the whole picture away and makes a new one, which can hold up the graphics driver
+  if(W!==innerWidth||H!==innerHeight){W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H}
   if(near){hold();if(snap)Object.assign(view,goal);return}
   const read=document.body.classList.contains("read"),menu=box("solids"),page=box("console"),sheet=read?box("sheet").width:0;
   const aside=menu.width+Math.min(52,Math.max(20,W*.034)),k=10.05/RIM;       // where the solids end when they stand at the side

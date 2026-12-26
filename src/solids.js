@@ -229,9 +229,13 @@ function build(){
   }
   return true;
 }
-let W=0,H=0;
+let W=0,H=0,wide=0,high=0;
 function paintStone(){
-  const w=innerWidth,h=innerHeight;if(w!==W||h!==H){W=w;H=h;gl.setPixelRatio(Math.min(devicePixelRatio,1.75));gl.setSize(W,H,false);cam.aspect=W/H;cam.position.set(0,0,H/2/Math.tan(cam.fov*Math.PI/360));cam.updateProjectionMatrix()}
+  // only the strip the solids stand in is drawn, unless one has come forward: a see-through layer over the whole window is costly to blend
+  const all=items.some(o=>o.t>0), n=nav.getBoundingClientRect(), pad=44, w=all?innerWidth:Math.ceil(n.width)+pad*2, h=all?innerHeight:Math.ceil(n.height)+pad*2;
+  const left=all?0:Math.round(n.left)-pad, top=all?0:Math.round(n.top)-pad, c=$("solidgl").style;W=innerWidth;H=innerHeight;
+  if(w!==wide||h!==high){wide=w;high=h;gl.setPixelRatio(Math.min(devicePixelRatio,1.75));gl.setSize(w,h,false);c.width=w+"px";c.height=h+"px"}
+  c.transform=`translate(${left}px,${top}px)`;cam.aspect=W/H;cam.position.set(0,0,H/2/Math.tan(cam.fov*Math.PI/360));cam.setViewOffset(W,H,left,top,w,h);
   const accent=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#a9dbe4", main=active();
   for(const o of items){
     o.g.position.set(o.x-W/2,H/2-o.y,0);o.g.scale.setScalar(o.r);o.g.quaternion.copy(o.q);
@@ -293,7 +297,7 @@ const wake=()=>{if(!frame){last=0;frame=requestAnimationFrame(tick)}};
 function tick(now){
   frame=0;const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
   if(document.body.classList.contains("close")){for(const c of [$("solidgl"),$("solidflat")])c.hidden=true;threads();return}
-  const deep=!!window.World&&build();$("solidgl").hidden=!deep;$("solidflat").hidden=deep;
+  const deep=!!window.World&&build();for(const [id,off] of [["solidgl",!deep],["solidflat",deep]])if($(id).hidden!==off)$(id).hidden=off;
   if(!calmly.matches)time+=dt;
   const gliding=place(dt), moving=items.map(o=>move(o,dt)).some(Boolean)||gliding;
   const seen=$("solids").getBoundingClientRect(), there=seen.bottom>-400&&seen.top<innerHeight+400;
