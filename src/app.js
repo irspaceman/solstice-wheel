@@ -395,6 +395,20 @@ async function turn(newSun,newMoon,fresh){
   const target=sun!=null&&!fresh?document.querySelector("section.sun"):$("sheet");
   goTo(target);
 }
+// Closes the panel and leaves the wheel as at the start, still showing the sky or the birth chart, whichever it was on.
+// A cast, or anything written, is only let go if the person says so.
+function closeSheet(){
+  if(busy)return;
+  const reading=moon!=null||!!brought&&brought.kind!=="natal", written=[$("note"),...document.querySelectorAll("#out textarea")].some(x=>x.value.trim());
+  if(written&&looking&&!confirm("Close this page? Anything you wrote here and have not saved will be lost."))return;
+  if(looking&&reading){looking=false;again();return goTo($("sheet"))}          // back to the reading underneath
+  if(!looking&&(reading||written)&&!confirm(reading?"Close this reading? If you have not saved it, it will be lost.":"Close this page? Anything you wrote here and have not saved will be lost."))return;
+  endLook();brought=shape=stamp=sun=moon=null;notes=[];midpoint=resulting=false;
+  $("note").value="";$("out").innerHTML="";$("done").textContent=$("status").textContent="";$("asked").hidden=true;
+  $("sheet").hidden=true;document.body.classList.remove("read");window.World?.clear();
+  dress();buttons();scrollTo({top:0});$("closer3d").focus({preventScroll:true});
+}
+$("sheetclose").onclick=closeSheet;
 function buttons(){
   $("bm").disabled=$("read").disabled=$("explore").disabled=busy;$("natgo").disabled=busy||!natalChart().chart.length;
   $("bs").disabled=busy||moon==null||sun!=null;

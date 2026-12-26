@@ -57,6 +57,8 @@ button:disabled{opacity:.5;cursor:default}
 
 #sheet{padding:clamp(24px,3vw,44px) clamp(20px,3vw,46px) 3rem}
 #asked{font-size:1.35rem;line-height:1.35;margin:0 0 1.8rem;overflow-wrap:anywhere}
+/* stays in the corner while the panel is scrolled */
+#sheetclose{position:sticky;top:12px;z-index:3;float:right;width:44px;min-height:44px;margin:-12px -12px 0 12px;padding:0;font-size:1.6rem;line-height:1;background:var(--panel)}
 #sheet section{padding-bottom:2.2rem;scroll-margin-top:24px}
 #sheet section h2{display:flex;align-items:center;gap:.7rem}
 .degree{font-size:clamp(1.55rem,2.6vw,2.2rem);line-height:1.2;margin:.2rem 0 .5rem;color:var(--accent)}

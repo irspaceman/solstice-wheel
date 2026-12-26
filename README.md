@@ -221,6 +221,8 @@ These are plain counts, usually two or three for each planet that gives anything
 
 A card, and a placement in your birth chart, also names how astrology has traditionally seen that planet, as a reminder only. After Ptolemy, the Sun, Mars, Jupiter and Saturn are yang (masculine), the Moon and Venus are yin (feminine), and Mercury is both. Uranus, Neptune, Pluto and Chiron were discovered too late to have a place in that tradition. The asteroids and Lilith are called yin only because of their names. Other traditions differ. None of this affects which lines move, or how the wheel is coloured.
 
+The **×** at the top right of the panel closes it. The wheel stays on your birth chart or the sky, whichever it was showing. It asks first if you would lose a cast or something you wrote, and from your notes it goes back to an open reading.
+
 Pointing at a placement's name in your chart also lights it on the wheel. In the close view, a finger names a thing first and a second tap opens it. While a cast is open, touching a birth chart placement shows its card and does not close your reading. Everything can still be reached from the menus and lists, without the wheel.
 
 ## Look back through your notes

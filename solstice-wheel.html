@@ -75,6 +75,8 @@ button:disabled{opacity:.5;cursor:default}
 
 #sheet{padding:clamp(24px,3vw,44px) clamp(20px,3vw,46px) 3rem}
 #asked{font-size:1.35rem;line-height:1.35;margin:0 0 1.8rem;overflow-wrap:anywhere}
+/* stays in the corner while the panel is scrolled */
+#sheetclose{position:sticky;top:12px;z-index:3;float:right;width:44px;min-height:44px;margin:-12px -12px 0 12px;padding:0;font-size:1.6rem;line-height:1;background:var(--panel)}
 #sheet section{padding-bottom:2.2rem;scroll-margin-top:24px}
 #sheet section h2{display:flex;align-items:center;gap:.7rem}
 .degree{font-size:clamp(1.55rem,2.6vw,2.2rem);line-height:1.2;margin:.2rem 0 .5rem;color:var(--accent)}
@@ -450,6 +452,7 @@ html:not([data-sky]):not([data-art=horizon]) #lens button{background:var(--card)
 </div>
 
 <article id="sheet" hidden>
+  <button id="sheetclose" type="button" class="quiet" aria-label="Close this panel" title="Close">×</button>
   <p id="asked" hidden></p>
   <div id="out"></div>
   <section id="journalbox">
@@ -7651,6 +7654,20 @@ async function turn(newSun,newMoon,fresh){
   const target=sun!=null&&!fresh?document.querySelector("section.sun"):$("sheet");
   goTo(target);
 }
+// Closes the panel and leaves the wheel as at the start, still showing the sky or the birth chart, whichever it was on.
+// A cast, or anything written, is only let go if the person says so.
+function closeSheet(){
+  if(busy)return;
+  const reading=moon!=null||!!brought&&brought.kind!=="natal", written=[$("note"),...document.querySelectorAll("#out textarea")].some(x=>x.value.trim());
+  if(written&&looking&&!confirm("Close this page? Anything you wrote here and have not saved will be lost."))return;
+  if(looking&&reading){looking=false;again();return goTo($("sheet"))}          // back to the reading underneath
+  if(!looking&&(reading||written)&&!confirm(reading?"Close this reading? If you have not saved it, it will be lost.":"Close this page? Anything you wrote here and have not saved will be lost."))return;
+  endLook();brought=shape=stamp=sun=moon=null;notes=[];midpoint=resulting=false;
+  $("note").value="";$("out").innerHTML="";$("done").textContent=$("status").textContent="";$("asked").hidden=true;
+  $("sheet").hidden=true;document.body.classList.remove("read");window.World?.clear();
+  dress();buttons();scrollTo({top:0});$("closer3d").focus({preventScroll:true});
+}
+$("sheetclose").onclick=closeSheet;
 function buttons(){
   $("bm").disabled=$("read").disabled=$("explore").disabled=busy;$("natgo").disabled=busy||!natalChart().chart.length;
   $("bs").disabled=busy||moon==null||sun!=null;
