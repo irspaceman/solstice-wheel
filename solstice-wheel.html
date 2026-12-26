@@ -68,7 +68,7 @@ button:disabled{opacity:.5;cursor:default}
 #setup>summary{padding-top:.3rem}
 #setup details{margin-left:.35rem;padding-left:.75rem;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 #setup details[open]{border-left-color:var(--accent)}
-#chartis,#hemiis,#phrasesis,#vaultis,#setupis{display:block;font:400 .9rem/1.4 Jost,sans-serif;opacity:.85;margin:.2rem 0 0 1.05rem}
+#chartis,#hemiis,#rulersis,#phrasesis,#vaultis,#setupis{display:block;font:400 .9rem/1.4 Jost,sans-serif;opacity:.85;margin:.2rem 0 0 1.05rem}
 #console details[open]{padding-bottom:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:0 .7rem}
 #handerr,#bringerr{color:var(--accent);font-weight:600;margin:.4rem 0 0}
@@ -355,6 +355,11 @@ html:not([data-sky]):not([data-art=horizon]) #lens button{background:var(--card)
   <details name="setup" id="seasons"><summary>Your seasons<small id="hemiis"></small></summary>
     <p>Each quarter of the wheel is a season. South of the equator they are reversed: Cancer opens winter there, not summer.</p>
     <label>Where you are<select id="hemi"><option value="north">Northern hemisphere</option><option value="south">Southern hemisphere</option></select></label>
+  </details>
+  <details name="setup" id="rulership"><summary>Your planet rulers<small id="rulersis"></small></summary>
+    <p>Which planet rules which sign. This decides when a planet is said to be in domicile or in detriment. Exaltation and fall are the same in both, and nothing cast is affected.</p>
+    <label>Rulers<select id="rulers"><option value="traditional">Traditional</option><option value="modern">Modern</option></select></label>
+    <p><small>Modern gives Aquarius to Uranus, Pisces to Neptune, Scorpio to Pluto and Virgo to Ceres. Saturn, Jupiter, Mars and Mercury then rule one sign each, and Venus still rules two.</small></p>
   </details>
   <details name="setup" id="phrases"><summary>Your degree symbols<small id="phrasesis"></small></summary>
     <p>If you use a set of symbols with a phrase for each degree, such as the Sabian or Chandra symbols or one of your own, add it here to see it in every cast and review. None is included, as published sets belong to their authors. Yours stays on this device.</p>
@@ -5975,6 +5980,24 @@ const NATURES={
   Chiron:"Neither yin nor yang by tradition, as it was discovered in 1977. In myth, a male centaur.",
   ...Object.fromEntries(goddesses.map(n=>[n,"Yin (feminine) by its name, that of a goddess. A modern association."])),
   Lilith:"Yin (feminine) by its name, that of a woman in legend. A modern association."};
+/* Essential dignities: the signs each planet rules, and the one it is exalted in, numbered from Aries.
+   Detriment is opposite a sign it rules, and fall opposite its exaltation. They have no part in any calculation. */
+const HOMES={Sun:[[4],0],Moon:[[3],1],Mercury:[[2,5],5],Venus:[[1,6],11],Mars:[[0,7],9],Jupiter:[[8,11],3],Saturn:[[9,10],6]};
+// The modern rulers give four signs to planets found since, and leave the exaltations as they were: the newer ones have none agreed.
+const MODERN={...HOMES,Mercury:[[2],5],Mars:[[0],9],Jupiter:[[8],3],Saturn:[[9],6],Uranus:[[10],null],Neptune:[[11],null],Pluto:[[7],null],Ceres:[[5],null]};
+let rulership="traditional";                               // which of the two is in use, chosen in Setup
+const setRulers=v=>{rulership=v==="modern"?"modern":"traditional"};
+const DIGNITIES={domicile:"it rules this sign, and is at home and acts freely",exaltation:"an honoured guest, and seen at its best",
+  detriment:"opposite a sign it rules, so it works on unfamiliar ground",fall:"opposite its exaltation, so it has to work harder to be heard"};
+// which of them a planet has at a degree. By the traditional rulers, Mercury has two at once in Virgo, and in Pisces.
+function dignities(name,d){
+  const homes=rulership==="modern"?MODERN:HOMES;if(!homes[name])return [];
+  const [rules,high]=homes[name], s=Math.floor(mod(d)/30), across=(s+6)%12;
+  return [rules.includes(s)&&"domicile",high===s&&"exaltation",rules.includes(across)&&"detriment",high===across&&"fall"].filter(Boolean);
+}
+// in a few words for a list, and as a sentence for a card
+const dignityShort=(name,d)=>dignities(name,d).map(k=>`in ${k}`).join(" and ");
+const dignityWords=(name,d)=>dignities(name,d).map(k=>`In ${k} in ${signs[Math.floor(mod(d)/30)]}: ${DIGNITIES[k]}.`).join(" ");
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){
   const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);
@@ -6405,7 +6428,7 @@ function readOldNote(text,day,local=localTime){
 // A copy of what was entered under Setup, to carry to another browser or keep safe. Never the birth date and time.
 // s: {day, places: {Sun: "10 Aquarius 00"}, orb, patternOrb (null for the usual), hemisphere, vault, folder, months, phrases: {0: "…"}}
 function writeSetup(s){
-  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,conjunction_orb:s.orb,pattern_orb:s.patternOrb,obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
+  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,planet_rulers:s.rulers??"traditional",conjunction_orb:s.orb,pattern_orb:s.patternOrb,obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
   const places=points.filter(n=>s.places[n]&&parse(s.places[n])!=null).map(n=>`- ${n}: ${s.places[n]}`), said=Object.keys(s.phrases).map(Number).sort((a,b)=>a-b).map(d=>`- ${signs[Math.floor(d/30)]} ${d%30+1}: ${s.phrases[d]}`);
   return `${yaml(props)}\n# Solstice Wheel setup\n\nTo use this, open Setup on the wheel and choose “Load my setup”. You can edit it here first.\n${places.length?`\n## Birth chart\n\n${places.join("\n")}\n`:""}${said.length?`\n## Degree symbols\n\n${said.join("\n")}\n`:""}`;
 }
@@ -6429,6 +6452,7 @@ function readSetup(text){
   const number=(k,lo,hi)=>typeof props[k]==="number"&&props[k]>=lo&&props[k]<=hi?props[k]:undefined, words=k=>props[k]==null?undefined:String(props[k]).slice(0,300);
   out.orb=number("conjunction_orb",0,15);out.patternOrb=props.pattern_orb===null?null:number("pattern_orb",.1,10);
   if(["north","south"].includes(props.hemisphere))out.hemisphere=props.hemisphere;
+  if(["traditional","modern"].includes(props.planet_rulers))out.rulers=props.planet_rulers;
   if(["name","number","both","none"].includes(props.date_folders))out.months=props.date_folders;
   out.vault=words("obsidian_vault");out.folder=words("obsidian_folder");
   return out;
@@ -6648,7 +6672,7 @@ function showBrought(){
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${dignityWords(b.natal,x.point)?`<p><small>${dignityWords(b.natal,x.point)}</small></p>`:""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
       ${box("Tarot","the cards here, with their planets",`<p><b>Sign cards:</b> ${x.majors.map(withPlanet).join(", ")}</p><p><b>Decan cards:</b> ${x.cards.map(withPlanet).join(", ")}</p>`)}${box("Season","",`<p>${seasonsIn(x.spans,hemisphere()).join(", ")}</p>`)}
       <details class="box"${x.hexagrams.length<9?" open":""}><summary>Yijing <small>${x.hexagrams.length} ${x.hexagrams.length>1?"hexagrams":"hexagram"} here</small></summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;
@@ -6771,7 +6795,7 @@ function hexagramPage(map){
 }
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){
-  const rx=natalRetro(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
+  const rx=natalRetro(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
   return `<section><h2>Placements</h2><p>Choose one to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p>${GROUPS.map(([t,who])=>[t,who.filter(n=>map[n]!=null)]).filter(g=>g[1].length).map(([t,who])=>`<h3>${t}</h3><ul class="plain">${who.map(row).join("")}</ul>`).join("")}</section>`;
 }
 function skyPage(map){
@@ -7107,7 +7131,7 @@ function peek(hit){
   if(hit.body){
     const d=map[hit.body], r=ownReading(map,hit.body), {line}=seat(d), rx=retroOn().has(hit.body), said=phraseAt(d), g=gives(map)[hit.body], each=k=>g[k].length?`<b class="to${k}">${g[k].length} to ${k}</b>: ${join(g[k].map(theName))}`:`<b class="to${k}">None to ${k}</b>`;
     const gift=`<h3>What it gives</h3>${leans(g)?`<p>It rests on line ${line}, so line ${line} is the one it turns in others’ hexagrams.</p><p>${each("yin")}.<br>${each("yang")}.</p>`:"<p>It moves no other planet’s lines.</p>"}`;
-    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}${rxTag(rx)}, ${withPlanet(r.card)}</p>${rx?`<p><small>${RETRO}</small></p>`:""}${NATURES[hit.body]?`<p><small>${NATURES[hit.body]}</small></p>`:""}${said?`<p class="phrase">${esc(said)}</p>`:""}${leaning?gift:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map((x,i)=>`<small class="change">${x.replace(" moves:",`, ${movedBy(r.moved.filter(m=>m.line===r.lines[i]).map(m=>m.body))}:`)}</small>`).join("")}`,[line])}${r.next?became("Becoming",r.next,r.lines):""}</ul>
+    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}${rxTag(rx)}, ${withPlanet(r.card)}</p>${rx?`<p><small>${RETRO}</small></p>`:""}${dignityWords(hit.body,d)?`<p><small>${dignityWords(hit.body,d)}</small></p>`:""}${NATURES[hit.body]?`<p><small>${NATURES[hit.body]}</small></p>`:""}${said?`<p class="phrase">${esc(said)}</p>`:""}${leaning?gift:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map((x,i)=>`<small class="change">${x.replace(" moves:",`, ${movedBy(r.moved.filter(m=>m.line===r.lines[i]).map(m=>m.body))}:`)}</small>`).join("")}`,[line])}${r.next?became("Becoming",r.next,r.lines):""}</ul>
       <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. ${leaning?"On the wheel, lines join it to each one it gives to: blue to yin, gold to yang.":`On the wheel, lines join it to each one that moves a line: warm for squares and oppositions, cool for the rest. Its own hexagram is lit in cream, and a dashed line leads to the one it becomes, in ${natal?"amber":"blue"}.`}`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>${leaning?"":gift}`;
     pinned=leaning?glowFor(hit.body,map,dialColor()).slice(0,1):glowFor(hit.body,map,dialColor(),true);
     if(leaning)tied={bodies:[hit.body,...g.yin,...g.yang],edges:["yin","yang"].flatMap(k=>g[k].map(n=>({from:d,to:map[n],color:LEAN[k],turns:k}))),text:`${natal?"Natal ":""}${hit.body} turns line ${line}: ${g.yin.length} to yin and ${g.yang.length} to yang.`};
@@ -7448,6 +7472,10 @@ const hemiState=()=>$("hemiis").textContent=$("hemi").selectedOptions[0].textCon
 if(recall("wheelHemisphere")==="south")$("hemi").value="south";
 hemiState();
 $("hemi").onchange=()=>{remember("wheelHemisphere",hemisphere());hemiState();again()};
+const rulersState=()=>{setRulers($("rulers").value);$("rulersis").textContent=$("rulers").selectedOptions[0].textContent};
+if(recall("wheelRulers")==="modern")$("rulers").value="modern";
+rulersState();
+$("rulers").onchange=()=>{remember("wheelRulers",$("rulers").value);rulersState();again()};
 function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought)showBrought();else if(moon!=null)show();else dress()}
 
 const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
@@ -7688,7 +7716,7 @@ $("ob").onclick=async()=>{
 };
 
 /* a copy of the setup, to a note and back */
-const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),hemisphere:hemisphere(),
+const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),hemisphere:hemisphere(),rulers:$("rulers").value,
   vault:$("vault").value.trim(),folder:vaultFolder(),months:$("months").value,phrases:PHRASES});
 const setupSay=t=>$("setupsaid").textContent=t, setupName=()=>`Solstice Wheel setup ${localTime(new Date()).slice(0,10)}`;
 $("setupob").onclick=async()=>{
@@ -7714,6 +7742,7 @@ function loadSetup(s){
   if(s.orb!==undefined)$("orb").value=s.orb;
   if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
   if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}
+  if(s.rulers){$("rulers").value=s.rulers;remember("wheelRulers",s.rulers);rulersState()}
   if(s.months){$("months").value=s.months;remember("wheelMonths",s.months)}
   if(s.vault!==undefined)$("vault").value=s.vault;if(s.folder!==undefined)$("vfolder").value=s.folder;$("vault").oninput();
   const kept=s.phrases?keepPhrases(s.phrases):true;

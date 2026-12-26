@@ -216,6 +216,10 @@ const hemiState=()=>$("hemiis").textContent=$("hemi").selectedOptions[0].textCon
 if(recall("wheelHemisphere")==="south")$("hemi").value="south";
 hemiState();
 $("hemi").onchange=()=>{remember("wheelHemisphere",hemisphere());hemiState();again()};
+const rulersState=()=>{setRulers($("rulers").value);$("rulersis").textContent=$("rulers").selectedOptions[0].textContent};
+if(recall("wheelRulers")==="modern")$("rulers").value="modern";
+rulersState();
+$("rulers").onchange=()=>{remember("wheelRulers",$("rulers").value);rulersState();again()};
 function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought)showBrought();else if(moon!=null)show();else dress()}
 
 const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
@@ -456,7 +460,7 @@ $("ob").onclick=async()=>{
 };
 
 /* a copy of the setup, to a note and back */
-const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),hemisphere:hemisphere(),
+const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),hemisphere:hemisphere(),rulers:$("rulers").value,
   vault:$("vault").value.trim(),folder:vaultFolder(),months:$("months").value,phrases:PHRASES});
 const setupSay=t=>$("setupsaid").textContent=t, setupName=()=>`Solstice Wheel setup ${localTime(new Date()).slice(0,10)}`;
 $("setupob").onclick=async()=>{
@@ -482,6 +486,7 @@ function loadSetup(s){
   if(s.orb!==undefined)$("orb").value=s.orb;
   if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
   if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}
+  if(s.rulers){$("rulers").value=s.rulers;remember("wheelRulers",s.rulers);rulersState()}
   if(s.months){$("months").value=s.months;remember("wheelMonths",s.months)}
   if(s.vault!==undefined)$("vault").value=s.vault;if(s.folder!==undefined)$("vfolder").value=s.folder;$("vault").oninput();
   const kept=s.phrases?keepPhrases(s.phrases):true;

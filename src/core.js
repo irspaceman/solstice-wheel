@@ -370,6 +370,24 @@ const NATURES={
   Chiron:"Neither yin nor yang by tradition, as it was discovered in 1977. In myth, a male centaur.",
   ...Object.fromEntries(goddesses.map(n=>[n,"Yin (feminine) by its name, that of a goddess. A modern association."])),
   Lilith:"Yin (feminine) by its name, that of a woman in legend. A modern association."};
+/* Essential dignities: the signs each planet rules, and the one it is exalted in, numbered from Aries.
+   Detriment is opposite a sign it rules, and fall opposite its exaltation. They have no part in any calculation. */
+const HOMES={Sun:[[4],0],Moon:[[3],1],Mercury:[[2,5],5],Venus:[[1,6],11],Mars:[[0,7],9],Jupiter:[[8,11],3],Saturn:[[9,10],6]};
+// The modern rulers give four signs to planets found since, and leave the exaltations as they were: the newer ones have none agreed.
+const MODERN={...HOMES,Mercury:[[2],5],Mars:[[0],9],Jupiter:[[8],3],Saturn:[[9],6],Uranus:[[10],null],Neptune:[[11],null],Pluto:[[7],null],Ceres:[[5],null]};
+let rulership="traditional";                               // which of the two is in use, chosen in Setup
+const setRulers=v=>{rulership=v==="modern"?"modern":"traditional"};
+const DIGNITIES={domicile:"it rules this sign, and is at home and acts freely",exaltation:"an honoured guest, and seen at its best",
+  detriment:"opposite a sign it rules, so it works on unfamiliar ground",fall:"opposite its exaltation, so it has to work harder to be heard"};
+// which of them a planet has at a degree. By the traditional rulers, Mercury has two at once in Virgo, and in Pisces.
+function dignities(name,d){
+  const homes=rulership==="modern"?MODERN:HOMES;if(!homes[name])return [];
+  const [rules,high]=homes[name], s=Math.floor(mod(d)/30), across=(s+6)%12;
+  return [rules.includes(s)&&"domicile",high===s&&"exaltation",rules.includes(across)&&"detriment",high===across&&"fall"].filter(Boolean);
+}
+// in a few words for a list, and as a sentence for a card
+const dignityShort=(name,d)=>dignities(name,d).map(k=>`in ${k}`).join(" and ");
+const dignityWords=(name,d)=>dignities(name,d).map(k=>`In ${k} in ${signs[Math.floor(mod(d)/30)]}: ${DIGNITIES[k]}.`).join(" ");
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){
   const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);

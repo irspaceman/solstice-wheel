@@ -177,6 +177,35 @@ If your chart was entered before retrogrades were marked, or comes from an older
 
 The Sun and Moon are never retrograde. The mean lunar nodes always are and mean Lilith never is, so they are left unmarked. Being retrograde does not change which lines move.
 
+### Dignities
+
+A planet's card, and your birth chart, also name its traditional dignity when the sign it is in gives it one. Choose between traditional and modern rulers in Setup, under "Your planet rulers". The traditional ones are used until you change it:
+
+| Planet | Domicile | Exaltation | Detriment | Fall |
+|---|---|---|---|---|
+| Sun | Leo | Aries | Aquarius | Libra |
+| Moon | Cancer | Taurus | Capricorn | Scorpio |
+| Mercury | Gemini, Virgo | Virgo | Sagittarius, Pisces | Pisces |
+| Venus | Taurus, Libra | Pisces | Scorpio, Aries | Virgo |
+| Mars | Aries, Scorpio | Capricorn | Libra, Taurus | Cancer |
+| Jupiter | Sagittarius, Pisces | Cancer | Gemini, Virgo | Capricorn |
+| Saturn | Capricorn, Aquarius | Libra | Cancer, Leo | Aries |
+
+A planet in **domicile** is in a sign it rules, and in **exaltation** in one where it is honoured. **Detriment** and **fall** are the signs opposite those, where it is said to work harder. The modern rulers change these, and leave the Sun, the Moon, Venus and every exaltation and fall as they are:
+
+| Planet by modern rulers | Domicile | Detriment |
+|---|---|---|
+| Mercury | Gemini | Sagittarius |
+| Mars | Aries | Libra |
+| Jupiter | Sagittarius | Gemini |
+| Saturn | Capricorn | Cancer |
+| Uranus | Aquarius | Leo |
+| Neptune | Pisces | Virgo |
+| Pluto | Scorpio | Taurus |
+| Ceres | Virgo | Pisces |
+
+Ceres as ruler of Virgo is a newer idea than the other three, and not every modern astrologer uses it. Uranus, Neptune, Pluto and Ceres have no agreed exaltation, so none is given, and Chiron, the other asteroids, Lilith and the nodes have no dignities in either. Like the other reminders, this does not change which lines move, nor the planets of the tarot cards.
+
 ### Yin and yang
 
 A planet's card also says what it *gives*: which others' lines it turns, and whether they turn to yin or to yang. It always turns the line number it rests on itself. What that line becomes depends on the hexagram it meets, since a yang line turns to yin and a yin line to yang.

@@ -205,7 +205,7 @@ function readOldNote(text,day,local=localTime){
 // A copy of what was entered under Setup, to carry to another browser or keep safe. Never the birth date and time.
 // s: {day, places: {Sun: "10 Aquarius 00"}, orb, patternOrb (null for the usual), hemisphere, vault, folder, months, phrases: {0: "…"}}
 function writeSetup(s){
-  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,conjunction_orb:s.orb,pattern_orb:s.patternOrb,obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
+  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,planet_rulers:s.rulers??"traditional",conjunction_orb:s.orb,pattern_orb:s.patternOrb,obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
   const places=points.filter(n=>s.places[n]&&parse(s.places[n])!=null).map(n=>`- ${n}: ${s.places[n]}`), said=Object.keys(s.phrases).map(Number).sort((a,b)=>a-b).map(d=>`- ${signs[Math.floor(d/30)]} ${d%30+1}: ${s.phrases[d]}`);
   return `${yaml(props)}\n# Solstice Wheel setup\n\nTo use this, open Setup on the wheel and choose “Load my setup”. You can edit it here first.\n${places.length?`\n## Birth chart\n\n${places.join("\n")}\n`:""}${said.length?`\n## Degree symbols\n\n${said.join("\n")}\n`:""}`;
 }
@@ -229,6 +229,7 @@ function readSetup(text){
   const number=(k,lo,hi)=>typeof props[k]==="number"&&props[k]>=lo&&props[k]<=hi?props[k]:undefined, words=k=>props[k]==null?undefined:String(props[k]).slice(0,300);
   out.orb=number("conjunction_orb",0,15);out.patternOrb=props.pattern_orb===null?null:number("pattern_orb",.1,10);
   if(["north","south"].includes(props.hemisphere))out.hemisphere=props.hemisphere;
+  if(["traditional","modern"].includes(props.planet_rulers))out.rulers=props.planet_rulers;
   if(["name","number","both","none"].includes(props.date_folders))out.months=props.date_folders;
   out.vault=words("obsidian_vault");out.folder=words("obsidian_folder");
   return out;

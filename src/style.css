@@ -50,7 +50,7 @@ button:disabled{opacity:.5;cursor:default}
 #setup>summary{padding-top:.3rem}
 #setup details{margin-left:.35rem;padding-left:.75rem;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 #setup details[open]{border-left-color:var(--accent)}
-#chartis,#hemiis,#phrasesis,#vaultis,#setupis{display:block;font:400 .9rem/1.4 Jost,sans-serif;opacity:.85;margin:.2rem 0 0 1.05rem}
+#chartis,#hemiis,#rulersis,#phrasesis,#vaultis,#setupis{display:block;font:400 .9rem/1.4 Jost,sans-serif;opacity:.85;margin:.2rem 0 0 1.05rem}
 #console details[open]{padding-bottom:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:0 .7rem}
 #handerr,#bringerr{color:var(--accent);font-weight:600;margin:.4rem 0 0}
