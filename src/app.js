@@ -54,7 +54,7 @@ function seasonPart(d){
 function phrasePart(d,edit=false){
   const at=Math.floor(d), said=phraseAt(d);
   return box("Degree symbol",degreeTitle(d),said&&!edit?`<p class="phrase">${esc(said)}</p><button type="button" class="link" data-rephrase="${at}">Edit</button>`
-    :`<form class="phrasing" data-at="${at}"><label>${said?"Phrase for this degree":"Not added yet. Type the phrase from your copy, or add the whole list in Setup, under “Your degree symbols”."}<input name="phrase" maxlength="400" autocomplete="off" value="${esc(said)}"></label><button class="quiet little">Keep this phrase</button></form>`,` data-phrase="${at}"`);
+    :`<form class="phrasing" data-at="${at}"><label>${said?"Phrase for this degree":"Not added yet. Type the phrase from your copy, or add the whole list in Setup (the sphere), under “Your degree symbols”."}<input name="phrase" maxlength="400" autocomplete="off" value="${esc(said)}"></label><button class="quiet little">Keep this phrase</button></form>`,` data-phrase="${at}"`);
 }
 // a cast's aspects and contacts, with what matters most in the title
 function skyPart(who,d,now,lines=[],title="Sky"){
@@ -273,7 +273,7 @@ function dress(){
   document.querySelector(".quiet.leaning").textContent=leaning?"Hide yin and yang":"Show yin and yang";
   $("leansaid").hidden=!leaning;$("leansaid").textContent=leaning?leanSaid(all):"";
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
-  caption();glow();
+  caption();glow();menu("sync");
 }
 // what is under the pointer: a planet or a cast, or a line of the hexagrams outside, each with the line it rests on
 function pointed(hit){
@@ -310,7 +310,7 @@ function lens(on,from){
   wheelView().close(on);lensRest();caption();glow();
   if(on){lensFrom=from;$("lensback").focus({preventScroll:true})}else lensFrom?.focus({preventScroll:true});
 }
-$("closer3d").onclick=e=>lens(true,e.currentTarget);
+$("closer3d").onclick=e=>{menu("through");lens(true,e.currentTarget.closest(".solid").querySelector(".form"))};
 $("lensback").onclick=()=>lens(false);
 $("lensin").onclick=()=>wheelView().zoom(1.5);$("lensout").onclick=()=>wheelView().zoom(1/1.5);
 addEventListener("keydown",e=>{if(!document.body.classList.contains("close"))return;
@@ -391,7 +391,7 @@ async function turn(newSun,newMoon,fresh){
   sun=newSun;moon=newMoon;
   try{if(window.World)await World.cast(sun,moon,fresh)}catch(e){console.error(e)}
   show();
-  busy=false;buttons();
+  menu("close");busy=false;buttons();
   const target=sun!=null&&!fresh?document.querySelector("section.sun"):$("sheet");
   goTo(target);
 }
@@ -406,12 +406,14 @@ function closeSheet(){
   endLook();brought=shape=stamp=sun=moon=null;notes=[];midpoint=resulting=false;
   $("note").value="";$("out").innerHTML="";$("done").textContent=$("status").textContent="";$("asked").hidden=true;
   $("sheet").hidden=true;document.body.classList.remove("read");window.World?.clear();
-  dress();buttons();scrollTo({top:0});$("closer3d").focus({preventScroll:true});
+  dress();buttons();scrollTo({top:0});document.querySelector("#solids .form").focus({preventScroll:true});
 }
 $("sheetclose").onclick=closeSheet;
+// tells the solids, once they are there; see solids.js
+const menu=(what,...a)=>{if(menuReady())Solids[what](...a)}, menuReady=()=>{try{return !!Solids}catch(e){return false}};
 function buttons(){
   $("bm").disabled=$("read").disabled=$("explore").disabled=busy;$("natgo").disabled=busy||!natalChart().chart.length;
-  $("bs").disabled=busy||moon==null||sun!=null;
+  $("bs").disabled=busy||moon==null||sun!=null;menu("sync");
 }
 // mixes the moment you click with the system's random source
 function draw(){const u=crypto.getRandomValues(new Uint32Array(1))[0]/2**32;return Math.floor((u*360+performance.now()%360)%360*1e6)/1e6}

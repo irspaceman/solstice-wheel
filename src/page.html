@@ -16,23 +16,54 @@
 <div id="stillwheel"></div>
 <div id="stillclose" hidden></div>
 <div id="film" aria-hidden="true"></div>
+<canvas id="solidgl" class="solidview" aria-hidden="true" hidden></canvas>
+<canvas id="solidflat" class="solidview" aria-hidden="true" hidden></canvas>
+<svg id="threads" aria-hidden="true"></svg>
 <button id="eye" type="button" aria-label="Pass through the dark sphere to another place"></button>
 
 <header><h1>The Solstice Wheel</h1></header>
 
 <main>
-<div id="console">
-  <p>Hold your question in mind. Cast Yin, which responds to it. Then cast Yang, which responds to Yin, and let it come to you.</p>
-  <details name="console" id="setup"><summary>Setup<small id="setupis"></small></summary>
+<div id="left">
+<nav id="solids" aria-label="Menu">
+  <div class="solid" data-solid="sphere"><button type="button" class="form" aria-label="Setup" aria-expanded="false"></button>
+    <div class="spokes" hidden>
+      <button type="button" data-page="setup" data-part="seasons">Seasons</button>
+      <button type="button" data-page="setup" data-part="rulership">Planet rulers</button>
+      <button type="button" data-page="setup" data-part="phrases">Degree symbols</button>
+      <button type="button" data-page="setup" data-part="obsidian">Obsidian</button>
+      <button type="button" data-page="setup" data-part="keepsetup">Keep a copy</button></div></div>
+  <div class="solid" data-solid="octahedron"><button type="button" class="form" aria-label="Ask a question and cast" aria-expanded="false"></button>
+    <div class="spokes" hidden>
+      <button type="button" id="castyang" hidden>Cast Yang</button>
+      <button type="button" id="asknew" data-page="ask">Ask a question</button>
+      <button type="button" data-page="hand">Enter degrees by hand</button></div></div>
+  <div class="solid" data-solid="cube"><button type="button" class="form" aria-label="Your birth chart" aria-expanded="false"></button>
+    <div class="spokes" hidden>
+      <button type="button" data-page="yourchart">Review your birth chart</button>
+      <button type="button" data-page="yourchart" data-part="chart">Enter your placements</button></div></div>
+  <div class="solid" data-solid="dodecahedron"><button type="button" class="form" aria-label="What the wheel shows" aria-expanded="false"></button>
+    <div class="spokes" hidden>
+      <button id="dial" type="button" class="quiet dial" hidden></button>
+      <button type="button" id="addchart" data-page="yourchart" data-part="chart">Add your birth chart</button>
+      <button type="button" class="quiet leaning" aria-pressed="false">Show yin and yang</button></div></div>
+  <div class="solid" data-solid="icosahedron"><button type="button" class="form" aria-label="How you see the wheel" aria-expanded="false"></button>
+    <div class="spokes" hidden>
+      <button id="closer3d" type="button">Look closer at the wheel</button>
+      <button id="elsewhere" type="button">Go to another place</button>
+      <button id="stillness" type="button"></button>
+      <div id="arts" role="group" aria-label="Artwork beside the wheel" hidden></div>
+      <small id="stillwhy" role="status"></small></div></div>
+  <div class="solid" data-solid="tetrahedron"><button type="button" class="form" aria-label="Other readings" aria-expanded="false"></button>
+    <div class="spokes" hidden>
+      <button type="button" data-page="brought">Bring your own reading</button>
+      <button type="button" data-page="lookback">Look back through your notes</button></div></div>
+</nav>
+<div id="console" hidden>
+  <button id="conclose" type="button" class="quiet" aria-label="Close" title="Close">×</button>
+  <details name="console" id="setup" data-of="sphere"><summary>Setup<small id="setupis"></small></summary>
+    <h2>Setup</h2>
     <p>All of this is optional, and none of it is needed to cast. What you add stays on this device.</p>
-  <details name="setup" id="chart"><summary>Your birth chart<small id="chartis"></small></summary>
-    <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
-    <p>Type positions like <b>15 Leo 30</b>, with <b>Rx</b> after a planet that is retrograde: <b>15 Leo 30 Rx</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids, Lilith and the lunar nodes, with retrogrades marked; add Ascendant and Midheaven yourself. The nodes are opposite each other, so typing one fills in the other.</p>
-    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
-    <button id="fill" type="button">Fill planets</button>
-    <div class="grid" id="natal"></div>
-    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
-  </details>
   <details name="setup" id="seasons"><summary>Your seasons<small id="hemiis"></small></summary>
     <p>Each quarter of the wheel is a season. South of the equator they are reversed: Cancer opens winter there, not summer.</p>
     <label>Where you are<select id="hemi"><option value="north">Northern hemisphere</option><option value="south">Southern hemisphere</option></select></label>
@@ -66,24 +97,24 @@
     <p id="vaultsaid" role="status"></p>
     <p><small>Your browser may ask to open Obsidian. Allow it always, and it will not ask in the middle of a reading. You can delete the test note afterwards.</small></p>
   </details>
-    <div id="keepsetup"><h3>Keep a copy</h3>
+    <details name="setup" id="keepsetup"><summary>Keep a copy</summary>
       <p>This browser remembers your setup until its site data is cleared. Save a copy to keep it safe, or to load it in another browser or on your phone.</p>
       <div class="row"><button id="setupob" type="button" class="quiet">Save my setup to Obsidian</button><button id="setupfile" type="button" class="quiet">Save my setup as a file</button><button id="setupload" type="button" class="quiet">Load my setup</button></div>
       <input id="setupin" type="file" accept=".md,text/markdown" hidden>
       <p id="setupsaid" role="status"></p>
       <p><small>The copy is plain text and holds your placements and degree symbols, but not your birth date and time.</small></p>
+    </details>
+  </details>
+  <details name="console" id="ask" data-of="octahedron"><summary>Ask a question</summary>
+    <div class="asking">
+      <p>Hold your question in mind. Cast Yin, which responds to it. Then cast Yang, which responds to Yin, and let it come to you.</p>
+      <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
+      <button id="bm" type="button" class="cast"><i class="orb yin"></i>Cast Yin</button>
+      <button id="bs" type="button" class="cast" disabled><i class="orb yang"></i>Cast Yang</button>
     </div>
   </details>
-  <input id="q" placeholder="Your question" aria-label="Your question" autocomplete="off">
-  <div class="keys">
-    <button id="bm" type="button"><i class="disc moon"></i>Cast Yin</button>
-    <button id="bs" type="button" disabled><i class="disc sun"></i>Cast Yang</button>
-  </div>
-  <button id="closer3d" type="button" class="quiet">Look closer at the wheel</button>
-  <button id="dial" type="button" class="quiet dial" hidden></button>
-  <button type="button" class="quiet leaning" aria-pressed="false">Show yin and yang</button>
-  <div id="leansaid" role="status" hidden></div>
-  <details name="console"><summary>Enter degrees by hand</summary>
+  <details name="console" id="hand" data-of="octahedron"><summary>Enter degrees by hand</summary>
+    <h2>Enter degrees by hand</h2>
     <form id="byhand" novalidate>
       <p>From 1 (the 1st degree of Aries) to 360 (the 30th of Pisces). Or choose each one on the ring of the wheel, Yin first.</p>
       <div class="pair">
@@ -94,7 +125,25 @@
       <p id="handerr" role="alert"></p>
     </form>
   </details>
-  <details name="console"><summary>Bring your own reading</summary>
+  <details name="console" id="yourchart" data-of="cube"><summary>Review your birth chart</summary>
+    <h2>Your birth chart</h2>
+    <form id="natform">
+      <p>Read your whole chart in five parts, or choose a placement or sign, here or on the wheel itself. Nothing new is cast.</p>
+      <label>What would you like to review?<select id="nat"></select></label>
+      <p id="natempty">Add your placements first, below.</p>
+      <button id="natgo">Review</button>
+    </form>
+  <details id="chart"><summary>Your placements<small id="chartis"></small></summary>
+    <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
+    <p>Type positions like <b>15 Leo 30</b>, with <b>Rx</b> after a planet that is retrograde: <b>15 Leo 30 Rx</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids, Lilith and the lunar nodes, with retrogrades marked; add Ascendant and Midheaven yourself. The nodes are opposite each other, so typing one fills in the other.</p>
+    <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
+    <button id="fill" type="button">Fill planets</button>
+    <div class="grid" id="natal"></div>
+    <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
+  </details>
+  </details>
+  <details name="console" id="brought" data-of="tetrahedron"><summary>Bring your own reading</summary>
+    <h2>Bring your own reading</h2>
     <form id="bring" novalidate>
       <p>Have a card, hexagram or degree from somewhere else? See where it sits on the wheel. You can also choose a sign, for its card, or a hexagram on the wheel itself. Nothing new is cast.</p>
       <label>What did you receive?<select id="kind">
@@ -113,22 +162,16 @@
       <p id="bringerr" role="alert"></p>
     </form>
   </details>
-  <details name="console"><summary>Review your birth chart</summary>
-    <form id="natform">
-      <p>Read your whole chart in five parts, or choose a placement or sign, here or on the wheel itself. Nothing new is cast.</p>
-      <label>What would you like to review?<select id="nat"></select></label>
-      <p id="natempty">Add your placements first, in Setup under “Your birth chart”.</p>
-      <button id="natgo">Review</button>
-    </form>
-  </details>
-  <details name="console"><summary>Look back through your notes</summary>
+  <details name="console" id="lookback" data-of="tetrahedron"><summary>Look back through your notes</summary>
+    <h2>Look back through your notes</h2>
     <p>See what recurs across your saved casts, beside what you wrote at the time. Choose the folder that holds your notes. They are only read here, on this device, even if your browser calls it an upload.</p>
     <div class="row"><button id="lookfolder" type="button">Choose a folder</button><button id="lookfiles" type="button" class="quiet">Choose files</button></div>
     <input id="dirin" type="file" webkitdirectory multiple hidden><input id="filesin" type="file" accept=".md,text/markdown" multiple hidden>
     <p id="lookmsg" role="status"></p>
   </details>
-  <div id="stillbox"><button id="stillness" type="button" class="quiet little"></button> <small id="stillwhy" role="status"></small><div id="arts" role="group" aria-label="Artwork beside the wheel" hidden></div></div>
 </div>
+</div>
+<div id="leansaid" role="status" hidden></div>
 
 <article id="sheet" hidden>
   <button id="sheetclose" type="button" class="quiet" aria-label="Close this panel" title="Close">×</button>
@@ -190,5 +233,6 @@
 <script src="touch.js"></script>
 <script src="app.js"></script>
 <script src="art.js"></script>
+<script src="solids.js"></script>
 </body>
 </html>

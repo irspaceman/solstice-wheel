@@ -524,11 +524,10 @@ function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;wheel.rotation.se
 function frame(snap){
   W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H;
   if(near){hold();if(snap)Object.assign(view,goal);return}
-  const read=document.body.classList.contains("read"),c=box("console"),sheet=read?box("sheet").width:0;
+  const read=document.body.classList.contains("read"),menu=box("solids"),page=box("console"),sheet=read?box("sheet").width:0;
   let x0=0,x1=W,y0=H*.1,y1=H*.8;
-  if(W>=1200){x0=read?c.right:W*.22;x1=read?W-sheet:W*.84}
-  else if(W>=900){x1=W-sheet;y1=Math.max(H*.58,H-c.height-40)}
-  else{y0=H*.14;y1=Math.max(H*.5,H-c.height-20)}
+  if(W>=900){x0=Math.max(read?menu.right+(document.body.classList.contains("awaiting")?110:0):W*.16,page.width&&W>=1200?page.right:0);x1=read?W-sheet:W*.84;if(W<1200)y1=H*.92}
+  else{y0=H*.14;y1=Math.max(H*.42,menu.top+scrollY-12)}
   goal.x=(x0+x1)/2;
   if(W>=1200){goal.r=Math.min((x1-x0)*.36,H*(sets[v].big||.265));goal.y=H*.7-goal.r*(sets[v].sit||1.05)}
   else{goal.r=Math.min((x1-x0)*.35,(y1-y0)*.35);goal.y=(y0+y1)/2-goal.r*.05}
@@ -610,7 +609,7 @@ const api={
   show(a,b,name){active=true;pick(name);tint(a==null&&b==null?"idle":signOf(a,b));mixT=1;blend(1);clear(S,M);if(a!=null||b!=null)settle(a,b);else{join();seatSky();relight()}face();frame(true);moveSky(1);draw();start()}
 };
 const resize=snap=>{if(!active)return;frame(snap||still.matches);if(still.matches)draw()};
-new ResizeObserver(()=>resize()).observe(document.getElementById("console"));
+new ResizeObserver(()=>resize()).observe(document.getElementById("console"));new ResizeObserver(()=>resize()).observe(document.getElementById("solids"));
 new MutationObserver(()=>resize()).observe(document.body,{attributes:true,attributeFilter:["class"]});
 addEventListener("resize",()=>resize(true));still.addEventListener("change",()=>active&&start());
 

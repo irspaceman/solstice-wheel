@@ -1,7 +1,7 @@
 // "Review your birth chart": the whole chart in tabs, one placement or one sign, read on the wheel as any other degree would be.
 // Nothing is cast, and nothing leaves the device. Loaded before app.js, which starts everything.
 const natalMap=()=>Object.fromEntries(natalChart().chart);
-// the placements marked as retrograde in Setup
+// the placements marked as retrograde with the birth chart
 const natalRetro=()=>new Set(fields.filter(f=>turners.includes(f.dataset.p)&&parse(f.value)!=null&&saysRetro(f.value)).map(f=>f.dataset.p));
 // natal points to check against a reading; a placement is never in contact with itself
 const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb}};
@@ -30,7 +30,7 @@ function reviewNatal(pick,again=false){
   brought=b;shape=null;dial="natal";
   if(!again){staged=null;sun=moon=null;stamp=new Date();id=newId();notes=[];$("note").value="";$("done").textContent="";window.World?.clear()}
   showBrought();dress();buttons();
-  if(!again)goTo($("sheet"));
+  if(!again){menu("close");goTo($("sheet"))}
 }
 // A degree's hexagram and what it turns into: by the birth chart, which never changes, and by the sky, which does.
 // The moving lines are marked on the hexagram that changes, not on the results: a dot at the left for the chart, a diamond at the right for the sky.
@@ -48,7 +48,7 @@ function becomings(d,now,own){
 }
 // The Nodal Path: the two nodes of the birth chart, read from the chart alone. The sky now has no part in it.
 const PATH=[["South Node","Where you’re coming from"],["North Node","Where you’re going"]];
-const noNodes="<p>Your nodes are not entered yet. Open “Your birth chart” in Setup and either enter your birth date and time and choose “Fill planets”, or type one node’s position. The other is filled in for you.</p>";
+const noNodes="<p>Your nodes are not entered yet. Open “Enter your placements” from the cube and either enter your birth date and time and choose “Fill planets”, or type one node’s position. The other is filled in for you.</p>";
 function pathPage(map){
   if(map["South Node"]==null||map["North Node"]==null)return `<section><h2>Nodal Path</h2>${noNodes}</section>`;
   return `<section><h2>Nodal Path</h2><p>Your lunar nodes as they stood at your birth. Only your birth chart moves their lines here, so this reading stays the same.</p><p><small>The nodes are always exactly opposite. Both rest on line ${seat(map["South Node"]).line}, and each one’s hexagram is the other’s shadow.</small></p></section>${PATH.map(([n,title])=>{

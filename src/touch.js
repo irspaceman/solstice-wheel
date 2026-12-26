@@ -93,7 +93,7 @@ function glow(){
 function beside(p){
   const at=HEX_RING.map(h=>hexSpot(h.n)).filter(Boolean);if(!at.length)return false;
   const xs=at.map(a=>a[0]), ys=at.map(a=>a[1]), [l,r,t,b]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)], gap=(r-l)*.03+16, {width,height}=p.getBoundingClientRect();
-  const top=Math.max(12,Math.min((t+b)/2-height/2,innerHeight-height-12)), panels=[...document.querySelectorAll("main>*")].map(e=>e.getBoundingClientRect()).filter(e=>e.width&&e.height);
+  const top=Math.max(12,Math.min((t+b)/2-height/2,innerHeight-height-12)), panels=[...document.querySelectorAll("#solids,#console,#sheet")].map(e=>e.getBoundingClientRect()).filter(e=>e.width&&e.height);
   const over=x=>panels.reduce((n,e)=>n+Math.max(0,Math.min(x+width,e.right)-Math.max(x,e.left))*Math.max(0,Math.min(top+height,e.bottom)-Math.max(top,e.top)),0);
   // the side that covers less of the page, and then the nearer one
   const edge=(r-l)*.03, most=innerWidth-width-6, [x]=[Math.min(r+gap,most),Math.max(l-gap-width,6)].filter(x=>x>=r+edge||x+width<=l-edge&&x>=6).sort((a,b)=>over(a)-over(b)||Math.abs(a+width/2-spot[0])-Math.abs(b+width/2-spot[0]));
@@ -174,7 +174,7 @@ const called=hit=>hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length
 function underPointer(e){
   if(document.body.classList.contains("close")||!(e.target instanceof Element))return;
   const svg=e.target.closest("#flat,#stillwheel svg");if(svg)return flatNear(svg,e.clientX,e.clientY);
-  if(!window.World||e.target.closest("main>*,#lens,#peek,#eye"))return;
+  if(!window.World||e.target.closest("#solids,#console,#sheet,#lens,#peek,#eye"))return;
   return World.near(e.clientX,e.clientY);
 }
 let told=0;

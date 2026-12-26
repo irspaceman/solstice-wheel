@@ -27,7 +27,7 @@ addEventListener("DOMContentLoaded",()=>{
     fail("");
     brought=b;staged=null;dial="sky";sun=moon=null;stamp=time;id=newId();notes=[];$("note").value="";$("done").textContent="";
     shape=null;window.World?.clear();showBrought();dress();buttons();
-    goTo($("sheet"));
+    menu("close");goTo($("sheet"));
   };
 });
 const natalChart=()=>({chart:fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null),orb:+$("orb").value||0});

@@ -20,6 +20,25 @@ Each cast lands on one of the wheel's 360 degrees. Its reading has a box for eac
 - **The hexagrams on the wheel:** all 64 stand around the outside, with line 1 nearest the stone. Each planet and cast lights the line it rests on, planets in cream, Yang in gold and Yin in blue. Look closer and zoom in to see a numbered scale with the exact degree marked, and the hexagrams' names. Point at or tap a planet, a cast or any line to read its line, degrees and what stands there.
 - **Considerations:** contacts with the planets, Chiron, the asteroids, Lilith and the lunar nodes now, and with your birth chart if you enter one. A Yang or Yin cast within 2° of Algol, Aldebaran, Sirius, Regulus, Spica or Antares also names that fixed star. Stars never move lines.
 
+## The menu
+
+The menu is a sphere and the five Platonic solids, which all fit inside it. They have no names on the page. Point at one, or tap it, and what it holds appears, joined to its corners.
+
+| Solid | Element | Holds |
+|---|---|---|
+| Sphere | | Setup |
+| Octahedron | Air | Your question, casting Yin and Yang, and entering degrees by hand |
+| Cube | Earth | Your birth chart: entering it and reviewing it |
+| Dodecahedron | The heavens | What the wheel shows: the sky or your birth chart, and yin and yang |
+| Icosahedron | Water | How you see it: look closer, go to another place, or the still view |
+| Tetrahedron | Fire | Bringing your own reading, and looking back through your notes |
+
+To cast, open the octahedron. It parts in two, with your question between the halves. The black sphere casts Yin. The white sphere then wakes in the menu, and casts Yang.
+
+The dodecahedron changes instead of opening a page. It turns over and warms for your birth chart, and its twelve faces, one for each sign, turn blue and gold for yin and yang.
+
+With a keyboard, Tab moves through the solids and what they hold, Enter chooses, and Escape closes.
+
 ## How the lines move
 
 A cast has moving lines when something in the sky is in aspect to it. The aspect decides **whether** a line moves. The planet's own position decides **which** line.
@@ -134,7 +153,7 @@ You see the cards, hexagrams, planets and aspects found there, and can open any 
 
 ## Review your birth chart
 
-Once your chart is entered in Setup, open "Review your birth chart" to read your whole chart, one placement or one sign. The whole chart is in five tabs: **Placements**, **Hexagrams**, **Patterns**, **Nodal Path** and **Sky now**, which lists the sky's closest contacts with your chart. A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
+Once your chart is entered, open the cube and choose "Review your birth chart" to read your whole chart, one placement or one sign. The whole chart is in five tabs: **Placements**, **Hexagrams**, **Patterns**, **Nodal Path** and **Sky now**, which lists the sky's closest contacts with your chart. A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
 
 ### Hexagrams
 
@@ -171,7 +190,7 @@ Every planet in the sky, and every placement in your chart, also has a hexagram 
 
 ### Retrograde planets
 
-A small ℞ beside a planet's symbol on the wheel means it is retrograde: seen from Earth, it appears to move backwards for a while. Lists and cards show it as Rx. It is worked out for the sky at the moment shown, and in your birth chart it follows the **Rx** after a position in Setup. "Fill planets" adds these for you, or type them yourself, as in `15 Cancer 20 Rx`.
+A small ℞ beside a planet's symbol on the wheel means it is retrograde: seen from Earth, it appears to move backwards for a while. Lists and cards show it as Rx. It is worked out for the sky at the moment shown, and in your birth chart it follows the **Rx** after a position you entered. "Fill planets" adds these for you, or type them yourself, as in `15 Cancer 20 Rx`.
 
 If your chart was entered before retrogrades were marked, or comes from an older setup note, they are added the first time it is opened. The placements together fit only one moment, which shows how each planet was moving. This happens on your device, and the moment is not kept. Check them against your own chart, above all for a planet within a day or so of turning, and correct any in Setup.
 
@@ -215,7 +234,7 @@ A planet's card also says what it *gives*: which others' lines it turns, and whe
 - **Blue** planets turn more lines to yin, and **gold** ones more to yang.
 - **Cream** planets turn as many to each. **Dim** ones give nothing.
 - Point at a planet to see its counts. Choose it to draw a line to each planet it gives to, blue to yin and gold to yang.
-- A total for the whole sky or chart stands under the button. The two lunar nodes act as one, so what they give is counted once.
+- A total for the whole sky or chart stands below the wheel. The two lunar nodes act as one, so what they give is counted once.
 
 These are plain counts, usually two or three for each planet that gives anything, so a planet that gives only yin is common and describes the moment more than the planet. Your Yin and Yang casts are not part of it.
 
@@ -250,13 +269,13 @@ Open the [link above](https://irspaceman.github.io/solstice-wheel/), then add it
 
 Open it once from the new icon while you are online. After that it also works without a connection.
 
-**If your phone gets warm:** scroll to the end of the menu and tap **Switch to the still view**. It replaces the moving 3D wheel with a flat drawing of the same wheel, with the hexagrams, planets and patterns. "Look closer at the wheel" works there too, with the same zoom, scale and names. Your choice is remembered on that device, and works on a computer too.
+**If your phone gets warm:** tap the icosahedron, then **Switch to the still view**. It replaces the moving 3D wheel with a flat drawing of the same wheel, with the hexagrams, planets and patterns. "Look closer at the wheel" works there too, with the same zoom, scale and names. Your choice is remembered on that device, and works on a computer too.
 
-**Artwork in the still view:** the row of small pictures under that button changes what the wheel is drawn on. Horizon is the plain landscape. Fold, Gate, Stair and Eclipse each hang a flat geometric piece beside the wheel, on the same paper. This choice is remembered too.
+**Artwork in the still view:** the row of small pictures under that choice changes what the wheel is drawn on. Horizon is the plain landscape. Fold, Gate, Stair and Eclipse each hang a flat geometric piece beside the wheel, on the same paper. This choice is remembered too.
 
 **The six places:** the 3D view opens somewhere different each time. Click the dark sphere at the centre of the wheel to travel on to the next: the desert, deep space, the plain, the moor, the summit and the asteroid belt. To open one directly, add `#ground`, `#deep`, `#plain`, `#moor`, `#summit` or `#asteroid` to the page's address.
 
-**Setup**, at the top of the menu, holds everything you may want to do once before casting: your birth chart, your seasons, your degree symbols and Obsidian. All of it is optional. Under Obsidian you can name your vault and folder and send a test note, so that your browser asks its questions then and not after a reading.
+**Setup**, in the sphere at the top of the menu, holds everything you may want to do once before casting: your seasons, planet rulers, degree symbols and Obsidian. Your birth chart is entered in the cube. All of it is optional. Under Obsidian you can name your vault and folder and send a test note, so that your browser asks its questions then and not after a reading.
 
 Your browser remembers all of this on your device, separately for each browser and for the online and downloaded wheel, until its site data is cleared. **Save my setup** writes a copy as a note in Obsidian or as a file, and **Load my setup** reads it back, in another browser or on your phone. The note is plain text that you can edit. It holds your placements, orbs, hemisphere, degree symbols and Obsidian settings, but never your birth date and time. Loading replaces only what the note holds, and asks first if that would overwrite placements or symbols. If your vault is shared or synced, the note is too.
 
