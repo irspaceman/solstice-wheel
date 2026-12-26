@@ -9,6 +9,7 @@ const free=()=>!looking&&!$("note").value.trim()&&(brought?.kind==="natal"||!bro
 const leave=go=>()=>{unpeek();lens(false);go()};
 const degreeSaid=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}°`;
 
+let lifted=null;                                        // the symbol now raised, from the wheel or from a list
 let handWho=null;                                       // which of the two boxes the next degree goes into
 const nextHand=()=>handWho||($("mm").value===""||$("ms").value!==""?"mm":"ms");
 function handDegree(d){
@@ -53,15 +54,49 @@ function deed(hit){
 /* ---------- a small card about one thing on the wheel ---------- */
 
 let spot=[0,0];                                         // where the wheel was last touched
-function unpeek(){$("peek").hidden=true}
+function unpeek(){$("peek").hidden=true;if(pinned){pinned=null;glow()}}
+
+/* What a hexagram becomes, on the wheel: cream where something rests, amber for what a birth chart makes of it, blue for the sky. */
+const GLOW={rest:"#fff1d6",born:"#eda545",passing:"#7fcfe0"};
+let pinned=null, glowing="[]";                          // what the open card lights
+const becomingWords=r=>r.next?`Becoming ${r.next.n}, ${names[r.next.n-1]}.`:"No line moves.";
+const glowFor=(name,map,color,path)=>{const r=ownReading(map,name);return [{n:r.now.n,color:GLOW.rest},...r.next?[{n:r.next.n,color:GLOW[color],...path?{from:map[name]}:{}}]:[]]};
+const dialColor=()=>dial==="natal"?"born":"passing";
+// what the page itself lights: a placement being read, or the two nodes
+function pageGlow(){
+  if(looking||shape||dial!=="natal"||brought?.kind!=="natal")return [];
+  const map=natalMap(), n=brought.natal;
+  if(n&&map[n]!=null){const s=reading(map[n],sky(stamp)).next;return [...s?[{n:s.n,color:GLOW.passing}]:[],...glowFor(n,map,"born")]}
+  return brought.page==="path"&&map[nodes[0]]!=null?nodes.flatMap(n=>glowFor(n,map,"born")):[];
+}
+// where a hexagram is in the window, on whichever wheel can be seen
+function hexSpot(n){
+  if(window.World)return World.where(n);
+  const g=[...document.querySelectorAll(`svg.flat .gua[data-n="${n}"] .hit`)].map(e=>e.getBoundingClientRect()).find(r=>r.width);
+  return g?[g.left+g.width/2,g.top+g.height/2]:null;
+}
+function glow(){
+  const map=onWheel(), list=lifted&&map[lifted]!=null?glowFor(lifted,map,dialColor(),true):pinned??pageGlow(), said=JSON.stringify(list);
+  if(window.World){if(said!==glowing)World.glow(list);glowing=said;return}
+  glowing="[]";
+  for(const svg of document.querySelectorAll("svg.flat")){
+    svg.querySelectorAll(".toward").forEach(e=>e.remove());svg.querySelectorAll(".gua.glow").forEach(e=>e.classList.remove("glow"));
+    const at=(d,r)=>{const t=(180+d)*Math.PI/180;return `${100+r*Math.cos(t)} ${100-r*Math.sin(t)}`};
+    for(const {n,color,from} of list){const g=svg.querySelector(`.gua[data-n="${n}"]`);if(!g)continue;
+      g.classList.add("glow");g.style.setProperty("--glow",color);
+      if(from!=null)g.insertAdjacentHTML("beforebegin",`<path class="toward" d="M${at(from,88)}L${at(+g.dataset.mid,100)}" stroke="${color}"/>`)}
+  }
+}
 function peek(hit){
   const map=onWheel(), st=stage(), natal=dial==="natal", links=natal&&free(), acts=[];
   const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...points.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
   const within=s=>all.filter(x=>inside(x[1],s)), called=([n,,link])=>link?placeLink(n):n;
   let html="";
   if(hit.body){
-    const d=map[hit.body], r=derived(d), {line}=seat(d), said=phraseAt(d);
-    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`On line ${line} of`,r.now,[line],`<small>${r.now.tri}</small>`)}</ul>`;
+    const d=map[hit.body], r=ownReading(map,hit.body), {line}=seat(d), said=phraseAt(d);
+    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map(x=>`<small class="change">${x}</small>`).join("")}`)}${r.next?became("Becoming",r.next,r.lines):""}</ul>
+      <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. On the wheel, its own hexagram is lit in cream and the one it becomes in ${natal?"amber":"blue"}.`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>`;
+    pinned=glowFor(hit.body,map,dialColor(),true);
     if(!natal)for(const [who,c] of casts){const x=aspectList(c,map).find(a=>a.body===hit.body);if(x)html+=`<p><b>${who}.</b> ${x.text}</p>`}
     if(natal&&!links)acts.push(["Close this and read the placement",leave(()=>{if(![$("note"),...document.querySelectorAll("form.later textarea")].some(x=>x.value.trim())||confirm("Leave this page? Anything you wrote here and have not saved will be lost."))reviewNatal("point:"+hit.body)})]);
   }else if(hit.sign!=null){
@@ -70,24 +105,31 @@ function peek(hit){
     if(looking)acts.push(["Follow it through your notes",follow("sign",i)]);
   }else{
     const h=HEX_RING[hit.ring], s=span(h.from,5.625), here=within(s), marks=[...new Set(here.map(x=>seat(x[1]).line))];
-    html=`<h2>Hexagram</h2><ul class="hexes">${hexagram(spanWords(s),derived(h.from+2.8).now,marks,`<small>${derived(h.from+2.8).now.tri}</small>${[1,2,3,4,5,6].filter(l=>marks.includes(l)).map(l=>`<small class="change">Line ${l}: ${join(here.filter(x=>seat(x[1]).line===l).map(called))}</small>`).join("")}`)}</ul>${here.length?"":"<p>Nothing on the wheel rests here.</p>"}`;
+    const own=([n,d])=>n.endsWith(" cast")?reading(d,st.now):ownReading(map,n), into=all.filter(x=>own(x).next?.n===h.n);
+    html=`<h2>Hexagram</h2><ul class="hexes">${hexagram(spanWords(s),derived(h.from+2.8).now,marks,`<small>${derived(h.from+2.8).now.tri}</small>${[1,2,3,4,5,6].filter(l=>marks.includes(l)).map(l=>`<small class="change">Line ${l}: ${join(here.filter(x=>seat(x[1]).line===l).map(called))}</small>`).join("")}`)}</ul>${here.length?`<ul class="plain">${here.map(x=>`<li><b>${called(x)}</b> ${own(x).next?`becomes ${own(x).next.n}, ${names[own(x).next.n-1]} ${zh[own(x).next.n-1][0]}`:"moves no line"}</li>`).join("")}</ul>`:"<p>Nothing on the wheel rests here.</p>"}${into.length?`<p><b>Becoming this:</b> ${join(into.map(x=>`${called(x)} (from ${own(x).now.n})`))}.</p>`:""}`;
+    pinned=[...here.flatMap(x=>own(x).next?[{n:own(x).next.n,color:GLOW[x[0].endsWith(" cast")?"passing":dialColor()],from:x[1]}]:[]),{n:h.n,color:GLOW.rest}];
     if(looking)acts.push(["Follow it through your notes",follow("hexagram",h.n)]);
   }
   const p=$("peek");p.innerHTML=`${html}<div class="row">${acts.map(([t],i)=>`<button type="button" class="quiet little" data-act="${i}">${t}</button>`).join("")}<button type="button" class="quiet little" data-act="close">Close</button></div>`;
   p.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.natal)return leave(()=>reviewNatal(b.dataset.natal))();b.dataset.act==="close"?unpeek():acts[b.dataset.act][1]()};
-  p.hidden=false;p.scrollTop=0;
-  const {width,height}=p.getBoundingClientRect(), [x,y]=spot, right=x+24+width<innerWidth-12;
-  p.style.left=narrow()?"":`${Math.max(12,right?x+24:x-24-width)}px`;p.style.top=narrow()?"":`${Math.max(12,Math.min(y-height/3,innerHeight-height-12))}px`;
+  p.hidden=false;p.scrollTop=0;glow();
+  p.style.left=p.style.top="";if(narrow())return;
+  // beside what was touched, or wherever near it hides the fewest of the lit hexagrams
+  const {width,height}=p.getBoundingClientRect(), [x,y]=spot, fit=(v,most)=>Math.max(12,Math.min(v,most-12)), W=innerWidth-width, H=innerHeight-height;
+  const lit=[[x,y],...pinned.map(({n})=>hexSpot(n)).filter(Boolean)], hides=(l,t)=>lit.filter(([a,b])=>a>l-22&&a<l+width+22&&b>t-22&&b<t+height+22).length;
+  const best=[x+24,x-24-width,x+190,x-190-width,x-width/2,12,W].flatMap(l=>[y-height/3,y+30,y-height-30,12,H].map(t=>[fit(l,W),fit(t,H)]))
+    .map(([l,t])=>[l,t,hides(l,t)*1e5+Math.hypot(l+width/2-x,t+height/2-y)]).sort((a,b)=>a[2]-b[2])[0];
+  p.style.left=`${best[0]}px`;p.style.top=`${best[1]}px`;
 }
 
 /* ---------- pointing and tapping ---------- */
 
 // lights one symbol on the wheel, from the wheel itself or from its name in a list
-let lifted=null;
 function lift(name){
   if(name===lifted)return;lifted=name;
   window.World?.point(name);
   if(!window.World)relift();
+  glow();
 }
 const relift=()=>{for(const g of document.querySelectorAll("svg.flat .body"))g.classList.toggle("over",g.dataset.hit==="body:"+lifted)};
 function tip(text,x=0,y=0){
@@ -95,7 +137,7 @@ function tip(text,x=0,y=0){
   t.textContent=text;const {width,height}=t.getBoundingClientRect();
   t.style.left=`${Math.max(8,Math.min(x+16,innerWidth-width-8))}px`;t.style.top=`${y+22+height>innerHeight?y-height-12:y+22}px`;
 }
-const called=hit=>hit.body?`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}`:hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
+const called=hit=>hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
 // what is under a point of the page when the wheel is not in its close view; undefined where the wheel cannot be reached
 function underPointer(e){
   if(document.body.classList.contains("close")||!(e.target instanceof Element))return;
@@ -148,7 +190,9 @@ addEventListener("DOMContentLoaded",()=>{
   // the name of a placement, in a list or a reading, lights it on the wheel
   const named=e=>e.target.closest?.('[data-natal^="point:"]')?.dataset.natal.slice(6);
   for(const [on,off] of [["pointerover","pointerout"],["focusin","focusout"]]){
-    addEventListener(on,e=>{const n=named(e);if(n&&dial==="natal")lift(n)});addEventListener(off,e=>{if(named(e))lift(null)})}
+    addEventListener(on,e=>{const n=named(e), s=e.target.closest?.("[data-body]")?.dataset.body;if(n&&dial==="natal")lift(n);else if(s&&dial==="sky")lift(s)});addEventListener(off,e=>{if(named(e)||e.target.closest?.("[data-body]"))lift(null)})}
+  // a planet in the list of the sky at the time opens the same card as on the wheel
+  $("out").addEventListener("click",e=>{const b=e.target.closest("[data-body]");if(!b||busy)return;e.stopPropagation();const {left,bottom}=b.getBoundingClientRect();if(dial!=="sky"){dial="sky";shape=null;dress()}spot=[left,bottom];peek({body:b.dataset.body})});
   for(const id of ["mm","ms"])$(id).addEventListener("focus",()=>{handWho=id});
   for(const id of ["mm","ms"])$(id).addEventListener("input",()=>{handWho=null});
   // opening the review puts the birth chart on the wheel, ready to be touched

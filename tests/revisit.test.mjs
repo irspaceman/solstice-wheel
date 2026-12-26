@@ -79,3 +79,8 @@ test("a chart's hexagrams hold every placement once, and a wide orb never moves 
   }
   assert.match(W.aspectList(0,{Pallas:3},5)[0].text,/Too wide to move a line/);assert.equal(W.aspectList(0,{Pallas:3}).length,0);
 });
+test("a planet's own hexagram is moved by the rest of the sky, never by itself or by its opposite node",()=>{
+  for(let i=0;i<30;i++){const now=W.sky(new Date(Date.UTC(1990,0,1)+i*864e5*431));
+    for(const n of W.bodies){const r=W.ownReading(now,n), who=r.moved.map(m=>m.body);assert.ok(!who.includes(n));if(/Node/.test(n))assert.ok(!who.some(x=>/Node/.test(x)));
+      assert.equal(r.now.n,W.restsOn(now[n]).n);assert.equal(!!r.next,r.lines.length>0)}}
+});

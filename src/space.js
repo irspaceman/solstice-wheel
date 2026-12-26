@@ -120,6 +120,17 @@ function relight(){
   gua.lit.geometry=plates(on.flatMap(([d,c])=>{const {line}=seat(d),h=HEX_RING[Math.floor((d+90)%360/5.625)];
     return [{g:h.from+(line-.5)*LINE,r:10.36,w:.168,h:.3,color:new T.Color(c).multiplyScalar(.22)},...barOf(h,line,c,1.25),{g:d,r:10.3,w:.02,h:.5,color:c}]}));
 }
+// whole hexagrams lit for a while, each with a line from the degree that led there. list: [{n, color, from}]
+let halo=null;const paths=new T.Group();wheel.add(paths);
+function shine(list){
+  if(!gua)return;
+  if(halo){wheel.remove(halo);halo.geometry.dispose();halo.material.dispose();halo=null}
+  for(const o of [...paths.children]){paths.remove(o);o.geometry.dispose();o.material.dispose()}
+  if(!list.length)return;
+  halo=plateMesh(list.flatMap(({n,color})=>{const h=HEX_RING.find(x=>x.n===n);return [{g:h.from+2.8125,r:FOOT+.5,w:.98,h:1.34,color:new T.Color(color).multiplyScalar(.24)},...[1,2,3,4,5,6].flatMap(l=>barOf(h,l,color,1.3))]}),6.5);
+  for(const {n,color,from} of list)if(from!=null){const h=HEX_RING.find(x=>x.n===n),a=V(...at(from,7.2),.5),b=V(...at(h.from+2.8125,10.1),FACE),m=new T.Mesh(new T.PlaneGeometry(a.distanceTo(b),.06),new T.MeshBasicMaterial({color,transparent:true,opacity:.8,depthTest:false,depthWrite:false,fog:false}));
+    m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);m.renderOrder=6;paths.add(m)}
+}
 const reveal=()=>{if(!gua)return;const k=soft(Math.min(1,Math.max(0,(view.r/whole()-1.3)/.9)));for(const m of gua.fine){m.visible=k>0;m.material.opacity=k*(m.userData.o||1)}};
 /* a pattern, drawn from degree to degree: cool lines flow, warm lines press */
 const soften=paint(4,64,(k,w,h)=>{const g=k.createLinearGradient(0,0,0,h);g.addColorStop(0,"#000");g.addColorStop(.5,"#fff");g.addColorStop(1,"#000");k.fillStyle=g;k.fillRect(0,0,w,h)},true);
@@ -375,6 +386,8 @@ const api={
       o.mesh.material.color.set(natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},
+  glow(list){shine(list);now()},
+  where(n){const h=HEX_RING.find(x=>x.n===n),p=wheel.localToWorld(V(...at(h.from+2.8125,FOOT+.5),FACE)).project(cam);return [(p.x+1)*W/2,(1-p.y)*H/2]},
   point(name){if(over===name)return;over=name;now()},                    // one symbol, raised under the pointer
   close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
   zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},

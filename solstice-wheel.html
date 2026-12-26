@@ -266,6 +266,10 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 #lensgo{pointer-events:auto}
 @media(max-width:899px){#peek{inset:auto 12px 12px;width:auto;max-height:52vh}.close #peek{bottom:9.5rem}}
 #keepsetup{padding:.4rem 0 .2rem}#keepsetup h3{margin:.6rem 0 .2rem;font:600 1rem/1.4 Jost,sans-serif}
+/* a hexagram lit for what rests in it or becomes it */
+.flat .gua.glow .hit{fill:color-mix(in srgb,var(--glow) 24%,transparent)}
+.flat .gua.glow>.bars{stroke:var(--glow);stroke-width:1.7;opacity:1}
+.flat .toward{fill:none;stroke-width:.7;opacity:.85}
 </style>
 <body>
 <canvas id="world" role="img"></canvas>
@@ -4931,6 +4935,17 @@ function relight(){
   gua.lit.geometry=plates(on.flatMap(([d,c])=>{const {line}=seat(d),h=HEX_RING[Math.floor((d+90)%360/5.625)];
     return [{g:h.from+(line-.5)*LINE,r:10.36,w:.168,h:.3,color:new T.Color(c).multiplyScalar(.22)},...barOf(h,line,c,1.25),{g:d,r:10.3,w:.02,h:.5,color:c}]}));
 }
+// whole hexagrams lit for a while, each with a line from the degree that led there. list: [{n, color, from}]
+let halo=null;const paths=new T.Group();wheel.add(paths);
+function shine(list){
+  if(!gua)return;
+  if(halo){wheel.remove(halo);halo.geometry.dispose();halo.material.dispose();halo=null}
+  for(const o of [...paths.children]){paths.remove(o);o.geometry.dispose();o.material.dispose()}
+  if(!list.length)return;
+  halo=plateMesh(list.flatMap(({n,color})=>{const h=HEX_RING.find(x=>x.n===n);return [{g:h.from+2.8125,r:FOOT+.5,w:.98,h:1.34,color:new T.Color(color).multiplyScalar(.24)},...[1,2,3,4,5,6].flatMap(l=>barOf(h,l,color,1.3))]}),6.5);
+  for(const {n,color,from} of list)if(from!=null){const h=HEX_RING.find(x=>x.n===n),a=V(...at(from,7.2),.5),b=V(...at(h.from+2.8125,10.1),FACE),m=new T.Mesh(new T.PlaneGeometry(a.distanceTo(b),.06),new T.MeshBasicMaterial({color,transparent:true,opacity:.8,depthTest:false,depthWrite:false,fog:false}));
+    m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);m.renderOrder=6;paths.add(m)}
+}
 const reveal=()=>{if(!gua)return;const k=soft(Math.min(1,Math.max(0,(view.r/whole()-1.3)/.9)));for(const m of gua.fine){m.visible=k>0;m.material.opacity=k*(m.userData.o||1)}};
 /* a pattern, drawn from degree to degree: cool lines flow, warm lines press */
 const soften=paint(4,64,(k,w,h)=>{const g=k.createLinearGradient(0,0,0,h);g.addColorStop(0,"#000");g.addColorStop(.5,"#fff");g.addColorStop(1,"#000");k.fillStyle=g;k.fillRect(0,0,w,h)},true);
@@ -5186,6 +5201,8 @@ const api={
       o.mesh.material.color.set(natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
   pattern(p){weave(p);now()},
+  glow(list){shine(list);now()},
+  where(n){const h=HEX_RING.find(x=>x.n===n),p=wheel.localToWorld(V(...at(h.from+2.8125,FOOT+.5),FACE)).project(cam);return [(p.x+1)*W/2,(1-p.y)*H/2]},
   point(name){if(over===name)return;over=name;now()},                    // one symbol, raised under the pointer
   close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
   zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},
@@ -5227,7 +5244,7 @@ return api;
 </script>
 <script>
 // Chooses a view at random, and lets the dark sphere at the heart of the wheel carry you to the next.
-// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear(), sky, pattern, point, close, zoom, pan, near}, or leaves it undefined without WebGL
+// Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear(), sky, pattern, point, glow, where, close, zoom, pan, near}, or leaves it undefined without WebGL
 // or in the still view, which draws nothing in 3D. window.setStill(true or false, sun, moon) changes between them.
 (()=>{
 const ORDER=["ground","plain","asteroid"],root=document.documentElement,eye=document.getElementById("eye"),fade=document.getElementById("fade");
@@ -5258,8 +5275,8 @@ function deep(){
   let was=null;try{was=localStorage.getItem("wheelView")}catch(e){}
   const named=location.hash.slice(1),pool=ORDER.filter(n=>n!==was);   // random, but never the same place twice running
   document.body.classList.remove("no3d");open(view||(ORDER.includes(named)?named:pool[Math.random()*pool.length|0]));
-  const {sky,pattern,point,close,zoom,pan,near}=world;
-  window.World={sky,pattern,point,close,zoom,pan,near,async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}},
+  const {sky,pattern,point,glow,where,close,zoom,pan,near}=world;
+  window.World={sky,pattern,point,glow,where,close,zoom,pan,near,async cast(sun,moon,fresh){while(turning)await wait(50);casting=true;try{await world.cast(sun,moon,fresh);cast=[sun,moon]}finally{casting=false}},
     async clear(){while(turning||casting)await wait(50);cast=[null,null];world.show(null,null,view)}};
   eye.onclick=travel;
 }
@@ -5621,11 +5638,13 @@ const bothNodes=(name,who)=>name==="T-square"&&nodes.every(n=>who.includes(n))?"
 // a placement is not in aspect to itself, nor one node to the other, as they are opposite in every chart
 const itself=(n,own)=>n===own||nodes.includes(n)&&nodes.includes(own);
 const without=(map,name)=>Object.fromEntries(Object.entries(map).filter(([n])=>!itself(n,name)));
+// a body's own hexagram, with the lines the rest of its map moves: the rest of the sky, or the rest of a birth chart
+const ownReading=(map,name)=>reading(map[name],without(map,name));
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){
   const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);
   const put=(list,h,x)=>{let e=list.find(e=>e.h.n===h.n);if(!e)list.push(e={h,on:[]});e.on.push(x)};
-  for(const [name,d] of Object.entries(chart)){const r=reading(d,without(chart,name));put(rest,r.now,{name,line:seat(d).line});if(r.next)put(next,r.next,{name,from:r.now.n});else still.push(name)}
+  for(const [name,d] of Object.entries(chart)){const r=ownReading(chart,name);put(rest,r.now,{name,line:seat(d).line});if(r.next)put(next,r.next,{name,from:r.now.n});else still.push(name)}
   for(const l of [rest,next])l.sort((a,b)=>b.on.length-a.on.length||ring(a.h.n)-ring(b.h.n));
   return {rest,next,still};
 }
@@ -6640,6 +6659,7 @@ const free=()=>!looking&&!$("note").value.trim()&&(brought?.kind==="natal"||!bro
 const leave=go=>()=>{unpeek();lens(false);go()};
 const degreeSaid=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}°`;
 
+let lifted=null;                                        // the symbol now raised, from the wheel or from a list
 let handWho=null;                                       // which of the two boxes the next degree goes into
 const nextHand=()=>handWho||($("mm").value===""||$("ms").value!==""?"mm":"ms");
 function handDegree(d){
@@ -6684,15 +6704,49 @@ function deed(hit){
 /* ---------- a small card about one thing on the wheel ---------- */
 
 let spot=[0,0];                                         // where the wheel was last touched
-function unpeek(){$("peek").hidden=true}
+function unpeek(){$("peek").hidden=true;if(pinned){pinned=null;glow()}}
+
+/* What a hexagram becomes, on the wheel: cream where something rests, amber for what a birth chart makes of it, blue for the sky. */
+const GLOW={rest:"#fff1d6",born:"#eda545",passing:"#7fcfe0"};
+let pinned=null, glowing="[]";                          // what the open card lights
+const becomingWords=r=>r.next?`Becoming ${r.next.n}, ${names[r.next.n-1]}.`:"No line moves.";
+const glowFor=(name,map,color,path)=>{const r=ownReading(map,name);return [{n:r.now.n,color:GLOW.rest},...r.next?[{n:r.next.n,color:GLOW[color],...path?{from:map[name]}:{}}]:[]]};
+const dialColor=()=>dial==="natal"?"born":"passing";
+// what the page itself lights: a placement being read, or the two nodes
+function pageGlow(){
+  if(looking||shape||dial!=="natal"||brought?.kind!=="natal")return [];
+  const map=natalMap(), n=brought.natal;
+  if(n&&map[n]!=null){const s=reading(map[n],sky(stamp)).next;return [...s?[{n:s.n,color:GLOW.passing}]:[],...glowFor(n,map,"born")]}
+  return brought.page==="path"&&map[nodes[0]]!=null?nodes.flatMap(n=>glowFor(n,map,"born")):[];
+}
+// where a hexagram is in the window, on whichever wheel can be seen
+function hexSpot(n){
+  if(window.World)return World.where(n);
+  const g=[...document.querySelectorAll(`svg.flat .gua[data-n="${n}"] .hit`)].map(e=>e.getBoundingClientRect()).find(r=>r.width);
+  return g?[g.left+g.width/2,g.top+g.height/2]:null;
+}
+function glow(){
+  const map=onWheel(), list=lifted&&map[lifted]!=null?glowFor(lifted,map,dialColor(),true):pinned??pageGlow(), said=JSON.stringify(list);
+  if(window.World){if(said!==glowing)World.glow(list);glowing=said;return}
+  glowing="[]";
+  for(const svg of document.querySelectorAll("svg.flat")){
+    svg.querySelectorAll(".toward").forEach(e=>e.remove());svg.querySelectorAll(".gua.glow").forEach(e=>e.classList.remove("glow"));
+    const at=(d,r)=>{const t=(180+d)*Math.PI/180;return `${100+r*Math.cos(t)} ${100-r*Math.sin(t)}`};
+    for(const {n,color,from} of list){const g=svg.querySelector(`.gua[data-n="${n}"]`);if(!g)continue;
+      g.classList.add("glow");g.style.setProperty("--glow",color);
+      if(from!=null)g.insertAdjacentHTML("beforebegin",`<path class="toward" d="M${at(from,88)}L${at(+g.dataset.mid,100)}" stroke="${color}"/>`)}
+  }
+}
 function peek(hit){
   const map=onWheel(), st=stage(), natal=dial==="natal", links=natal&&free(), acts=[];
   const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...points.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
   const within=s=>all.filter(x=>inside(x[1],s)), called=([n,,link])=>link?placeLink(n):n;
   let html="";
   if(hit.body){
-    const d=map[hit.body], r=derived(d), {line}=seat(d), said=phraseAt(d);
-    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`On line ${line} of`,r.now,[line],`<small>${r.now.tri}</small>`)}</ul>`;
+    const d=map[hit.body], r=ownReading(map,hit.body), {line}=seat(d), said=phraseAt(d);
+    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map(x=>`<small class="change">${x}</small>`).join("")}`)}${r.next?became("Becoming",r.next,r.lines):""}</ul>
+      <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. On the wheel, its own hexagram is lit in cream and the one it becomes in ${natal?"amber":"blue"}.`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>`;
+    pinned=glowFor(hit.body,map,dialColor(),true);
     if(!natal)for(const [who,c] of casts){const x=aspectList(c,map).find(a=>a.body===hit.body);if(x)html+=`<p><b>${who}.</b> ${x.text}</p>`}
     if(natal&&!links)acts.push(["Close this and read the placement",leave(()=>{if(![$("note"),...document.querySelectorAll("form.later textarea")].some(x=>x.value.trim())||confirm("Leave this page? Anything you wrote here and have not saved will be lost."))reviewNatal("point:"+hit.body)})]);
   }else if(hit.sign!=null){
@@ -6701,24 +6755,31 @@ function peek(hit){
     if(looking)acts.push(["Follow it through your notes",follow("sign",i)]);
   }else{
     const h=HEX_RING[hit.ring], s=span(h.from,5.625), here=within(s), marks=[...new Set(here.map(x=>seat(x[1]).line))];
-    html=`<h2>Hexagram</h2><ul class="hexes">${hexagram(spanWords(s),derived(h.from+2.8).now,marks,`<small>${derived(h.from+2.8).now.tri}</small>${[1,2,3,4,5,6].filter(l=>marks.includes(l)).map(l=>`<small class="change">Line ${l}: ${join(here.filter(x=>seat(x[1]).line===l).map(called))}</small>`).join("")}`)}</ul>${here.length?"":"<p>Nothing on the wheel rests here.</p>"}`;
+    const own=([n,d])=>n.endsWith(" cast")?reading(d,st.now):ownReading(map,n), into=all.filter(x=>own(x).next?.n===h.n);
+    html=`<h2>Hexagram</h2><ul class="hexes">${hexagram(spanWords(s),derived(h.from+2.8).now,marks,`<small>${derived(h.from+2.8).now.tri}</small>${[1,2,3,4,5,6].filter(l=>marks.includes(l)).map(l=>`<small class="change">Line ${l}: ${join(here.filter(x=>seat(x[1]).line===l).map(called))}</small>`).join("")}`)}</ul>${here.length?`<ul class="plain">${here.map(x=>`<li><b>${called(x)}</b> ${own(x).next?`becomes ${own(x).next.n}, ${names[own(x).next.n-1]} ${zh[own(x).next.n-1][0]}`:"moves no line"}</li>`).join("")}</ul>`:"<p>Nothing on the wheel rests here.</p>"}${into.length?`<p><b>Becoming this:</b> ${join(into.map(x=>`${called(x)} (from ${own(x).now.n})`))}.</p>`:""}`;
+    pinned=[...here.flatMap(x=>own(x).next?[{n:own(x).next.n,color:GLOW[x[0].endsWith(" cast")?"passing":dialColor()],from:x[1]}]:[]),{n:h.n,color:GLOW.rest}];
     if(looking)acts.push(["Follow it through your notes",follow("hexagram",h.n)]);
   }
   const p=$("peek");p.innerHTML=`${html}<div class="row">${acts.map(([t],i)=>`<button type="button" class="quiet little" data-act="${i}">${t}</button>`).join("")}<button type="button" class="quiet little" data-act="close">Close</button></div>`;
   p.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.natal)return leave(()=>reviewNatal(b.dataset.natal))();b.dataset.act==="close"?unpeek():acts[b.dataset.act][1]()};
-  p.hidden=false;p.scrollTop=0;
-  const {width,height}=p.getBoundingClientRect(), [x,y]=spot, right=x+24+width<innerWidth-12;
-  p.style.left=narrow()?"":`${Math.max(12,right?x+24:x-24-width)}px`;p.style.top=narrow()?"":`${Math.max(12,Math.min(y-height/3,innerHeight-height-12))}px`;
+  p.hidden=false;p.scrollTop=0;glow();
+  p.style.left=p.style.top="";if(narrow())return;
+  // beside what was touched, or wherever near it hides the fewest of the lit hexagrams
+  const {width,height}=p.getBoundingClientRect(), [x,y]=spot, fit=(v,most)=>Math.max(12,Math.min(v,most-12)), W=innerWidth-width, H=innerHeight-height;
+  const lit=[[x,y],...pinned.map(({n})=>hexSpot(n)).filter(Boolean)], hides=(l,t)=>lit.filter(([a,b])=>a>l-22&&a<l+width+22&&b>t-22&&b<t+height+22).length;
+  const best=[x+24,x-24-width,x+190,x-190-width,x-width/2,12,W].flatMap(l=>[y-height/3,y+30,y-height-30,12,H].map(t=>[fit(l,W),fit(t,H)]))
+    .map(([l,t])=>[l,t,hides(l,t)*1e5+Math.hypot(l+width/2-x,t+height/2-y)]).sort((a,b)=>a[2]-b[2])[0];
+  p.style.left=`${best[0]}px`;p.style.top=`${best[1]}px`;
 }
 
 /* ---------- pointing and tapping ---------- */
 
 // lights one symbol on the wheel, from the wheel itself or from its name in a list
-let lifted=null;
 function lift(name){
   if(name===lifted)return;lifted=name;
   window.World?.point(name);
   if(!window.World)relift();
+  glow();
 }
 const relift=()=>{for(const g of document.querySelectorAll("svg.flat .body"))g.classList.toggle("over",g.dataset.hit==="body:"+lifted)};
 function tip(text,x=0,y=0){
@@ -6726,7 +6787,7 @@ function tip(text,x=0,y=0){
   t.textContent=text;const {width,height}=t.getBoundingClientRect();
   t.style.left=`${Math.max(8,Math.min(x+16,innerWidth-width-8))}px`;t.style.top=`${y+22+height>innerHeight?y-height-12:y+22}px`;
 }
-const called=hit=>hit.body?`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}`:hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
+const called=hit=>hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
 // what is under a point of the page when the wheel is not in its close view; undefined where the wheel cannot be reached
 function underPointer(e){
   if(document.body.classList.contains("close")||!(e.target instanceof Element))return;
@@ -6779,7 +6840,9 @@ addEventListener("DOMContentLoaded",()=>{
   // the name of a placement, in a list or a reading, lights it on the wheel
   const named=e=>e.target.closest?.('[data-natal^="point:"]')?.dataset.natal.slice(6);
   for(const [on,off] of [["pointerover","pointerout"],["focusin","focusout"]]){
-    addEventListener(on,e=>{const n=named(e);if(n&&dial==="natal")lift(n)});addEventListener(off,e=>{if(named(e))lift(null)})}
+    addEventListener(on,e=>{const n=named(e), s=e.target.closest?.("[data-body]")?.dataset.body;if(n&&dial==="natal")lift(n);else if(s&&dial==="sky")lift(s)});addEventListener(off,e=>{if(named(e)||e.target.closest?.("[data-body]"))lift(null)})}
+  // a planet in the list of the sky at the time opens the same card as on the wheel
+  $("out").addEventListener("click",e=>{const b=e.target.closest("[data-body]");if(!b||busy)return;e.stopPropagation();const {left,bottom}=b.getBoundingClientRect();if(dial!=="sky"){dial="sky";shape=null;dress()}spot=[left,bottom];peek({body:b.dataset.body})});
   for(const id of ["mm","ms"])$(id).addEventListener("focus",()=>{handWho=id});
   for(const id of ["mm","ms"])$(id).addEventListener("input",()=>{handWho=null});
   // opening the review puts the birth chart on the wheel, ready to be touched
@@ -6894,7 +6957,7 @@ function hexRing(p,resting){
   let ticks="";for(let i=0;i<384;i++)ticks+=`M${n(p(i*LINE,100.6))}L${n(p(i*LINE,i%6?102:105.4))}`;
   return `<path class="scale" d="${ticks}"/>`+HEX_RING.map(h=>{
     const here=resting.filter(x=>inside(x.d,span(h.from,5.625)));
-    return `<g class="gua"><title>${esc(`Hexagram ${h.n}, ${names[h.n-1]}: ${spanWords(span(h.from,5.625))}${here.map(x=>`. ${x.name} on line ${seat(x.d).line}`).join("")}`)}</title><path class="hit" d="${wedge(h.from,h.from+5.625,100,121)}"/><path class="bars" d="${[1,2,3,4,5,6].map(l=>bar(h,l)).join("")}"/>${here.map(x=>{
+    return `<g class="gua" data-n="${h.n}" data-mid="${h.from+2.8125}"><title>${esc(`Hexagram ${h.n}, ${names[h.n-1]}: ${spanWords(span(h.from,5.625))}${here.map(x=>`. ${x.name} on line ${seat(x.d).line}`).join("")}`)}</title><path class="hit" d="${wedge(h.from,h.from+5.625,100,121)}"/><path class="bars" d="${[1,2,3,4,5,6].map(l=>bar(h,l)).join("")}"/>${here.map(x=>{
       const {line}=seat(x.d), a=h.from+(line-1)*LINE;return `<g stroke="${x.color}"><path d="${wedge(a,a+LINE,101,105)}" fill="${x.color}" fill-opacity=".35" stroke="none"/><path class="bars lit" d="${bar(h,line)}"/><path stroke-width=".5" d="M${n(p(x.d,100))}L${n(p(x.d,105.6))}"/></g>`}).join("")}</g>`}).join("");
 }
 // the scale's numbers and the hexagrams' names, each turned to read outward, or inward on the lower half
@@ -7031,12 +7094,12 @@ function dress(){
   else{const w=flatWheel(st.sun,st.moon,map,p).replace(/<title>.*?<\/title>/g,"");            // touch.js names what is pointed at
     if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"");Flat.draw();relift()}
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
-  caption();
+  caption();glow();
 }
 // what is under the pointer: a planet or a cast, or a line of the hexagrams outside, each with the line it rests on
 function pointed(hit){
   const map=onWheel(), st=stage(), own=dial==="natal"?"Natal ":"", at=(who,d)=>`${who} at ${fmt(d)}, on ${restsOn(d).text}.`;
-  if(hit.body)return at(own+hit.body,map[hit.body]);
+  if(hit.body)return `${at(own+hit.body,map[hit.body])} ${becomingWords(ownReading(map,hit.body))}`;
   const casts=[["Yang cast",st.sun],["Yin cast",st.moon]].filter(x=>x[1]!=null);
   if(hit.cast){const c=casts.find(x=>x[0].startsWith(hit.cast));return c?at(...c):""}
   if(hit.sign!=null)return `${degreeSaid(hit.deg)}.`;
@@ -7065,7 +7128,7 @@ const wheelView=()=>window.World||Flat;                 // Flat is the same clos
 function lens(on,from){
   if(document.body.classList.contains("close")===on)return;
   document.body.classList.toggle("close",on);document.documentElement.style.overflow=on?"hidden":"";$("lens").hidden=!on;
-  wheelView().close(on);lensRest();caption();
+  wheelView().close(on);lensRest();caption();glow();
   if(on){lensFrom=from;$("lensback").focus({preventScroll:true})}else lensFrom?.focus({preventScroll:true});
 }
 $("closer3d").onclick=e=>lens(true,e.currentTarget);
@@ -7134,7 +7197,7 @@ function show(){
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yin",m,beside("Yin",moon))
     +(s?block("Yang",s,beside("Yang",sun))+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
-    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${icon(n)}${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
+    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
   $("status").textContent=`Yin at ${degName(moon)}.`+(s?` Yang at ${degName(sun)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   dress();refreshFile();

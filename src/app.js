@@ -105,7 +105,7 @@ function hexRing(p,resting){
   let ticks="";for(let i=0;i<384;i++)ticks+=`M${n(p(i*LINE,100.6))}L${n(p(i*LINE,i%6?102:105.4))}`;
   return `<path class="scale" d="${ticks}"/>`+HEX_RING.map(h=>{
     const here=resting.filter(x=>inside(x.d,span(h.from,5.625)));
-    return `<g class="gua"><title>${esc(`Hexagram ${h.n}, ${names[h.n-1]}: ${spanWords(span(h.from,5.625))}${here.map(x=>`. ${x.name} on line ${seat(x.d).line}`).join("")}`)}</title><path class="hit" d="${wedge(h.from,h.from+5.625,100,121)}"/><path class="bars" d="${[1,2,3,4,5,6].map(l=>bar(h,l)).join("")}"/>${here.map(x=>{
+    return `<g class="gua" data-n="${h.n}" data-mid="${h.from+2.8125}"><title>${esc(`Hexagram ${h.n}, ${names[h.n-1]}: ${spanWords(span(h.from,5.625))}${here.map(x=>`. ${x.name} on line ${seat(x.d).line}`).join("")}`)}</title><path class="hit" d="${wedge(h.from,h.from+5.625,100,121)}"/><path class="bars" d="${[1,2,3,4,5,6].map(l=>bar(h,l)).join("")}"/>${here.map(x=>{
       const {line}=seat(x.d), a=h.from+(line-1)*LINE;return `<g stroke="${x.color}"><path d="${wedge(a,a+LINE,101,105)}" fill="${x.color}" fill-opacity=".35" stroke="none"/><path class="bars lit" d="${bar(h,line)}"/><path stroke-width=".5" d="M${n(p(x.d,100))}L${n(p(x.d,105.6))}"/></g>`}).join("")}</g>`}).join("");
 }
 // the scale's numbers and the hexagrams' names, each turned to read outward, or inward on the lower half
@@ -242,12 +242,12 @@ function dress(){
   else{const w=flatWheel(st.sun,st.moon,map,p).replace(/<title>.*?<\/title>/g,"");            // touch.js names what is pointed at
     if($("flat"))$("flat").outerHTML=w;$("stillwheel").innerHTML=w.replace(' id="flat"',"");Flat.draw();relift()}
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}
-  caption();
+  caption();glow();
 }
 // what is under the pointer: a planet or a cast, or a line of the hexagrams outside, each with the line it rests on
 function pointed(hit){
   const map=onWheel(), st=stage(), own=dial==="natal"?"Natal ":"", at=(who,d)=>`${who} at ${fmt(d)}, on ${restsOn(d).text}.`;
-  if(hit.body)return at(own+hit.body,map[hit.body]);
+  if(hit.body)return `${at(own+hit.body,map[hit.body])} ${becomingWords(ownReading(map,hit.body))}`;
   const casts=[["Yang cast",st.sun],["Yin cast",st.moon]].filter(x=>x[1]!=null);
   if(hit.cast){const c=casts.find(x=>x[0].startsWith(hit.cast));return c?at(...c):""}
   if(hit.sign!=null)return `${degreeSaid(hit.deg)}.`;
@@ -276,7 +276,7 @@ const wheelView=()=>window.World||Flat;                 // Flat is the same clos
 function lens(on,from){
   if(document.body.classList.contains("close")===on)return;
   document.body.classList.toggle("close",on);document.documentElement.style.overflow=on?"hidden":"";$("lens").hidden=!on;
-  wheelView().close(on);lensRest();caption();
+  wheelView().close(on);lensRest();caption();glow();
   if(on){lensFrom=from;$("lensback").focus({preventScroll:true})}else lensFrom?.focus({preventScroll:true});
 }
 $("closer3d").onclick=e=>lens(true,e.currentTarget);
@@ -345,7 +345,7 @@ function show(){
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yin",m,beside("Yin",moon))
     +(s?block("Yang",s,beside("Yang",sun))+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
-    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>`<div><dt>${icon(n)}${n}</dt><dd>${fmt(now[n])}, line ${seat(now[n]).line}</dd></div>`).join("")}</dl></details></section>`;
+    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
   $("status").textContent=`Yin at ${degName(moon)}.`+(s?` Yang at ${degName(sun)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   dress();refreshFile();

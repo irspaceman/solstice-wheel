@@ -248,3 +248,7 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 #lensgo{pointer-events:auto}
 @media(max-width:899px){#peek{inset:auto 12px 12px;width:auto;max-height:52vh}.close #peek{bottom:9.5rem}}
 #keepsetup{padding:.4rem 0 .2rem}#keepsetup h3{margin:.6rem 0 .2rem;font:600 1rem/1.4 Jost,sans-serif}
+/* a hexagram lit for what rests in it or becomes it */
+.flat .gua.glow .hit{fill:color-mix(in srgb,var(--glow) 24%,transparent)}
+.flat .gua.glow>.bars{stroke:var(--glow);stroke-width:1.7;opacity:1}
+.flat .toward{fill:none;stroke-width:.7;opacity:.85}

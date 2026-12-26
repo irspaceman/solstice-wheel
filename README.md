@@ -127,6 +127,8 @@ Click or tap the wheel itself, in the 3D view, the still view or the close view.
 | Looking back, Thread tab | A sign or a hexagram | Follows it through your notes |
 | Looking back, Wheel tab | One of your casts | Reads that cast again |
 
+Every planet in the sky, and every placement in your chart, also has a hexagram it becomes when the rest of the sky or chart moves its lines, by the same rule as a cast. Pointing at a planet, or opening its card, lights both on the wheel: its own hexagram in cream, and the one it becomes in blue for the sky or amber for your birth chart. A hexagram's card lists what each planet in it becomes, and which planets become it.
+
 Pointing at a placement's name in your chart also lights it on the wheel. In the close view, a finger names a thing first and a second tap opens it. While a cast is open, touching a birth chart placement shows its card and does not close your reading. Everything can still be reached from the menus and lists, without the wheel.
 
 ## Look back through your notes
