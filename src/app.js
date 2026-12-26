@@ -310,7 +310,7 @@ function lens(on,from){
   wheelView().close(on);lensRest();caption();glow();
   if(on){lensFrom=from;$("lensback").focus({preventScroll:true})}else lensFrom?.focus({preventScroll:true});
 }
-$("closer3d").onclick=e=>{menu("through");lens(true,e.currentTarget.closest(".solid").querySelector(".form"))};
+$("closer3d").onclick=e=>{lens(true,e.currentTarget.closest(".solid").querySelector(".form"))};
 $("lensback").onclick=()=>lens(false);
 $("lensin").onclick=()=>wheelView().zoom(1.5);$("lensout").onclick=()=>wheelView().zoom(1/1.5);
 addEventListener("keydown",e=>{if(!document.body.classList.contains("close"))return;

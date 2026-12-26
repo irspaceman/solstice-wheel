@@ -36,10 +36,10 @@ const upright=Q(0,0,0).setFromUnitVectors(V(1,1,1).normalize(),V(0,1,0));
 const POSE={sphere:Q(0,0,0),octahedron:Q(.2,.42,0),cube:Q(.5,.68,0),dodecahedron:Q(.12,.3,.1),icosahedron:Q(.2,.25,0),tetrahedron:Q(.22,.5,0).multiply(upright)};
 // the same, for lines on pale paper
 const HUE={octahedron:"#5f6f8c",cube:"#806a3c",dodecahedron:"#645c88",icosahedron:"#3f7472",tetrahedron:"#96543a"};
-// each is cut from the wheel's own stone, with its colour along the edges and in the signs: air, earth, the heavens, water, fire
+// each is cut from the wheel's own stone, with its colour along the edges: air, earth, the heavens, water, fire
 const GLOW={sphere:"#a9dbe4",octahedron:"#8797b5",cube:"#ab905a",dodecahedron:"#857ba8",icosahedron:"#5b9490",tetrahedron:"#b06a4c"};
 const items=[...document.querySelectorAll("#solids .solid")].map((el,i)=>({el,name:el.dataset.solid,form:el.querySelector(".form"),spokes:el.querySelector(".spokes"),i,
-  k:0,h:0,flip:0,part:0,natal:0,lean:0,gone:0,phase:i*1.7,q:new T.Quaternion(),x:0,y:0,r:1,ties:[]}));
+  k:0,h:0,flip:0,part:0,natal:0,lean:0,phase:i*1.7,q:new T.Quaternion(),x:0,y:0,r:1,ties:[]}));
 const by=Object.fromEntries(items.map(o=>[o.name,o])), con=$("console"), pages=[...con.querySelectorAll(":scope>details")], small=()=>innerWidth<900;
 let awake=null, pinned=null, closing=0, touched=false;
 const openPage=()=>pages.find(d=>d.open), ownerOf=page=>page&&items.find(o=>o.name===page.dataset.of), active=()=>ownerOf(openPage());
@@ -151,22 +151,20 @@ function move(o,dt){
   const on=active()===o, asked=on&&con.dataset.page==="ask";
   let busyNow=[to("k",+on,5),to("h",+(awake===o||on),7),to("flip",o===by.dodecahedron&&dial==="natal"?1:0,4),to("natal",o===by.dodecahedron&&dial==="natal"?1:0,4),
     to("lean",o===by.dodecahedron&&leaning?1:0,4),to("part",o===by.octahedron&&(asked||waiting())?1:0,5)].some(Boolean);
-  if(o.gone){o.gone+=dt/.75;if(o.gone>=1)o.gone=0;busyNow=true}
   const f=o.form.getBoundingClientRect(), t=ease(Math.min(1,Math.max(0,o.k)));
   o.x=f.left+f.width/2;o.y=f.top+f.height/2;o.r=Math.min(f.width,f.height)*(small()?.37:.39)*(1+.12*o.h*(1-t))*(1-.26*o.part*(1-t));o.gap=o.part*o.r*.42;o.t=t;if(window.World&&!quick)o.y+=Math.sin(time*.7+o.phase)*2.5*(1-t)*(1-o.h);
   if(t>0&&!con.hidden){
     const c=con.getBoundingClientRect(), big=asked?Math.max(40,Math.min(c.width*.46,(Math.min(c.top,innerHeight-c.bottom)-10)/1.22)):Math.min(290,Math.max(c.width,c.height)*.6);
     o.x=mix(o.x,c.left+c.width/2,t);o.y=mix(o.y,c.top+c.height/2,t);o.r=mix(o.r,big,t);if(asked)o.gap=mix(o.gap,c.height/2+4+big*.2,t);
   }
-  if(o.gone){const e=$("eye").getBoundingClientRect(), x=e.left+e.width/2, y=e.top+e.height/2, g=ease(o.gone);o.x=mix(o.x,x,g);o.y=mix(o.y,y,g);o.r=mix(o.r,innerHeight*.9,g*g)}
   const spin=window.World&&!quick?time*.22+o.phase:0, idle=Q(0,spin,0).multiply(POSE[o.name]), aim=target(o);
   if(asked)aim.copy(Q(.16,.42+(quick||!window.World?0:Math.sin(time*.3)*.25),0));
   else if(on&&window.World&&!quick)aim.copy(Q(.1,time*.1+o.phase,0).multiply(POSE[o.name]));
   o.q.copy(idle).slerp(aim,ease(Math.min(1,o.h)));
   return busyNow||awake===o&&!quick;
 }
-// "Look closer" goes through the icosahedron to the wheel
-const through=()=>{if(window.World&&!calmly.matches){by.icosahedron.gone=.001;show(null);wake()}};
+
+
 
 /* ---------- cut stone, in 3D ---------- */
 
@@ -174,28 +172,20 @@ const NOISE=`float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 let gl=null, scene, cam;
-function carve({P,faces},signed){                       // e: 1 in the middle of a face and 0 at its edges; sign: which sign it carries
-  const pos=[],nor=[],e=[],uv=[],id=[];
+function carve({P,faces}){                       // e: 1 in the middle of a face and 0 at its edges; id: which face
+  const pos=[],nor=[],e=[],id=[];
   faces.forEach(({n,c,ring},f)=>{
-    const up=V(0,1,0).addScaledVector(n,-n.y), v=up.length()>.05?up.normalize():V(0,0,-1).addScaledVector(n,n.z).normalize(), u=v.clone().cross(n);
-    const put=(p,mid)=>{pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);e.push(mid);const d=p.clone().sub(c);uv.push(d.dot(u)*1.05+.5,d.dot(v)*1.05+.5);id.push(f)};
+    const put=(p,mid)=>{pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);e.push(mid);id.push(f)};
     ring.forEach((a,i)=>{put(c,1);put(P[a],0);put(P[ring[(i+1)%ring.length]],0)});
   });
-  const g=new T.BufferGeometry(), set=(k,a,s)=>g.setAttribute(k,new T.Float32BufferAttribute(a,s));set("position",pos,3);set("normal",nor,3);set("e",e,1);set("uv",uv,2);set("id",id,1);return g;
+  const g=new T.BufferGeometry(), set=(k,a,s)=>g.setAttribute(k,new T.Float32BufferAttribute(a,s));set("position",pos,3);set("normal",nor,3);set("e",e,1);set("id",id,1);return g;
 }
-// the twelve signs, one for each face of the dodecahedron
-function signSheet(){
-  const c=document.createElement("canvas");c.width=1024;c.height=768;const k=c.getContext("2d");k.fillStyle="#000";k.fillRect(0,0,1024,768);k.fillStyle=k.strokeStyle="#fff";k.lineWidth=5;k.textAlign="center";k.textBaseline="middle";k.font='150px "Noto Sans Symbols","DejaVu Sans","Segoe UI Symbol",sans-serif';
-  for(let i=0;i<12;i++){const x=(i%4)*256+128,y=(i>>2)*256+136,s=String.fromCodePoint(0x2648+i)+"\uFE0E";k.fillText(s,x,y);k.strokeText(s,x,y)}
-  return new T.CanvasTexture(c);
-}
-function stone(o,signs){
-  return new T.ShaderMaterial({transparent:true,uniforms:{wake:{value:0},dim:{value:1},glow:{value:new T.Color(GLOW[o.name])},sun:{value:new T.Color("#fff0dc")},key:{value:V(.62,.62,.5)},power:{value:3},fill:{value:.2},natal:{value:0},lean:{value:0},map:{value:signs},signed:{value:signs?1:0},fade:{value:1}},
-    vertexShader:"attribute float e,id;varying float vE;varying float vI;varying vec2 vU;varying vec3 vP,vN,vW;void main(){vE=e;vI=id;vU=uv;vP=position;vN=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);vW=normalize(-q.xyz);gl_Position=projectionMatrix*q;}",
-    fragmentShader:`uniform vec3 glow,sun,key;uniform float power,fill,wake,dim,natal,lean,signed,fade;uniform sampler2D map;varying float vE,vI;varying vec2 vU;varying vec3 vP,vN,vW;${NOISE}
+function stone(o){
+  return new T.ShaderMaterial({transparent:true,uniforms:{wake:{value:0},dim:{value:1},glow:{value:new T.Color(GLOW[o.name])},sun:{value:new T.Color("#fff0dc")},key:{value:V(.62,.62,.5)},power:{value:3},fill:{value:.2},natal:{value:0},lean:{value:0},fade:{value:1}},
+    vertexShader:"attribute float e,id;varying float vE;varying float vI;varying vec3 vP,vN,vW;void main(){vE=e;vI=id;vP=position;vN=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);vW=normalize(-q.xyz);gl_Position=projectionMatrix*q;}",
+    fragmentShader:`uniform vec3 glow,sun,key;uniform float power,fill,wake,dim,natal,lean,fade;varying float vE,vI;varying vec3 vP,vN,vW;${NOISE}
     void main(){vec3 N=normalize(vN),L=normalize(key);float id=floor(vI+.5);
       float fine=fbm(vP*11.),grit=fbm(vP*30.);
-      float mark=0.;if(signed>.5){vec2 q=clamp(vU,0.,1.);vec2 cell=vec2(mod(id,4.),2.-floor(id/4.));mark=texture2D(map,(cell+q)/vec2(4.,3.)).r;}
       float d=dot(N,L),day=smoothstep(-.12,.62,d+(grit-.5)*.55+(fine-.5)*.3);
       vec3 pole=mod(id,2.)<.5?vec3(.5,.31,.1):vec3(.14,.31,.44);               // yang signs gold, yin signs blue
       float w=max(fwidth(vE),.0005),worn=smoothstep(.25,.5,fine+wake*.35);
@@ -207,7 +197,6 @@ function stone(o,signs){
       vec3 o=mix(mix(vec3(.004,.004,.007)+hue*.012,dusk,a),hue*min(.78+.3*lit,1.7),b);o*=1.-.2*smoothstep(.1,.35,sponge)*b;
       vec3 g=mix(mix(glow,vec3(.46,.25,.11),natal),pole,lean);
       o=mix(o,g*(.22+.2*day),lean*.35);
-      o=mix(o,g*(.62+.3*day+.35*wake),mark*.9);
       float edge=1.-smoothstep(w*.6,w*2.1+.02,vE);o=mix(o,g*(.62+.3*day+.3*wake),edge*mix(.72+.28*worn,1.,wake));
       o+=g*.10*exp(-vE*9.)*(.6+wake);
       gl_FragColor=vec4(o*dim,fade);
@@ -233,7 +222,7 @@ function build(){
         const l=new T.LineSegments(new T.BufferGeometry().setFromPoints(a),wire);l.scale.setScalar(s);o.g.add(l)}
       o.mats=[glass("#cfeef5","#0b1016")];const ball=new T.Mesh(new T.SphereGeometry(1,64,40),o.mats[0]);ball.material.depthWrite=false;ball.renderOrder=-1;o.g.add(ball);
     }else{
-      const s=SHAPES[o.name], mat=stone(o,o.name==="dodecahedron"?signSheet():null);o.mats=[mat];
+      const s=SHAPES[o.name], mat=stone(o);o.mats=[mat];
       o.parts=(s.halves||[s]).map(x=>{const m=new T.Mesh(carve(x),mat);o.g.add(m);return m});
       if(s.halves){o.pearl=new T.Mesh(new T.SphereGeometry(.3,40,28),glass("#ffffff","#efe8da",1));o.g.add(o.pearl)}
     }
@@ -246,14 +235,14 @@ function paintStone(){
   const accent=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#a9dbe4", main=active();
   for(const o of items){
     o.g.position.set(o.x-W/2,H/2-o.y,0);o.g.scale.setScalar(o.r);o.g.quaternion.copy(o.q);
-    const fade=o.gone?1-ease(o.gone):1;
-    for(const m of o.mats){const u=m.uniforms;u.wake.value=Math.min(1,o.h)*(1-o.t*.6);u.dim.value=1-.42*o.t;u.fade.value=fade;u.rim?.value.set(accent);if(u.key){const s=VIEWS.at;if(s){u.key.value.set(...s.key);u.power.value=s.power;u.fill.value=s.fill;u.sun.value.set(s.warm)}}if(u.natal){u.natal.value=o.natal;u.lean.value=o.lean}}
+
+    for(const m of o.mats){const u=m.uniforms;u.wake.value=Math.min(1,o.h)*(1-o.t*.6);u.dim.value=1-.42*o.t;u.rim?.value.set(accent);if(u.key){const s=VIEWS.at;if(s){u.key.value.set(...s.key);u.power.value=s.power;u.fill.value=s.fill;u.sun.value.set(s.warm)}}if(u.natal){u.natal.value=o.natal;u.lean.value=o.lean}}
     if(o.wire){o.wire.color.set(accent);o.wire.opacity=.28+.4*Math.min(1,o.h)}
     if(o.parts?.length===2){const g=o.gap/o.r;o.parts[0].position.y=g;o.parts[1].position.y=-g;o.pearl.visible=o.part>.02&&o.t<.5&&waiting();o.pearl.scale.setScalar(Math.max(.01,o.part*(1+.06*Math.sin(time*2.2))))}
   }
   gl.clear();
   // the one carried forward goes behind the others, whatever its size
-  const passes=[items.filter(o=>o===main||o.t>.02||o.gone),items.filter(o=>!(o===main||o.t>.02||o.gone))];
+  const passes=[items.filter(o=>o===main||o.t>.02),items.filter(o=>!(o===main||o.t>.02))];
   for(const list of passes){for(const o of items)o.g.visible=list.includes(o);gl.clearDepth();gl.render(scene,cam)}
 }
 
@@ -303,7 +292,7 @@ let frame=0, last=0;
 const wake=()=>{if(!frame){last=0;frame=requestAnimationFrame(tick)}};
 function tick(now){
   frame=0;const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
-  if(document.body.classList.contains("close")&&!by.icosahedron.gone){for(const c of [$("solidgl"),$("solidflat")])c.hidden=true;threads();return}
+  if(document.body.classList.contains("close")){for(const c of [$("solidgl"),$("solidflat")])c.hidden=true;threads();return}
   const deep=!!window.World&&build();$("solidgl").hidden=!deep;$("solidflat").hidden=deep;
   if(!calmly.matches)time+=dt;
   const gliding=place(dt), moving=items.map(o=>move(o,dt)).some(Boolean)||gliding;
@@ -324,5 +313,5 @@ if(!recall("wheelMet")){
   for(const e of ["pointerdown","keydown"])addEventListener(e,()=>clearTimeout(hint),{once:true,capture:true});
 }
 sync();
-return {sync,close:closePanel,open:openPanel,through,at:name=>{const o=by[name];return {x:o.x,y:o.y,r:o.r,part:o.part,flip:o.flip,lean:o.lean}}};
+return {sync,close:closePanel,open:openPanel,at:name=>{const o=by[name];return {x:o.x,y:o.y,r:o.r,part:o.part,flip:o.flip,lean:o.lean}}};
 })();

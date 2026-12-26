@@ -27,11 +27,11 @@ The menu is a sphere and the five Platonic solids, which all fit inside it. They
 | Solid | Element | Holds |
 |---|---|---|
 | Sphere | | Setup |
-| Octahedron | Air | Your question, casting Yin and Yang, and entering degrees by hand |
+| Tetrahedron | Fire | Bringing your own reading, and looking back through your notes |
 | Cube | Earth | Your birth chart: entering it and reviewing it |
+| Octahedron | Air | Your question, casting Yin and Yang, and entering degrees by hand |
 | Dodecahedron | The heavens | What the wheel shows: the sky or your birth chart, and yin and yang |
 | Icosahedron | Water | How you see it: look closer, go to another place, or the still view |
-| Tetrahedron | Fire | Bringing your own reading, and looking back through your notes |
 
 To cast, open the octahedron. It parts in two, with your question between the halves. The black sphere casts Yin. The white sphere then wakes in the menu, and casts Yang.
 
