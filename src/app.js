@@ -502,7 +502,7 @@ if(web&&!served)navigator.serviceWorker?.register("sw.js").catch(e=>console.warn
 
 buttons();
 // before anything is cast, the wheel shows the sky as it is now
-const viewState=()=>{$("stillness").textContent=window.World?"Switch to the still view":"Switch to the 3D view";$("stillwhy").textContent=window.World?"Cooler, and easier on the battery.":""};
+const viewState=()=>{$("stillness").textContent=window.World?"Switch to the still view":"Switch to the 3D view";$("stillwhy").textContent=window.World?"Cooler, and easier on the battery.":"";$("arts").hidden=!!window.World};
 $("stillness").onclick=()=>{
   if(busy)return;
   const on=!!window.World, st=stage();

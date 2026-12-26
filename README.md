@@ -6,7 +6,7 @@ The question is the active, willing part, so the first response is yin. When Yan
 
 **[Open the Solstice Wheel](https://irspaceman.github.io/solstice-wheel/)**
 
-![The stone wheel, with the planets standing inside it, in its three places: a plain, a desert and an asteroid belt](docs/preview.jpg)
+![The stone wheel, with the planets standing inside it, in five of its six places: a plain, deep space, a misty moor, a summit above the clouds and a desert](docs/preview.jpg)
 
 Each cast lands on one of the wheel's 360 degrees. Its reading has a box for each way of looking at that degree, with the longer details folded away until you open them:
 
@@ -158,6 +158,10 @@ Open it once from the new icon while you are online. After that it also works wi
 
 **If your phone gets warm:** scroll to the end of the menu and tap **Switch to the still view**. It replaces the moving 3D wheel with a flat drawing of the same wheel, with the hexagrams, planets and patterns. "Look closer at the wheel" works there too, with the same zoom, scale and names. Your choice is remembered on that device, and works on a computer too.
 
+**Artwork in the still view:** the row of small pictures under that button changes what the wheel is drawn on. Horizon is the plain landscape. Fold, Gate, Stair and Eclipse each hang a flat geometric piece beside the wheel, on the same paper. This choice is remembered too.
+
+**The six places:** the 3D view opens somewhere different each time. Click the dark sphere at the centre of the wheel to travel on to the next: the desert, deep space, the plain, the moor, the summit and the asteroid belt. To open one directly, add `#ground`, `#deep`, `#plain`, `#moor`, `#summit` or `#asteroid` to the page's address.
+
 **Setup**, at the top of the menu, holds everything you may want to do once before casting: your birth chart, your seasons, your degree symbols and Obsidian. All of it is optional. Under Obsidian you can name your vault and folder and send a test note, so that your browser asks its questions then and not after a reading.
 
 Your browser remembers all of this on your device, separately for each browser and for the online and downloaded wheel, until its site data is cleared. **Save my setup** writes a copy as a note in Obsidian or as a file, and **Load my setup** reads it back, in another browser or on your phone. The note is plain text that you can edit. It holds your placements, orbs, hemisphere, degree symbols and Obsidian settings, but never your birth date and time. Loading replaces only what the note holds, and asks first if that would overwrite placements or symbols. If your vault is shared or synced, the note is too.
@@ -223,7 +227,7 @@ Close Obsidian and add `--apply` to go ahead. It first copies your whole vault b
 
 ## Changing it
 
-Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-wheel.html`. Check the calculations and notes with `node --test tests/`. The 3D models come from the two Blender scripts in `models/`, which you only need if you want to reshape them.
+Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-wheel.html`. Check the calculations and notes with `node --test tests/`. The 3D models come from the two Blender scripts in `models/`, which you only need if you want to reshape them. The summit's clouds come from `tools/clouds.mjs` in the same way.
 
 ## Credits and licence
 

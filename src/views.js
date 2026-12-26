@@ -2,10 +2,13 @@
 // Exposes window.World = {cast(sun, moon, fresh) -> Promise, clear(), sky, pattern, point, glow, where, close, zoom, pan, near}, or leaves it undefined without WebGL
 // or in the still view, which draws nothing in 3D. window.setStill(true or false, sun, moon) changes between them.
 (()=>{
-const ORDER=["ground","plain","asteroid"],root=document.documentElement,eye=document.getElementById("eye"),fade=document.getElementById("fade");
+const ORDER=["ground","deep","plain","moor","summit","asteroid"],root=document.documentElement,eye=document.getElementById("eye"),fade=document.getElementById("fade");
 const SCENE={ground:"A weathered stone ring carved with the twelve signs stands half buried on an alien plain.",
   plain:"A stone ring carved with the twelve signs floats over a rust-coloured plain, before a dark planet with a star at its edge.",
-  asteroid:"A stone ring carved with the twelve signs floats beyond the edge of an asteroid, with its belt trailing away behind."};
+  asteroid:"A stone ring carved with the twelve signs floats beyond the edge of an asteroid, with its belt trailing away behind.",
+  deep:"A stone ring carved with the twelve signs hangs in deep space, before clouds of glowing gas and stars near and far.",
+  moor:"A stone ring carved with the twelve signs stands in the grass of a wide moor, with mist beyond.",
+  summit:"A stone ring carved with the twelve signs stands on a mountain ledge before sunrise, with one towering cloud beyond it, stars overhead and a pale moon."};
 let world=null,view=null,casting=false,turning=false,cast=[null,null];
 VIEWS.eye=(x,y,r)=>{const s=Math.max(44,r*2.6);eye.style.cssText=`width:${s}px;height:${s}px;transform:translate(${x-s/2}px,${y-s/2}px)`};
 function open(name){
@@ -17,7 +20,7 @@ function open(name){
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function travel(){
   if(casting||turning)return;turning=true;
-  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,next=ORDER[(ORDER.indexOf(view)+1)%3];
+  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,next=ORDER[(ORDER.indexOf(view)+1)%ORDER.length];
   if(!calm){fade.className="dark";await wait(520)}
   try{open(next)}catch(e){console.error(e)}
   if(!calm)await wait(60);fade.className="";turning=false;

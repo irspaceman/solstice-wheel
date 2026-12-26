@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="style.css">
 <body>
 <canvas id="world" role="img"></canvas>
+<div id="stillart" aria-hidden="true"></div>
 <div id="stillwheel"></div>
 <div id="stillclose" hidden></div>
 <div id="film" aria-hidden="true"></div>
@@ -119,7 +120,7 @@
     <input id="dirin" type="file" webkitdirectory multiple hidden><input id="filesin" type="file" accept=".md,text/markdown" multiple hidden>
     <p id="lookmsg" role="status"></p>
   </details>
-  <div id="stillbox"><button id="stillness" type="button" class="quiet little"></button> <small id="stillwhy" role="status"></small></div>
+  <div id="stillbox"><button id="stillness" type="button" class="quiet little"></button> <small id="stillwhy" role="status"></small><div id="arts" role="group" aria-label="Artwork beside the wheel" hidden></div></div>
 </div>
 
 <article id="sheet" hidden>
@@ -165,6 +166,7 @@
 <script src="three.min.js"></script>
 <script src="models.js"></script>
 <script src="space-models.js"></script>
+<script src="clouds.js"></script>
 <script src="space.js"></script>
 <script src="views.js"></script>
 <script src="yaml.min.js"></script>
@@ -179,5 +181,6 @@
 <script src="still.js"></script>
 <script src="touch.js"></script>
 <script src="app.js"></script>
+<script src="art.js"></script>
 </body>
 </html>

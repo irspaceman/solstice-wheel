@@ -1,4 +1,4 @@
-// The three places the wheel can stand: a desert, a plain under a dark planet, and an asteroid in its belt.
+// The six places the wheel can stand: a desert, a plain under a dark planet, an asteroid in its belt, deep space, a misty moor and a summit above the clouds.
 // Style homage to Dan McPharlin: black sky, one cold edge of light, sponged shadow, few forms.
 (window.VIEWS??={}).build=canvas=>{
 const T=THREE,root=document.documentElement,rad=x=>x*Math.PI/180,still=matchMedia("(prefers-reduced-motion:reduce)");
@@ -147,8 +147,8 @@ const showWeb=()=>web.children.forEach(m=>{m.material.opacity=m.userData.o*webT}
 /* light, one hard source and almost no fill, so shadow falls to black */
 const key=new T.DirectionalLight("#fff",3);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.normalBias=.06;key.shadow.bias=-.0006;
 Object.assign(key.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:120});const fill=new T.HemisphereLight("#7fa6b8","#3a1c16",.35);key.target=wheel;scene.add(key,fill);
-{const p=[];for(let i=0;i<260;i++)p.push(...V(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(3000));const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));
-scene.add(new T.Points(g,new T.PointsMaterial({color:"#cfe0e2",size:1.5,sizeAttenuation:false,transparent:true,opacity:.5})))}
+let few;{const p=[];for(let i=0;i<260;i++)p.push(...V(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(3000));const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));
+few=new T.Points(g,new T.PointsMaterial({color:"#cfe0e2",size:1.5,sizeAttenuation:false,transparent:true,opacity:.5}));scene.add(few)}
 
 /* worlds: sponged paint, a hard terminator, a thin cold edge. The wheel's shadow is worked out per pixel. */
 const inv={value:new T.Matrix4()},sun={value:V()};
@@ -300,7 +300,190 @@ function rings(at,R){
       #include <colorspace_fragment>
     }`}));o.position.copy(at);o.rotation.set(-1.27,0,-.32,"ZXY");o.renderOrder=2;o.frustumCulled=false;return o}
 
-/* ---------- the three places ---------- */
+/* ---------- deep space: clouds of lit gas, with stars from very far to quite near ---------- */
+
+// The clouds are costly to work out, so they are painted once onto a picture and only shown after that.
+function nebula(){
+  const size=Math.min(2560,gl.capabilities.maxTextureSize),rt=new T.WebGLRenderTarget(size,size,{depthBuffer:false,generateMipmaps:false});
+  const m=new T.ShaderMaterial({depthTest:false,vertexShader:"varying vec2 p;void main(){p=position.xy*1.3;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:`varying vec2 p;${NOISE}
+    float ridge(vec3 q){float a=.5,s=0.;for(int i=0;i<6;i++){float r=1.-abs(2.*n(q)-1.);s+=a*r*r;q=q*2.07+3.7;a*=.5;}return s;}
+    void main(){vec3 q=vec3(p*2.1,1.7);vec3 w=vec3(fbm(q+vec3(0.,0.,4.)),fbm(q+vec3(5.2,1.3,0.)),fbm(q+vec3(9.,2.,7.)))-.48;
+      vec3 k=q+w*2.3;float body=fbm(k*1.15),veil=ridge(k*.9+11.),fine=fbm(k*5.+w*4.);
+      // one great bank climbs from low on the left to high on the right, with a hollow the wheel hangs in
+      float along=dot(p,normalize(vec2(.8,.6))),across=dot(p,normalize(vec2(-.6,.8)));
+      float bank=exp(-pow((across+.1+.24*sin(along*2.6+.6)+w.x*.7)/.4,2.));
+      float gas=smoothstep(.42,1.,body*.75+veil*.35+bank*.3-.12);gas*=gas*(.05+bank);
+      float dust=smoothstep(.47,.66,fbm(k*1.7+vec3(3.,8.,1.))+(fine-.48)*.35);
+      float heart=exp(-dot(p-vec2(.4,.2),p-vec2(.4,.2))*9.);
+      vec3 rust=vec3(.6,.17,.07),rose=vec3(.36,.085,.13),teal=vec3(.035,.3,.34),cream=vec3(1.,.8,.56);
+      vec3 c=mix(rust,rose,smoothstep(.35,.62,fbm(q*1.4+6.)));c=mix(c,teal,smoothstep(.36,.54,fbm(q*.9+w+20.)));
+      c=c*gas*(.25+1.1*veil)+cream*gas*heart*.55*veil+teal*.035*bank;
+      c+=c*smoothstep(.6,.85,veil)*.7;                                  // lit edges
+      c*=1.-.9*dust;c*=.72+.56*fine;
+      c*=smoothstep(1.28,.9,max(abs(p.x),abs(p.y)))*(.3+.7*smoothstep(-.42,-.05,p.x));
+      gl_FragColor=vec4(sqrt(clamp(c,0.,1.))+(h(vec3(p*911.,1.))-.5)/160.,1.);
+    }`});
+  const s=new T.Scene(),q=new T.Mesh(new T.PlaneGeometry(2,2),m);q.frustumCulled=false;s.add(q);gl.setRenderTarget(rt);gl.render(s,cam);gl.setRenderTarget(null);q.geometry.dispose();m.dispose();
+  return rt.texture}
+function starfield(list){                                             // [x, y, z, size in pixels, colour, brightness]
+  const g=new T.BufferGeometry(),P=[],K=[],Z=[],c=new T.Color();for(const [x,y,z,s,color,b] of list){P.push(x,y,z);c.set(color).multiplyScalar(b);K.push(c.r,c.g,c.b);Z.push(s)}
+  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.setAttribute("big",new T.Float32BufferAttribute(Z,1));
+  const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{px:{value:gl.getPixelRatio()}},vertexShader:"attribute float big;attribute vec3 color;varying vec3 k;uniform float px;void main(){k=color;gl_PointSize=big*px;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`varying vec3 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k*(smoothstep(.5,.1,d)+.35*pow(max(0.,1.-d),2.)),1.);
+      #include <colorspace_fragment>
+    }`}));m.frustumCulled=false;return m}
+const drifting=[];
+function deep(){
+  const g=new T.Group(),D=2700,map=nebula(),c=sets.deep.cam;
+  const sheet=(d,o)=>{const m=new T.Mesh(new T.PlaneGeometry(d*2.6,d*2.6),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{map:{value:map},e:{value:edge},k:{value:o.k},z:{value:new T.Vector4(...o.part)}},vertexShader:"varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`uniform sampler2D map;uniform vec3 e;uniform float k;uniform vec4 z;varying vec2 u;void main(){vec3 c=texture2D(map,z.xy+u*z.zw).rgb;c*=c;vec2 q=abs(u-.5)*2.;
+      gl_FragColor=vec4(c*mix(vec3(1.),e*1.5,.38)*k*smoothstep(1.,.7,max(q.x,q.y)),1.);
+      #include <colorspace_fragment>
+    }`}));m.position.set(c[0],c[1],c[2]-d);m.renderOrder=o.order;g.add(m);return m};
+  sheet(D,{k:1.1,part:[0,0,1,1],order:-9});
+  // a thinner veil much nearer, so the clouds have depth when the view shifts
+  drifting.push(sheet(420,{k:.13,part:[.9,.1,-.55,.55],order:-7}));
+  const tones=["#dfeaf0","#dfeaf0","#bcd6e6","#f4dfba","#eab487"],pick=()=>tones[rnd()*tones.length|0],put=(d,s,b)=>{const x=(rnd()-.5)*2.4*d,y=(rnd()-.5)*2.2*d;return [c[0]+x,c[1]+y,c[2]-d,s,pick(),b]},list=[];
+  for(let i=0;i<5200;i++)list.push(put(D-100,1.6+rnd()*1.3,.2+rnd()**3*.8));
+  for(let i=0;i<1300;i++){const a=(rnd()-.5)*2.4,b=(rnd()+rnd()+rnd()-1.5)*.34-.1;list.push([c[0]+(a*.8-b*.6)*D,c[1]+(a*.6+b*.8)*D,c[2]-D+100,1.3+rnd(),pick(),.15+rnd()**2*.6])}       // thicker along the bank
+  for(const [x,y,n,r] of [[.5,-.16,190,.055],[-.12,.36,110,.035]])for(let i=0;i<n;i++){const a=rnd()*6.283,q=r*rnd()**1.7;list.push([c[0]+(x+Math.cos(a)*q)*D,c[1]+(y+Math.sin(a)*q)*D,c[2]-D+100,1.3+rnd()*1.3,pick(),.3+rnd()*.6])}   // two far clusters
+  for(let i=0;i<230;i++)list.push(put(600+rnd()*700,2.4+rnd()*2.2,.4+rnd()*.6));
+  for(let i=0;i<60;i++)list.push(put(110+rnd()*160,3.4+rnd()*3,.5+rnd()*.5));
+  g.add(starfield(list));
+  // the near stars, each with its own light
+  for(const [x,y,d,s,color] of [[.37,.17,900,230,"#ffe2b0"],[.53,.05,520,54,"#a8d4ec"],[-.2,.31,640,48,"#f0b98c"],[.27,-.22,460,34,"#cfe6f2"],[-.36,-.17,700,60,"#a8d4ec"],[.1,.33,800,50,"#f6e3c0"]]){
+    for(const [map,k,o] of [[flareTex,1,.8],[glowTex,.36,1]]){const q=new T.Sprite(new T.SpriteMaterial({fog:false,map,color,opacity:o,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));q.position.set(c[0]+x*d,c[1]+y*d,c[2]-d);q.scale.setScalar(s*k);g.add(q)}}
+  // something made, a long way off, which nobody has come back for
+  const slab=new T.Mesh(model("mono"),ink(new T.MeshStandardMaterial({color:"#8f9b99",roughness:1,vertexColors:true}),{freq:1.6,tint:"#4f8a98",dark:.1,light:.42}));
+  slab.position.set(c[0]+.36*230,c[1]-.06*230,c[2]-230);slab.scale.setScalar(1.15);slab.rotation.set(.5,.7,-.62);g.add(slab);g.userData.slab=slab;
+  return g}
+
+/* ---------- the moor: wet grass running out into mist ---------- */
+
+const mist=new T.Color(),pale=new T.Color(),MIST=new T.Color("#555b54");
+const AIR=`uniform vec3 mist;vec3 air(vec3 c,vec3 w){float d=length(w-cameraPosition),low=exp(-max(w.y,0.)*.03);
+  float f=1.-exp(-pow(max(0.,d-66.)*.00175,1.25)*(1.+1.3*low)),roll=fbm(vec3(w.x*.011,w.y*.03,w.z*.011)+5.);
+  return mix(c,mist*(.8+.4*roll),clamp(f*(.75+.6*roll),0.,1.));}`;
+const swell=(x,z)=>(fb(x*.02+4,z*.02)-.5)*5*Math.min(1,Math.hypot(x,z)/40)+(fb(x*.13,z*.13+7)-.5)*1.5;
+// wet stone, with moss wherever it faces up
+const oldStone=()=>new T.ShaderMaterial({uniforms:{mist:{value:mist}},vertexShader:"varying vec3 w,nn;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;nn=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*q;}",
+  fragmentShader:`varying vec3 w,nn;${NOISE}${AIR}void main(){vec3 N=normalize(nn),q=w*.32;float mid=fbm(q*4.+2.),grit=mix(.48,fbm(q*17.),clamp(1.-fwidth(q.y)*14.,0.,1.));
+    float up=N.y*.5+.5,L=.16+.62*up*up+.22*max(0.,dot(N,normalize(vec3(.55,.3,.5))));vec3 c=mix(vec3(.05,.058,.06),vec3(.17,.18,.17),smoothstep(.3,.7,mid*.6+grit*.4));
+    c=mix(c,mix(vec3(.045,.062,.03),vec3(.1,.125,.055),grit*1.3),smoothstep(.5,.78,up+(mid-.48)*.9+(grit-.48)*.6));
+    c*=L*(.5+smoothstep(.3,.62,grit)*.75)*2.2;c*=1.-.45*smoothstep(4.,0.,w.y);gl_FragColor=vec4(air(c,w),1.);
+    #include <colorspace_fragment>
+  }`});
+function moor(){
+  const g=new T.Group();
+  const dome=new T.Mesh(new T.SphereGeometry(2400,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{mist:{value:mist}},vertexShader:"varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`uniform vec3 mist;varying vec3 d;${NOISE}void main(){vec3 q=normalize(d);float c=fbm(q*vec3(3.,7.,3.)+2.),y=q.y+(c-.48)*.22;
+      gl_FragColor=vec4(mist*mix(1.25,.2,smoothstep(.0,.4,y))*(.1+1.75*c),1.);
+      #include <colorspace_fragment>
+    }`}));dome.renderOrder=-10;g.add(dome);
+  // the ground
+  const p=new T.PlaneGeometry(2,1,240,240),q=p.attributes.position;
+  for(let i=0;i<q.count;i++){const u=q.getX(i),t=1-1.12*(.5-q.getY(i)),x=900*(.1*u+.9*u**3),z=60-960*(.06*(1-(q.getY(i)+.5))+.94*(1-(q.getY(i)+.5))**2.4);q.setXYZ(i,x,swell(x,z),-z+0)}
+  // rows run from the viewer's feet to the far mist
+  for(let i=0;i<q.count;i++)q.setZ(i,-q.getZ(i));
+  for(let i=0,a=p.index.array;i<a.length;i+=3){const b=q,A=a[i],B=a[i+1],C=a[i+2],up=(b.getZ(B)-b.getZ(A))*(b.getX(C)-b.getX(A))-(b.getX(B)-b.getX(A))*(b.getZ(C)-b.getZ(A));if(up<0){a[i+1]=C;a[i+2]=B}}
+  p.computeVertexNormals();
+  g.add(new T.Mesh(p,new T.ShaderMaterial({uniforms:{mist:{value:mist},foot:{value:new T.Vector3(...sets.moor.ring)}},vertexShader:"varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}",
+    fragmentShader:`uniform vec3 foot;varying vec3 w;${NOISE}${AIR}void main(){vec3 q=vec3(w.x,0.,w.z);float d=length(w-cameraPosition),near=1.-smoothstep(30.,190.,d);
+      float big=fbm(q*.05),mid=fbm(q*vec3(.4,1.,.8)+3.),fine=mix(.48,fbm(q*vec3(5.,1.,4.)),near);
+      vec3 c=mix(vec3(.02,.03,.018),vec3(.06,.074,.034),smoothstep(.3,.7,big*.5+mid*.3+fine*.32));c=mix(c,vec3(.08,.074,.04),.5*smoothstep(.55,.7,mid));
+      c*=.45+1.1*smoothstep(.34,.62,fine);
+      c*=1.-.72*exp(-dot((w.xz-foot.xz)/vec2(11.,3.4),(w.xz-foot.xz)/vec2(11.,3.4)));
+      gl_FragColor=vec4(air(c,w),1.);
+      #include <colorspace_fragment>
+    }`})));
+  const stone=oldStone();
+  // a few half-sunk stones
+  for(const [x,z,s] of [[-17,9,1.1],[-24,-8,2.1],[19,12,.8],[24,-6,1.7],[33,-22,2.4],[-38,-34,3.2],[13,-30,1.6],[-9,-52,2.6],[27,17,.6]]){const b=new T.Mesh(rocks[Math.abs(x)%3],stone);b.position.set(x,swell(x,z)+s*.1,z);b.scale.set(s*1.3,s*.8,s);b.rotation.set(rnd(),rnd()*6,rnd()*.5);g.add(b)}
+  // grass
+  const tex=[0,1,2].map(n=>paint(256,256,c=>{c.lineCap="round";for(let i=0;i<150;i++){const x=128+(rnd()+rnd()+rnd()-1.5)*150,H=(.2+rnd()*.8)*215*(1-Math.abs(x-128)/160),k=rnd();
+    c.strokeStyle=k<.42?"#0e140d":k<.7?"#1d2718":k<.9?"#323d22":"#565a35";c.lineWidth=1.6+rnd()*2.2;c.beginPath();c.moveTo(x,256);c.quadraticCurveTo(x+(rnd()-.5)*18,256-H*.6,x+(rnd()-.4)*80,256-H);c.stroke()}})),spots=[[],[],[]];
+  for(let i=0;i<42000;i++){const z=50-150*rnd()**1.5,x=(rnd()-.5)*(66+(54-z)*1.35),k=fb(x*.12+3,z*.16);if(k<.3+rnd()*.3)continue;spots[i%3].push([x,z,(.28+rnd()**2*.62)*(.6+k)])}
+  for(let i=0;i<60;i++){const x=(rnd()-.5)*13;spots[i%3].push([x,sets.moor.ring[2]+1+rnd()*2.4,.5+rnd()*.5])}                // round the foot of the wheel
+  spots.forEach((l,n)=>{const m=new T.InstancedMesh(new T.PlaneGeometry(1.9,1.25).translate(0,.52,0),new T.MeshBasicMaterial({map:tex[n],alphaTest:.4,side:T.DoubleSide}),l.length),o=new T.Object3D();
+    l.forEach(([x,z,s],i)=>{o.position.set(x,swell(x,z),z);o.scale.set(s*(rnd()<.5?-1:1),s*(.7+rnd()*.7),1);o.updateMatrix();m.setMatrixAt(i,o.matrix)});g.add(m)});
+  // mist lying in the valley, bank behind bank
+  // each is worked out as it is drawn, so its edges tear and fold as it drifts
+  [[0,62,-520,1300,330,.9],[60,34,-300,820,170,.85],[-40,17,-170,520,78,.8],[30,8,-92,320,30,.7],[-14,4.6,-40,210,16,.6],[16,2.6,-14,150,8,.42],[-6,1.6,12,110,5.5,.3]].forEach(([x,y,z,w,h,o],i)=>{
+    const s=new T.Mesh(new T.PlaneGeometry(w,h),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:pale},t:swayed,k:{value:new T.Vector4(w/h,o,i*7.3,w)}},vertexShader:"varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:`uniform vec3 c;uniform float t;uniform vec4 k;varying vec2 u;${NOISE}void main(){vec3 q=vec3(u.x*k.x*.9+t*(.9/k.w+.006),u.y*1.5,k.z+t*.012);float f=fbm(q+vec3(fbm(q*1.6+3.)*1.3,fbm(q*1.3+8.)*.5,0.));
+        float top=.42+.42*(fbm(vec3(q.x*.55,k.z,t*.008))-.2),a=smoothstep(.0,.22,u.y)*smoothstep(top+.22,top-.18,u.y)*smoothstep(.36,.6,f+.12*(1.-u.y))*smoothstep(0.,.12,u.x)*smoothstep(1.,.88,u.x);
+        gl_FragColor=vec4(c*(.18+1.5*smoothstep(.25,.75,f)),a*k.y);
+        #include <colorspace_fragment>
+      }`}));s.position.set(x,y,z);s.renderOrder=1+i*.1;g.add(s)});
+  return g}
+
+/* ---------- the summit: a ledge above a sea of cloud, just before sunrise ---------- */
+
+const DAWN=[.13,-1500];                                                // how far to the right the sun waits, and how far off the great cloud stands
+const TONE={rim:"#fbc39d",warm:"#cf8f92",mid:"#8a7ba6",fold:"#515089",deep:"#30346a"};
+const toneU=()=>Object.fromEntries(Object.entries(TONE).map(([k,c])=>[k,{value:new T.Color(c)}]));
+const DAWNSKY=`uniform vec3 e;vec3 sky(vec3 q){float y=q.y,az=q.x/max(.2,-q.z)-${DAWN[0].toFixed(2)},near=exp(-az*az*9.);
+  vec3 c=mix(vec3(.022,.075,.12),vec3(.008,.014,.05),smoothstep(.08,.34,y));c=mix(c,vec3(.004,.006,.022),smoothstep(.25,.7,y));
+  c=mix(vec3(.17,.105,.18)*(.28+.8*near),c,smoothstep(-.01,.15,y));c+=vec3(.52,.175,.125)*exp(-max(y,0.)*(23.-7.*near))*(.1+.9*near);
+  c+=vec3(.36,.19,.08)*exp(-max(y,0.)*46.)*near*near;return c*mix(vec3(1.),e*1.45,.16);}`;
+// The clouds come from tools/clouds.mjs: one picture each, with how much light there is above and how solid the cloud is below.
+function cloudMap(name){
+  const {w,h,src}=CLOUDS[name],t=new T.Texture(),i=new Image();t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.userData={w,h};
+  i.onload=()=>{t.image=i;t.needsUpdate=true;now()};i.src=src;return t}
+let swayed={value:0};
+function ledge(){                                                      // the ledge itself: broken rock that stops short, with nothing beyond
+  const n=new T.PlaneGeometry(150,67,400,220).rotateX(-Math.PI/2),p=n.attributes.position;
+  const lip=x=>-9.5-3.5*fb(x*.09+3,1)-3*fb(x*.33,8)+Math.max(0,x-12)*1.35+Math.max(0,-x-24)*.5,up=(x,z)=>{
+    const step=fb(x*.07+9,z*.09)*7,flat=Math.floor(step)+Math.min(1,(step%1)*3.2);
+    const calm=Math.min(1,Math.max(0,(Math.hypot(x,z*1.3)-9)/9)),fall=Math.max(0,lip(x)-z);
+    return (flat*.62-1.9)*calm+(fb(x*.35,z*.35+4)-.5)*1.7*(.35+.65*calm)+(fb(x*1.3,z*1.3)-.5)*.5-fall*(2.2+2.6*fb(x*.4,z*.2))};
+  for(let i=0;i<p.count;i++){p.setZ(i,p.getZ(i)+22.5);p.setY(i,up(p.getX(i),p.getZ(i)))}n.computeVertexNormals();
+  const g=new T.Group(),mat=ink(new T.MeshStandardMaterial({color:"#747487",roughness:1}),{freq:.8,tint:"#2c3768",dark:.2,light:.74,rough:.65}),m=new T.Mesh(n,mat);m.receiveShadow=true;g.add(m);
+  for(let i=0;i<54;i++){const x=(rnd()-.45)*62,z=lip(x)+1+rnd()**1.4*30,s=.2+rnd()**5*2;if(Math.hypot(x,z)<8&&s>.6)continue;const b=new T.Mesh(rocks[i%3],mat);b.position.set(x,up(x,z)+s*.12,z);b.scale.set(s*1.2,s*.8,s);b.rotation.set(rnd()*6,rnd()*6,rnd()*6);b.castShadow=b.receiveShadow=true;g.add(b)}
+  return g}
+const MOON=[-.232,.226,.0118];                                        // how far left and up, and how large
+function summit(){
+  const g=new T.Group(),[,cy,cz]=sets.summit.cam,put=(tan,d)=>[tan*d,cz-d];
+  const dome=new T.Mesh(new T.SphereGeometry(2400,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{e:{value:edge},t:swayed},vertexShader:"varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`uniform float t;varying vec3 d;${NOISE}${DAWNSKY}void main(){vec3 q=normalize(d),b=q;b.y+=(fbm(q*vec3(5.,30.,5.))-.48)*.018;vec3 c=sky(b);vec2 s=q.xy/max(.2,-q.z);
+      // a pale moon, not quite full, lit from the side the sun will rise; its dark edge is only sky
+      vec2 m=(s-vec2(${MOON[0]},${MOON[1]}))/${MOON[2]};float r=length(m);if(r<9.){vec3 N=vec3(m,sqrt(max(0.,1.-r*r)));float edge=max(fwidth(r),.02),lit=smoothstep(-.06,.34,dot(N,normalize(vec3(.6,-.12,.8)))),sea=smoothstep(.4,.62,fbm(N*1.9+3.));
+        c+=vec3(.5,.55,.58)*(1.-smoothstep(1.-edge,1.+edge,r))*lit*(1.-.34*sea)*.6;c+=vec3(.05,.07,.09)*exp(-max(0.,r-.6)*.7)*.32;}
+      // a few thin streaks, low down and catching the light
+      float low=smoothstep(.0,.03,s.y)*smoothstep(.17,.07,s.y),near=exp(-pow(s.x-${DAWN[0]},2.)*9.);
+      float streak=smoothstep(.56,.74,fbm(vec3(s.x*3.2+t*.0012,s.y*62.,2.))*.6+fbm(vec3(s.x*13.,s.y*150.,7.))*.42)*low;c=mix(c,mix(vec3(.13,.11,.2),vec3(.72,.36,.28),near),streak*.6*(.3+.7*near));
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`}));dome.position.set(0,cy,cz);dome.renderOrder=-10;g.add(dome);
+  const last=[];for(let i=0;i<1150;i++){const x=(rnd()-.5)*2.2,y=.1+rnd()**.8*.85,k=Math.min(1,(y-.08)/.24);if(Math.hypot(x-MOON[0],y-MOON[1])<MOON[2]*2.2)continue;last.push([x*2200,cy+y*2200,cz-2200,1.7+rnd()**4*2.8,rnd()<.7?"#dbe6f8":"#f6e2c8",k*(.3+.95*rnd()**2)])}
+  const stars=starfield(last);stars.renderOrder=-9;g.add(stars);
+  // a soft floor of cloud far below, drifting
+  const sea=new T.Mesh(new T.PlaneGeometry(6000,2380,1,1).rotateX(-Math.PI/2).translate(0,-46,-1130),new T.ShaderMaterial({uniforms:{...toneU(),e:{value:edge},t:swayed},vertexShader:"varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}",
+    fragmentShader:`uniform vec3 warm,mid,fold,deep;uniform float t;varying vec3 w;${NOISE}${DAWNSKY}void main(){vec3 v=w-cameraPosition;float d=length(v),side=v.x/max(1.,-v.z),glow=exp(-pow(side-${DAWN[0]},2.)*9.);
+        vec2 p=(w.xz+vec2(t*1.4,0.))*vec2(.0042,.0085);vec3 q=vec3(p,t*.006);float f=fbm(q+vec3(fbm(q*1.7+4.)*1.1,0.,0.)),far=smoothstep(150.,1500.,d),L=f+(fbm(q*4.+9.)-.48)*.3*(1.-far);
+        vec3 c=mix(deep*.8,fold,smoothstep(.3,.5,L));c=mix(c,mix(mid,warm,glow*.8),smoothstep(.46,.72,L)*.75);c*=.42+.4*glow;
+        c=mix(c,sky(vec3(v.x,0.,v.z)/d),smoothstep(100.,1700.,d));gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`}));sea.renderOrder=-8;g.add(sea);
+  // The great cloud, and a small one a long way behind it. k dims it, far lets the sky in with distance.
+  const cloud=(name,tan,down,d,wide,{k=1,far=0,order,flip})=>{const map=cloudMap(name),w=wide*d,h=w*map.userData.h/map.userData.w,[x,z]=put(tan,d),m=new T.Mesh(new T.PlaneGeometry(w,h).translate(0,h/2,0),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...toneU(),map:{value:map},e:{value:edge},k:{value:new T.Vector3(k,far,flip?1:0)}},vertexShader:"varying vec2 u;varying vec3 w;void main(){u=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}",
+    fragmentShader:`uniform sampler2D map;uniform vec3 k,rim,warm,mid,fold,deep;varying vec2 u;varying vec3 w;${NOISE}${DAWNSKY}
+      void main(){vec2 p=vec2(mix(u.x,1.-u.x,k.z),clamp(u.y,.002,.998)*.5);float a=texture2D(map,p).r;if(a<.004)discard;
+        // broad washes of paint, laid over one another with a slightly dry brush
+        float L=texture2D(map,p+vec2(0.,.5)).r,brush=(fbm(vec3(u*vec2(26.,34.),1.))-.48)*.2+(fbm(vec3(u*vec2(120.,150.),5.))-.48)*.07;
+        L=L*1.06+brush-.26*smoothstep(.35,.95,mix(u.x,1.-u.x,k.z)+(.4-u.y)*.35)-.05;
+        vec3 c=mix(deep,fold,smoothstep(.08,.24,L));c=mix(c,mid,smoothstep(.3,.43,L));c=mix(c,warm,smoothstep(.52,.62,L));c=mix(c,rim,smoothstep(.69,.79,L));c*=k.x*mix(vec3(1.),e*1.45,.12);
+        vec3 v=normalize(w-cameraPosition),air=sky(vec3(v.x,.012,v.z))*.85;float foot=smoothstep(.0,.42,u.y+(fbm(vec3(u*7.,3.))-.48)*.16);
+        c=mix(air,c,(1.-k.y)*(.3+.7*foot));gl_FragColor=vec4(c,a*smoothstep(.02,.3,foot));
+        #include <colorspace_fragment>
+      }`}));m.position.set(x,cy+down*d,z);m.renderOrder=order;g.add(m)};
+  cloud("heap",-.02,-.01,2050,.15,{k:.8,far:.5,order:-7});
+  cloud("tower",.325,-.03,-DAWN[1],.3,{k:.9,far:.03,order:-6});
+  g.add(ledge());
+  for(const [x,y,z,w,h,o] of [[-6,-9,-15,150,17,.34],[24,-6,-10,90,11,.2]]){const t=fogTex.clone();t.wrapS=T.RepeatWrapping;t.repeat.x=1.2;t.needsUpdate=true;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,color:"#77719c",transparent:true,depthWrite:false,opacity:o,fog:false}));m.position.set(x,y,z);m.renderOrder=1;g.add(m);mists.push(t)}
+  return g}
+
+/* ---------- the six places ---------- */
 
 const DARK={a:"#4a3a35",b:"#1d1a1c"};
 const sets={
@@ -310,16 +493,21 @@ const sets={
   plain:{sun:[.5,.62,-.6],key:[.05,.85,.6],power:3.3,fill:.12,turn:[-.03,.5,-.1],cam:[0,5.2,68],ring:[0,15.9,0],
     make:()=>[plain(0),world({r:464,at:V(-20,270,-2316),...DARK,scale:3.4,rim:1.7,amb:.16}),world({r:112,at:V(800,235,-2316),...DARK,scale:2.6,rim:1.5,amb:.13}),flare(V(306,600,-2316),560)]},
   asteroid:{sun:[-.62,.42,-.55],key:[-.62,.62,.45],power:3.2,fill:.14,turn:[-.16,-.5,.16],cam:[0,3,66],ring:[0,8,-4],
-    make:()=>[belt(),perch(),world({r:70,at:V(128,36,-420),...DARK,scale:3.4,rim:1.6,amb:.14}),flare(V(78,85.5,-420),84)]}
+    make:()=>[belt(),perch(),world({r:70,at:V(128,36,-420),...DARK,scale:3.4,rim:1.6,amb:.14}),flare(V(78,85.5,-420),84)]},
+  deep:{sun:[.5,.5,-.4],key:[.3,.5,.85],power:3.2,fill:.3,turn:[-.1,-.42,-.1],cam:[0,8,66],ring:[0,8,0],sit:1.0,make:()=>[deep()]},
+  // overcast: a soft high light, and air that thickens with distance
+  moor:{sun:[.3,.8,.4],key:[.42,.8,.62],power:2.7,fill:1.1,turn:[-.03,.36,.02],cam:[0,4.4,62],ring:[0,9.3,0],sit:.62,big:.3,air:true,make:()=>[moor()]},
+  // cool shadow, with the first warmth coming low from the right
+  summit:{sun:[.4,.1,-.9],key:[.93,.2,.42],power:2.5,warmth:"#ffbd9c",fill:2,turn:[-.03,.34,-.02],cam:[0,8,62],ring:[0,9.4,0],sit:.72,big:.29,clear:true,make:()=>[summit()]}
 };
 let v="plain",active=false;const built={};
 function pick(name){
   v=name;const s=sets[v];sun.value.set(...s.sun).normalize();wheel.position.set(...s.ring);wheel.rotation.set(...s.turn);
-  key.position.copy(V(...s.key).normalize()).multiplyScalar(s.span?170:50).add(wheel.position);key.intensity=s.power;key.color.set("#fff0dc");fill.intensity=s.fill;
+  key.position.copy(V(...s.key).normalize()).multiplyScalar(s.span?170:50).add(wheel.position);key.intensity=s.power;key.color.set(s.warmth||"#fff0dc");fill.intensity=s.fill;
   const b=s.span||16;Object.assign(key.shadow.camera,{left:-b,right:b,top:b*.75,bottom:-b*.75,far:s.span?420:120});key.shadow.camera.updateProjectionMatrix();
-  scene.fog=s.span?new T.Fog(haze,s.cam[2]+5,s.cam[2]+620):null;scene.fog&&(scene.fog.color=haze);
+  scene.fog=s.span?new T.Fog(haze,s.cam[2]+5,s.cam[2]+620):null;scene.fog&&(scene.fog.color=haze);if(s.air){scene.fog=new T.Fog(mist,72,560);scene.fog.color=mist}few.visible=!s.air&&!s.clear;
   wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert();
-  if(!built[v]){seed={ground:7,plain:11,asteroid:29}[v];built[v]=new T.Group();s.make().forEach(o=>built[v].add(o));scene.add(built[v])}
+  if(!built[v]){seed={ground:7,plain:11,asteroid:29,deep:41,moor:5,summit:17}[v];built[v]=new T.Group();s.make().forEach(o=>built[v].add(o));scene.add(built[v])}
   for(const k in built)built[k].visible=k===v;
 }
 
@@ -354,14 +542,14 @@ function aim(){
 
 /* ---------- motion ---------- */
 
-let run=null,last=0;const ease=t=>1-(1-t)**4,soft=t=>t*t*(3-2*t),signOf=(a,b)=>ELEMENTS[Math.floor((a??b)/30)%4];
+let run=null,last=0,sway=0;const ease=t=>1-(1-t)**4,soft=t=>t*t*(3-2*t),signOf=(a,b)=>ELEMENTS[Math.floor((a??b)/30)%4];
 function tint(name){edgeFrom.copy(edge);edgeTo.set(EDGE[name]);landFrom=land.map(c=>c.clone());landTo=LAND[name].map(c=>new T.Color(c));mixT=0;const css=root.style;css.setProperty("--panel","#0b090c");css.setProperty("--ink","#eadfca");css.setProperty("--accent",EDGE[name])}
 function join(){beam.visible=S.g.visible&&M.g.visible;if(beam.visible)beam.geometry.setFromPoints([S.g.position,M.g.position]);
   glyphs.forEach((g,i)=>g.material.emissiveIntensity=[S,M].some(k=>k.g.visible&&Math.floor(k.d/30)===i)?1.1:0)}
 const clear=(...ks)=>ks.forEach(k=>k.g.visible=k.line.visible=false);
 function settle(a,b){if(a!=null)place(S,a);if(b!=null)place(M,b);join();seatSky();relight()}
 function draw(){aim();gl.render(scene,cam)}
-function blend(t){edge.lerpColors(edgeFrom,edgeTo,t);land.forEach((c,i)=>c.lerpColors(landFrom[i],landTo[i],t))}
+function blend(t){edge.lerpColors(edgeFrom,edgeTo,t);land.forEach((c,i)=>c.lerpColors(landFrom[i],landTo[i],t));mist.copy(MIST).lerp(edge,.07);pale.copy(mist).multiplyScalar(1.75)}
 function step(dt){
   if(mixT<1){mixT=Math.min(1,mixT+dt/2.8);blend(soft(mixT))}
   if(run){run.t=Math.min(1,run.t+dt/3.1);for(const [k,a,span] of run.legs)place(k,(a+span*ease(run.t))%360);join();if(run.t>=1)run.end()}
@@ -371,6 +559,8 @@ function step(dt){
   mouse.x+=(mouse.a-mouse.x)*k;mouse.y+=(mouse.b-mouse.y)*k;
   mists.forEach((m,i)=>m.offset.x+=dt*(.0011-.0002*i));
   if(built.asteroid)built.asteroid.children[0].rotation.y+=dt*.0016;     // the belt creeps past
+  if(v==="summit"||v==="moor")swayed.value+=dt;
+  if(v==="deep"&&built.deep){const g=built.deep.children[0];drifting[0].position.x=Math.sin(sway+=dt*.02)*16;g.userData.slab.rotation.y+=dt*.012}
 }
 const covered=()=>W<900&&!near&&scrollY>H*.95;                         // on a phone the reading hides the wheel, so rest
 let loop=0;                                                            // only the newest loop may draw
