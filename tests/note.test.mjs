@@ -51,3 +51,10 @@ test("a given offset is used as it is",()=>{
   const d=new Date("2026-12-23T23:24:05.585Z");
   assert.deepEqual([-420,0,330,-210].map(z=>W.localTime(d,z)),["2026-12-23T16:24:05-07:00","2026-12-23T23:24:05+00:00","2026-12-24T04:54:05+05:30","2026-12-23T19:54:05-03:30"]);
 });
+test("on Linux the link to Obsidian holds the whole note, unless it is too long",()=>{
+  const link="obsidian://new?vault=v&file=2026%2Fa%20b.md", text=W.writeNote({...base,journal:"50% & more? #tag + 100% = 我\n\n\"quoted\" 😀"});
+  const url=W.linkWithText(link,text,true);
+  assert.ok(url.startsWith(link+"&content="));assert.equal(new URLSearchParams(url.split("?")[1]).get("content"),text);
+  assert.equal(W.linkWithText(link,"a".repeat(40000),true),link+"&clipboard");
+  assert.equal(W.linkWithText(link,text,false),link+"&clipboard");
+});

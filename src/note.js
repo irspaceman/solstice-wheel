@@ -13,6 +13,16 @@ const place=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}`;
 
 /* ---------- where it goes ---------- */
 
+// An obsidian:// link either holds the text or tells Obsidian to read the clipboard.
+// On Linux it must hold the text: under Wayland an app cannot read the clipboard until its window has focus,
+// so Obsidian, above all when the link is what starts it, makes an empty note and reports nothing.
+// Elsewhere the clipboard works, and Windows cuts long links short.
+const LINK_ROOM=24000;                                        // a running app is handed at most 32 KB on Linux
+function linkWithText(link,text,linux){
+  const whole=`${link}&content=${encodeURIComponent(text)}`;
+  return linux&&whole.length<=LINK_ROOM?whole:`${link}&clipboard`;
+}
+
 // the question, made safe for Windows, macOS, Linux and Obsidian links, and cut at a word near 60 characters
 function shortQuestion(q){
   const clean=q.normalize("NFC").replace(/[*"\\/<>:|?#^\[\]\p{Cc}\p{Cs}]/gu," ").replace(/\s+/g," ").trim();

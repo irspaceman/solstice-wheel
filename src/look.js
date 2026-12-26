@@ -167,10 +167,9 @@ async function keep(form,how){
   }
   const {text,added,hasHeading,atEnd}=addHindsight(f.text,words,day);
   if(how==="obsidian"){
-    try{await navigator.clipboard.writeText(added.trim()+"\n")}catch(e){return say("The browser blocked the clipboard, which Obsidian needs here. Download the updated note instead.")}
     const vault=$("vault").value.trim();
-    location.href=`obsidian://new?${vault?`vault=${encodeURIComponent(vault)}&`:""}file=${encodeURIComponent(f.path)}&append=true${hasHeading&&!atEnd?"&heading=Hindsight":""}&clipboard`;
-    return say("Sent to Obsidian. Open the folder here again to see it.");
+    const sent=await toObsidian(`obsidian://new?${vault?`vault=${encodeURIComponent(vault)}&`:""}file=${encodeURIComponent(f.path)}&append=true${hasHeading&&!atEnd?"&heading=Hindsight":""}`,added.trim()+"\n");
+    return say(!sent?"The browser blocked the clipboard, which Obsidian needs here. Download the updated note instead.":`${sent.replace(/\.$/,"")}. Open the folder here again to see it.`);
   }
   const a=document.createElement("a"),url=URL.createObjectURL(new Blob([text],{type:"text/markdown"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1e4);
   say("Downloaded. Replace the note in your folder with it.");

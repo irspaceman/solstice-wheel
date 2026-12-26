@@ -403,22 +403,29 @@ $("cp").onclick=()=>navigator.clipboard.writeText(markdown()).then(()=>say("Copi
 
 // 2. Obsidian creates the note itself from an obsidian:// link. No server, any browser.
 //    It makes any missing folders, and adds a number rather than overwrite a note.
-//    The text goes by clipboard because browsers cut long links short.
+//    linkWithText in note.js decides whether the text goes in the link or by clipboard.
 $("vault").value=recall("wheelVault")||"";$("vfolder").value=recall("wheelVaultFolder")||"";$("months").value=recall("wheelMonths")||"name";
 $("months").onchange=()=>remember("wheelMonths",$("months").value);
 const vaultState=()=>{const v=$("vault").value.trim();$("vaultis").textContent=v?`Vault: ${v}`:"Uses the vault you last opened";setupState()};
 const vaultFolder=()=>$("vfolder").value.trim().replace(/^\/+|\/+$/g,"");
 for(const k of ["vault","vfolder"])$(k).oninput=()=>{remember("wheelVault",$("vault").value.trim());remember("wheelVaultFolder",vaultFolder());vaultState()};
 vaultState();
-const obsidianLink=(parts,rest)=>{const vault=$("vault").value.trim(), dir=vaultFolder();return `obsidian://new?${vault?`vault=${encodeURIComponent(vault)}&`:""}file=${encodeURIComponent([...(dir?[dir]:[]),...parts].join("/"))}&${rest}`};
+const onLinux=/Linux|X11/.test(navigator.userAgent)&&!/Android/.test(navigator.userAgent);
+// Copies the text too, so it can be pasted if Obsidian does not get it. Says what happened, or null if nothing could be sent.
+async function toObsidian(link,text){
+  const full=linkWithText(link,text,onLinux), inLink=!full.endsWith("&clipboard");
+  let copied=true;try{await navigator.clipboard.writeText(text)}catch(e){copied=false}
+  if(!inLink&&!copied)return null;
+  location.href=full;
+  return onLinux&&!inLink?"Sent to Obsidian. This one is too long for a link, so if the note is empty, paste into it: the text is on your clipboard.":"Sent to Obsidian";
+}
+const obsidianLink=(parts,rest)=>{const vault=$("vault").value.trim(), dir=vaultFolder();return `obsidian://new?${vault?`vault=${encodeURIComponent(vault)}&`:""}file=${encodeURIComponent([...(dir?[dir]:[]),...parts].join("/"))}${rest?`&${rest}`:""}`};
 $("vaulttest").onclick=()=>{
   location.href=obsidianLink(["Solstice Wheel test"],`content=${encodeURIComponent("The Solstice Wheel can save notes here. You can delete this one.")}`);
   $("vaultsaid").textContent="Sent. Look in Obsidian for a note called “Solstice Wheel test”. If it says the vault was not found, check the name above.";
 };
 $("ob").onclick=async()=>{
-  try{await navigator.clipboard.writeText(markdown())}catch(e){return say("The browser blocked the clipboard, which Obsidian needs here. Use Save file instead.")}
-  location.href=obsidianLink([...folders(),fileName()],"clipboard");
-  say("Sent to Obsidian");
+  say(await toObsidian(obsidianLink([...folders(),fileName()]),markdown())||"The browser blocked the clipboard, which Obsidian needs here. Use Save file instead.");
 };
 
 /* a copy of the setup, to a note and back */
@@ -426,8 +433,8 @@ const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEnt
   vault:$("vault").value.trim(),folder:vaultFolder(),months:$("months").value,phrases:PHRASES});
 const setupSay=t=>$("setupsaid").textContent=t, setupName=()=>`Solstice Wheel setup ${localTime(new Date()).slice(0,10)}`;
 $("setupob").onclick=async()=>{
-  try{await navigator.clipboard.writeText(writeSetup(setupNow()))}catch(e){return setupSay("The browser blocked the clipboard, which Obsidian needs here. Save it as a file instead.")}
-  location.href=obsidianLink([setupName()],"clipboard");setupSay(`Sent to Obsidian as “${setupName()}”.`);
+  const sent=await toObsidian(obsidianLink([setupName()]),writeSetup(setupNow()));
+  setupSay(!sent?"The browser blocked the clipboard, which Obsidian needs here. Save it as a file instead.":sent==="Sent to Obsidian"?`Sent to Obsidian as “${setupName()}”.`:sent);
 };
 $("setupfile").onclick=()=>{
   const a=document.createElement("a"), url=URL.createObjectURL(new Blob([writeSetup(setupNow())],{type:"text/markdown"}));
