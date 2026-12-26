@@ -61,11 +61,11 @@ const shapeLine=(f,i)=>`<p class="shape"><b>${f.name}</b> ${f.text} ${shapeButto
 const groupWords=g=>`${join(g.who.map(theName))}, within ${g.wide.toFixed(1)}°.`, stelliumWords=g=>`Stellium of ${groupWords(g)}`;
 const placeLink=n=>`<button type="button" class="link" data-natal="point:${n}">${n}</button>`;
 // which placements rest on each line of a hexagram
-const restLines=on=>[1,2,3,4,5,6].filter(l=>on.some(x=>x.line===l)).map(l=>`<small class="change">Line ${l}: ${join(on.filter(x=>x.line===l).map(x=>placeLink(x.name)))}</small>`).join("");
-const heldBy=(label,{h,on})=>hexagram(label,h,on.map(x=>x.line),`<small>${h.tri}</small>${restLines(on)}`);
+const restLines=on=>[1,2,3,4,5,6].filter(l=>on.some(x=>x.line===l)).map(l=>`<small class="resting">Line ${l}: ${join(on.filter(x=>x.line===l).map(x=>placeLink(x.name)))}</small>`).join("");
+const heldBy=(label,{h,on})=>hexagram(label,h,[],`<small>${h.tri}</small>${restLines(on)}`,on.map(x=>x.line));
 function stelliumPart(g,i){
   const two=g.hexagrams.length>1;
-  return box("Stellium",`${fmt(g.from)} to ${fmt(g.to)}`,`<p class="shape">${groupWords(g).replace(/^t/,"T")} ${shapeButton("Stellium@",i)}</p><p>${two?"It spans two hexagrams.":"It rests in one hexagram."} The coloured lines are the ones its placements rest on.</p>
+  return box("Stellium",`${fmt(g.from)} to ${fmt(g.to)}`,`<p class="shape">${groupWords(g).replace(/^t/,"T")} ${shapeButton("Stellium@",i)}</p><p>${two?"It spans two hexagrams.":"It rests in one hexagram."} A small arrow marks each line its placements rest on.</p>
     <ul class="hexes">${g.hexagrams.map((e,k)=>heldBy(two?["First hexagram","Second hexagram"][k]:"Hexagram",e)).join("")}</ul>`);
 }
 // the patterns one placement belongs to, and any stellium it is in
@@ -82,10 +82,10 @@ function patternSection(map){
 }
 function hexagramPage(map){
   const {rest,next,still}=chartHexagrams(map), shared=rest.filter(e=>e.on.length>1), alone=rest.filter(e=>e.on.length===1), n=Object.keys(map).length, few=(k,one,many)=>`${k} ${k===1?one:many}`;
-  return `<section><h2>Hexagrams</h2><p>Your ${few(n,"placement rests","placements rest")} in ${few(rest.length,"hexagram","hexagrams")}. The coloured lines are the ones they rest on.</p>
+  return `<section><h2>Hexagrams</h2><p>Your ${few(n,"placement rests","placements rest")} in ${few(rest.length,"hexagram","hexagrams")}. A small arrow marks each line they rest on.</p>
     ${shared.length?`<h3>Shared by several placements</h3><ul class="hexes">${shared.map(e=>heldBy(`${e.on.length} placements`,e)).join("")}</ul>`:""}
     ${!shared.length?`<ul class="hexes">${alone.map(e=>heldBy("",e)).join("")}</ul>`:alone.length?fold("alonehex","Held by one placement",few(alone.length,"hexagram","hexagrams"),`<ul class="hexes">${alone.map(e=>heldBy("",e)).join("")}</ul>`):""}</section>
-    <section><h2>What they become</h2><p>Where the rest of your chart moves a placement’s lines, its hexagram becomes another. This stays the same for life.</p>${next.length?`<ul class="plain">${next.map(({h,on})=>`<li><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${zh[h.n-1][0]}</span></b>: from ${join(on.map(x=>`${placeLink(x.name)} (${x.from})`))}${rest.some(e=>e.h.n===h.n)?". Also held in your chart":""}</li>`).join("")}</ul>`:""}${still.length?`<p>Still: ${join(still.map(placeLink))}.</p>`:""}</section>`;
+    <section><h2>What they become</h2><p>Where the rest of your chart moves a placement’s lines, its hexagram becomes another. This stays the same for life.</p>${next.length?`<ul class="hexes">${next.map(({h,on})=>hexagram(on.length>1?`${on.length} placements become`:"",h,[],`${on.map(x=>`<small>${placeLink(x.name)}, from ${x.from}, ${names[x.from-1]}, as ${x.lines.length>1?"lines":"line"} ${join(x.lines)} ${x.lines.length>1?"move":"moves"}</small>`).join("")}${rest.some(e=>e.h.n===h.n)?"<small>Also held in your chart</small>":""}`)).join("")}</ul>`:""}${still.length?`<p>Still: ${join(still.map(placeLink))}.</p>`:""}</section>`;
 }
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){

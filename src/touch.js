@@ -78,7 +78,7 @@ function hexSpot(n){
 function glow(){
   const map=onWheel(), list=lifted&&map[lifted]!=null?glowFor(lifted,map,dialColor(),true):pinned??pageGlow(), said=JSON.stringify(list);
   if(window.World){if(said!==glowing)World.glow(list);glowing=said;return}
-  glowing="[]";
+  glowing=null;                                         // the 3D wheel may still be lit from before
   for(const svg of document.querySelectorAll("svg.flat")){
     svg.querySelectorAll(".toward").forEach(e=>e.remove());svg.querySelectorAll(".gua.glow").forEach(e=>e.classList.remove("glow"));
     const at=(d,r)=>{const t=(180+d)*Math.PI/180;return `${100+r*Math.cos(t)} ${100-r*Math.sin(t)}`};
@@ -90,11 +90,11 @@ function glow(){
 function peek(hit){
   const map=onWheel(), st=stage(), natal=dial==="natal", links=natal&&free(), acts=[];
   const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...points.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
-  const within=s=>all.filter(x=>inside(x[1],s)), called=([n,,link])=>link?placeLink(n):n;
+  const within=s=>all.filter(x=>inside(x[1],s)), called=([n,,link])=>link?placeLink(n):map[n]!=null?`<button type="button" class="link" data-peek="${n}">${n}</button>`:n;
   let html="";
   if(hit.body){
     const d=map[hit.body], r=ownReading(map,hit.body), {line}=seat(d), said=phraseAt(d);
-    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map(x=>`<small class="change">${x}</small>`).join("")}`)}${r.next?became("Becoming",r.next,r.lines):""}</ul>
+    html=`<h2>${icon(hit.body)}${natal?"Natal ":""}${hit.body}</h2><p>${fmt(d)}, ${withPlanet(r.card)}</p>${said?`<p class="phrase">${esc(said)}</p>`:""}<ul class="hexes">${hexagram(`Rests on line ${line} of`,r.now,r.lines,`<small>${r.now.tri}</small>${changes(r).map(x=>`<small class="change">${x}</small>`).join("")}`,[line])}${r.next?became("Becoming",r.next,r.lines):""}</ul>
       <p><small>${r.next?`Moved by the rest of ${natal?"your birth chart":"the sky"}. On the wheel, its own hexagram is lit in cream and the one it becomes in ${natal?"amber":"blue"}.`:`No line moves: nothing else in ${natal?"your birth chart":"the sky"} is in close enough aspect.`}</small></p>`;
     pinned=glowFor(hit.body,map,dialColor(),true);
     if(!natal)for(const [who,c] of casts){const x=aspectList(c,map).find(a=>a.body===hit.body);if(x)html+=`<p><b>${who}.</b> ${x.text}</p>`}
@@ -106,12 +106,21 @@ function peek(hit){
   }else{
     const h=HEX_RING[hit.ring], s=span(h.from,5.625), here=within(s), marks=[...new Set(here.map(x=>seat(x[1]).line))];
     const own=([n,d])=>n.endsWith(" cast")?reading(d,st.now):ownReading(map,n), into=all.filter(x=>own(x).next?.n===h.n);
-    html=`<h2>Hexagram</h2><ul class="hexes">${hexagram(spanWords(s),derived(h.from+2.8).now,marks,`<small>${derived(h.from+2.8).now.tri}</small>${[1,2,3,4,5,6].filter(l=>marks.includes(l)).map(l=>`<small class="change">Line ${l}: ${join(here.filter(x=>seat(x[1]).line===l).map(called))}</small>`).join("")}`)}</ul>${here.length?`<ul class="plain">${here.map(x=>`<li><b>${called(x)}</b> ${own(x).next?`becomes ${own(x).next.n}, ${names[own(x).next.n-1]} ${zh[own(x).next.n-1][0]}`:"moves no line"}</li>`).join("")}</ul>`:"<p>Nothing on the wheel rests here.</p>"}${into.length?`<p><b>Becoming this:</b> ${join(into.map(x=>`${called(x)} (from ${own(x).now.n})`))}.</p>`:""}`;
+    const now=derived(h.from+2.8).now, byName=new Map(all.map(x=>[x[0],x])), said=who=>join(who.map(n=>called(byName.get(n))));
+    const still=here.filter(x=>!own(x).next).map(x=>x[0]), froms=[...new Set(into.map(x=>own(x).now.n))];
+    html=`<h2>Hexagram</h2><ul class="hexes">${hexagram(spanWords(s),now,[],`<small>${now.tri}</small>${marks.sort().map(l=>`<small class="resting">Line ${l}: ${join(here.filter(x=>seat(x[1]).line===l).map(called))} ${here.filter(x=>seat(x[1]).line===l).length>1?"rest":"rests"} here</small>`).join("")}`,marks)}</ul>
+      ${here.length?"":"<p>Nothing on the wheel rests here.</p>"}
+      ${still.length<here.length?`<h3>What it becomes</h3><ul class="hexes">${turns(here.map(x=>({name:x[0],r:own(x)}))).map(turn=>{const {who,lines,next:n}=turn;return `<li class="turn"><div class="turning">${figure(now,lines)}<span aria-hidden="true">→</span>${figure(n)}</div><div><small>For ${said(who)}</small><b>${n.n}, ${names[n.n-1]} <span lang="zh-Hant">${zh[n.n-1][0]}</span></b>${turnCauses(turn).map(x=>`<small class="change">${x}</small>`).join("")}</div></li>`}).join("")}</ul>`:""}
+      ${still.length?`<p>No line moves for ${said(still)}.</p>`:""}
+      ${into.length?`<h3>What becomes this</h3>${froms.map(n=>{const who=into.filter(x=>own(x).now.n===n).map(x=>x[0]);return `<p>${said(who)}, in ${n}, ${names[n-1]}.</p>`}).join("")}`:""}`;
     pinned=[...here.flatMap(x=>own(x).next?[{n:own(x).next.n,color:GLOW[x[0].endsWith(" cast")?"passing":dialColor()],from:x[1]}]:[]),{n:h.n,color:GLOW.rest}];
     if(looking)acts.push(["Follow it through your notes",follow("hexagram",h.n)]);
   }
   const p=$("peek");p.innerHTML=`${html}<div class="row">${acts.map(([t],i)=>`<button type="button" class="quiet little" data-act="${i}">${t}</button>`).join("")}<button type="button" class="quiet little" data-act="close">Close</button></div>`;
-  p.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.natal)return leave(()=>reviewNatal(b.dataset.natal))();b.dataset.act==="close"?unpeek():acts[b.dataset.act][1]()};
+  p.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.natal)return leave(()=>reviewNatal(b.dataset.natal))();
+    // its card takes the place of this one, and the click must not reach the wheel behind
+    if(b.dataset.peek){e.stopPropagation();peek({body:b.dataset.peek});return p.querySelector('[data-act=close]').focus({preventScroll:true})}
+    b.dataset.act==="close"?unpeek():acts[b.dataset.act][1]()};
   p.hidden=false;p.scrollTop=0;glow();
   p.style.left=p.style.top="";if(narrow())return;
   // beside what was touched, or wherever near it hides the fewest of the lit hexagrams

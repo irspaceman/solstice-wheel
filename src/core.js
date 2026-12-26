@@ -297,11 +297,22 @@ const itself=(n,own)=>n===own||nodes.includes(n)&&nodes.includes(own);
 const without=(map,name)=>Object.fromEntries(Object.entries(map).filter(([n])=>!itself(n,name)));
 // a body's own hexagram, with the lines the rest of its map moves: the rest of the sky, or the rest of a birth chart
 const ownReading=(map,name)=>reading(map[name],without(map,name));
+// What several placements in one hexagram turn it into: those with the same moving lines arrive at the same place, so they are told together.
+// list: [{name, r}], r being each one's own reading
+function turns(list){
+  const out=[];for(const {name,r} of list)if(r.next){let e=out.find(e=>e.next.n===r.next.n);if(!e)out.push(e={next:r.next,lines:[...r.lines],who:[],by:[]});e.who.push(name);e.by.push(r)}
+  return out;
+}
+// What moves each line of one of those: said once where it is the same for every placement, and for each in turn where it is not.
+function turnCauses({lines,who,by}){
+  const from=(r,l)=>ASPECTS.map(([,a])=>[a,r.moved.filter(m=>m.line===l&&m.aspect===a).map(m=>theName(m.body))]).filter(x=>x[1].length).map(([a,b])=>`${join(b)}, ${a}`).join("; ");
+  return lines.flatMap(l=>{const said=by.map(r=>from(r,l));return said.every(t=>t===said[0])?[`Line ${l} moves: ${said[0]}`]:said.map((t,i)=>`Line ${l} moves for ${theName(who[i])}: ${t}`)});
+}
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){
   const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);
   const put=(list,h,x)=>{let e=list.find(e=>e.h.n===h.n);if(!e)list.push(e={h,on:[]});e.on.push(x)};
-  for(const [name,d] of Object.entries(chart)){const r=ownReading(chart,name);put(rest,r.now,{name,line:seat(d).line});if(r.next)put(next,r.next,{name,from:r.now.n});else still.push(name)}
+  for(const [name,d] of Object.entries(chart)){const r=ownReading(chart,name);put(rest,r.now,{name,line:seat(d).line});if(r.next)put(next,r.next,{name,from:r.now.n,lines:r.lines});else still.push(name)}
   for(const l of [rest,next])l.sort((a,b)=>b.on.length-a.on.length||ring(a.h.n)-ring(b.h.n));
   return {rest,next,still};
 }

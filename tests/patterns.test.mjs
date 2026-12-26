@@ -85,3 +85,17 @@ test("different casts in the same moment stay apart; an older copy without an id
   for(const order of [[old,tidy],[tidy,old]]){const g=W.gather(order.map((t,i)=>f(""+i,t)));assert.deepEqual([g.casts.length,g.copies,g.casts[0].journal,g.casts[0].rule],[1,1,"old words","degree"],JSON.stringify(g.skipped))}
   assert.equal(+d,W.gather([f("o",old)]).casts[0].time);
 });
+test("planets in one hexagram that move the same lines are told together, and by the lines that move, not the ones they rest on",()=>{
+  // the Sun rests on line 5 and Mercury on line 1 of 24, and line 2 moves for both
+  const sky=W.sky(new Date("2026-12-26T07:50:00Z")), of=name=>({name,r:W.ownReading(sky,name)}), both=W.turns(["Sun","Mercury"].map(of));
+  assert.deepEqual(both.map(t=>[t.who,t.lines,t.next.n]),[[["Sun","Mercury"],[2],19]]);
+  assert.deepEqual(["Sun","Mercury"].map(n=>W.seat(sky[n]).line),[5,1]);
+  assert.deepEqual(W.turns(["Neptune","Pallas","Mars"].map(of)).map(t=>[t.who[0],t.next.n]),[["Neptune",29],["Pallas",48]]);
+  // each line is told with what moves it: the line number is the mover's own
+  assert.deepEqual(W.turnCauses(both[0]),["Line 2 moves: Neptune, square"]);
+  assert.deepEqual(W.turnCauses(W.turns([of("Neptune")])[0]).map(t=>t.replace(/the Sun/i,"Sun")),["Line 1 moves: Uranus and Pluto, sextile; Mercury, square","Line 5 moves: Sun, square"]);
+  const r=of("Sun").r, other={...r,moved:[{body:"Mars",aspect:"trine",line:2,off:1}]};
+  assert.match(W.turnCauses({lines:[2],who:["Mercury","Venus"],by:[r,other]}).join("|"),/^Line 2 moves for Mercury: Neptune, square\|Line 2 moves for Venus: Mars, trine$/);
+  // from one hexagram, the same result can only come from the same lines
+  for(const h of W.HEX_RING){const here=W.points.filter(n=>sky[n]!=null&&W.inside(sky[n],W.span(h.from,5.625))).map(of);for(const t of W.turns(here))for(const n of t.who)assert.deepEqual([...of(n).r.lines].sort(),[...t.lines].sort())}
+});

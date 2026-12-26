@@ -14,15 +14,15 @@ function goTo(e){
 
 /* ---------- reading ---------- */
 
-// draws a hexagram; `marks` are the moving lines, counted from the bottom
-function figure(h,marks=[]){
+// draws a hexagram; `marks` are the moving lines, counted from the bottom, and `rests` the lines something stands on, which need not move
+function figure(h,marks=[],rests=[]){
   let bars="";
-  for(let line=6;line>=1;line--)bars+=`<i class="${h.v>>(6-line)&1?"yang":"yin"}${marks.includes(line)?" moving":""}"></i>`;
+  for(let line=6;line>=1;line--)bars+=`<i class="${h.v>>(6-line)&1?"yang":"yin"}${marks.includes(line)?" moving":""}${rests.includes(line)?" rests":""}"></i>`;
   return `<div class="hexagram" aria-hidden="true">${bars}</div>`;
 }
-function hexagram(role,h,marks,note){
+function hexagram(role,h,marks,note,rests){
   const [name,text]=zh[h.n-1];
-  return `<li>${figure(h,marks)}<div><small>${role}</small><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${name}</span></b><p lang="zh-Hant">${text}</p>${note||""}</div></li>`;
+  return `<li>${figure(h,marks,rests)}<div><small>${role}</small><b>${h.n}, ${names[h.n-1]} <span lang="zh-Hant">${name}</span></b><p lang="zh-Hant">${text}</p>${note||""}</div></li>`;
 }
 // What a hexagram turns into. Its lines are left plain: the ones that move are marked on the hexagram they move in.
 const became=(role,h,lines)=>hexagram(role,h,[],`<small>After ${lines.length>1?"lines":"line"} ${join(lines)} ${lines.length>1?"change":"changes"}</small>`);

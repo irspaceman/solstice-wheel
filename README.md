@@ -43,6 +43,32 @@ This rule belongs to this wheel and is not a traditional method. Moving lines ar
 
 The line your cast itself rests on is shown on the outer ring and beside its degree. It does not move unless a planet moves it.
 
+### When planets change each other's hexagrams
+
+The planets follow the same rule. Each has its own hexagram, and the other planets in aspect to it move that hexagram's lines. Two things are easy to mix up:
+
+- **The line a planet rests on** is its own position. It does not move because the planet is there.
+- **The lines that move** in its hexagram take their numbers from where the *other* planets rest, each in its own hexagram. So a line can move even when nothing stands on it.
+
+Take the sky of 26 December 2026, at 07:50 UTC:
+
+| Planet | Hexagram | Rests on | Lines that move | Becomes |
+|---|---|---|---|---|
+| Sun | 24, Return | line 5 | 2, by Neptune | 19, Approach |
+| Mercury | 24, Return | line 1 | 2, by Neptune | 19, Approach |
+| Neptune | 19, Approach | line 2 | 1, by Mercury, Uranus and Pluto; 5, by the Sun | 29, The Abysmal |
+| Pallas | 19, Approach | line 6 | 1, by Uranus and Pluto; 3, by the Moon and Saturn; 5, by the Sun | 48, The Well |
+
+- **Two planets, one result.** The Sun and Mercury rest on different lines, but Neptune is square to both and rests on a line 2. So line 2 moves for each, and both become 19.
+- **An aspect works both ways.** Neptune gives its line 2 to the Sun, and the Sun gives its line 5 to Neptune. Each passes on its own line number, so the two hexagrams change differently.
+- **One hexagram, two results.** Neptune and Pallas share a hexagram, but different planets are in aspect to each, so it becomes 29 for one and 48 for the other.
+- **Lines are counted, not planets.** Four planets are in aspect to Neptune, but three of them rest on a line 1, so only two lines move.
+- **A result can already be occupied.** The Sun and Mercury become 19, where Neptune and Pallas rest. The change stops there: what 19 becomes for Neptune and Pallas is worked out separately, from their own aspects.
+
+The sky keeps moving, so these results do too. The Moon crosses a line in about two hours: by 08:08 UTC it had passed from line 3 to line 4, and Pallas became 28, Great Excess, instead.
+
+The orbs still differ by body. Pallas is square to the Sun by about 1°, so the Sun moves a line for Pallas, but Pallas does not move one for the Sun: an asteroid must be within 0.75°.
+
 ### Patterns of minor aspects
 
 Inconjuncts (150°), quintiles (72°), biquintiles (144°) and semi-squares (45°) never move a line. They are named only when they form one of these patterns, in casts and in your birth chart:
@@ -127,7 +153,7 @@ Click or tap the wheel itself, in the 3D view, the still view or the close view.
 | Looking back, Thread tab | A sign or a hexagram | Follows it through your notes |
 | Looking back, Wheel tab | One of your casts | Reads that cast again |
 
-Every planet in the sky, and every placement in your chart, also has a hexagram it becomes when the rest of the sky or chart moves its lines, by the same rule as a cast. Pointing at a planet, or opening its card, lights both on the wheel: its own hexagram in cream, and the one it becomes in blue for the sky or amber for your birth chart. A hexagram's card lists what each planet in it becomes, and which planets become it.
+Every planet in the sky, and every placement in your chart, also has a hexagram it becomes when the rest of the sky or chart moves its lines, by the same rule as a cast. Pointing at a planet, or opening its card, lights both on the wheel: its own hexagram in cream, and the one it becomes in blue for the sky or amber for your birth chart. A hexagram's card draws what it becomes for each planet in it, with the moving lines in colour and what moves each one, and lists the planets elsewhere that become it. A small arrow marks a line that something rests on. Resting on a line does not move it: only colour means that a line moves.
 
 Pointing at a placement's name in your chart also lights it on the wheel. In the close view, a finger names a thing first and a second tap opens it. While a cast is open, touching a birth chart placement shows its card and does not close your reading. Everything can still be reached from the menus and lists, without the wheel.
 

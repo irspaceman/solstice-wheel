@@ -89,6 +89,13 @@ ul{list-style:none;padding:0;margin:0}
 .hexagram i{height:8px;background:var(--ink)}
 .hexagram .yin{background:linear-gradient(90deg,var(--ink) 42%,transparent 0 58%,var(--ink) 0)}
 .hexagram .moving{--ink:var(--accent)}
+/* an arrow points at a line something rests on; only colour means that a line moves */
+.hexagram i{position:relative}
+.hexagram .rests::before{content:"";position:absolute;left:-13px;top:-1px;width:8px;height:10px;background:var(--rest,var(--ink));clip-path:polygon(0 0,100% 50%,0 100%)}
+.hexagram .rests.moving::before{--rest:#eadfca}
+.resting::before{content:"";display:inline-block;width:7px;height:9px;margin-right:.45em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.hexes .turn{grid-template-columns:auto 1fr}
+.turning{display:grid;grid-template-columns:50px auto 50px;gap:.45rem;align-items:center}.turning .hexagram{gap:5px}.turning .hexagram i{height:6px}
 h3{font-size:1.05rem;font-weight:600;margin:1.3rem 0 .4rem}
 .shape b{color:var(--accent)}
 .little{min-height:0;padding:.15rem .7rem;font-size:.9rem;margin:.3rem 0;vertical-align:baseline}
