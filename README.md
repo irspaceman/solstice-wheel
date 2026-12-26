@@ -6,7 +6,7 @@ The question is the active, willing part, so the first response is yin. When Yan
 
 **[Open the Solstice Wheel](https://irspaceman.github.io/solstice-wheel/)**
 
-![The stone wheel, with the planets standing inside it, in five of its six places: a plain, deep space, a misty moor, a summit above the clouds and a desert](docs/preview.jpg)
+![The stone wheel, with the planets standing inside it and the sphere and five solids of the menu floating beside it, in five of its six places: a plain, deep space, a misty moor, a summit above the clouds and a desert](docs/preview.jpg)
 
 Each cast lands on one of the wheel's 360 degrees. Its reading has a box for each way of looking at that degree, with the longer details folded away until you open them:
 
