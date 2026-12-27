@@ -1,6 +1,6 @@
 # Notes on the freezing, 26 December 2026
 
-**Status:** cause not found, and it has happened again since the three changes below, so they did not fix it.
+**Status:** cause not found. It came back after the first three changes below. After the fourth, one recorded session of 95 minutes had no freeze, which is promising but not proof.
 
 ## What was reported
 
@@ -18,7 +18,14 @@ The question about waiting may have been Hyprland's own dialog, which is switche
 ### Third report, the same evening
 
 - **Length:** 8 to 9 seconds, in Firefox. Another tab did not respond to a click, and the desktop's "not responding" question then appeared. So all of Firefox was stuck, not just the page.
+- **Nothing was being clicked:** the page had been left alone since the second freeze, showing on the main monitor with the cast page open and waiting for a question. With that page open the solids' canvas covers the whole window and is drawn on every frame.
 - **Not recorded:** the script below was not running yet. Test copies of Firefox may have been using the graphics card at the time, which could have played a part.
+
+### A recorded session after the fourth change, 17:04 to 18:39
+
+- **No freeze:** the script saw none of Firefox's main or drawing threads stuck for 0.4 seconds or more, nor the desktop. The time included leaving the page alone, a whole reading, and leaving the cast page open.
+- **Two short pauses, 0.3 and 0.2 seconds:** both came on the first visit to a place (the asteroid, then the desert), while the page's own code built it. These are the known first-visit pauses, not the freeze.
+- **Memory:** Firefox's main process grew from about 1.2 GB to between 1.9 and 2 GB, mostly steadily, even while little was happening. Graphics memory did not keep growing. Whether the wheel causes this, or it has anything to do with the freezes, is not known.
 
 ## Recording the next one
 
@@ -100,5 +107,6 @@ The page's own code is the small part, so rewriting it in another language would
 ## Where to look next
 
 - Run the version before the solids and the current one for ten minutes or more each, in a visible window, several times.
+- Find out whether Firefox's main process also grows without the wheel open.
 - Record a real freeze on this desktop, as above, since the replays have not brought one on.
 - Build places ahead of time or in smaller steps, to shorten the first-visit pauses.
