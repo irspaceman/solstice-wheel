@@ -342,7 +342,7 @@ Close Obsidian and add `--apply` to go ahead. It first copies your whole vault b
 
 ## Changing it
 
-Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-wheel.html`. Check the calculations and notes with `node --test tests/`. The 3D models come from the two Blender scripts in `models/`, which you only need if you want to reshape them. The summit's clouds come from `tools/clouds.mjs` in the same way.
+Edit the files in `src/`, then run `python3 build_page.py` to rebuild `solstice-wheel.html`. Check the calculations and notes with `node --test tests/`. The 3D models come from the two Blender scripts in `models/`, which you only need if you want to reshape them. The summit's clouds come from `tools/clouds.mjs` in the same way. If the page freezes, [the notes on freezing](docs/freeze-notes.md#recording-the-next-one) say how to record it.
 
 ## Credits and licence
 

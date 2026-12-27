@@ -4,6 +4,8 @@
 const T=THREE,root=document.documentElement,rad=x=>x*Math.PI/180,still=matchMedia("(prefers-reduced-motion:reduce)");
 const gl=new T.WebGLRenderer({canvas,antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio,1.75));gl.setClearColor("#000");
 gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;
+// nothing that casts a shadow moves by itself, so shadows are drawn again only when the wheel turns or the place changes
+gl.shadowMap.autoUpdate=false;const reshade=()=>{gl.shadowMap.needsUpdate=true};canvas.addEventListener("webglcontextrestored",reshade);
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.5,4000);
 let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const V=(...a)=>new T.Vector3(...a);
@@ -515,6 +517,7 @@ function pick(name){
   wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert();
   if(!built[v]){seed={ground:7,plain:11,asteroid:29,deep:41,moor:5,summit:17}[v];built[v]=new T.Group();s.make().forEach(o=>built[v].add(o));scene.add(built[v])}
   for(const k in built)built[k].visible=k===v;
+  reshade();
 }
 
 /* ---------- framing: the whole picture is scaled and slid as one, so its composition holds ---------- */
@@ -523,7 +526,7 @@ let W=1,H=1;const view={x:0,y:0,r:100},goal={...view},box=id=>document.getElemen
 // close view: the wheel fills the window, turned to face you, and can be enlarged and moved
 let near=false,facing=0;const NEAREST=9,whole=()=>Math.min(W,H-90)*.47*10.05/RIM;   // r is the stone's edge; the hexagrams reach RIM
 function hold(){goal.r=Math.min(Math.max(goal.r,whole()),whole()*NEAREST);const far=(goal.r-whole())*1.4,mx=W/2,my=(H-70)/2;goal.x=Math.min(Math.max(goal.x,mx-far),mx+far);goal.y=Math.min(Math.max(goal.y,my-far),my+far)}
-function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;wheel.rotation.set(x*k,y*k,z*k);wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert()}
+function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;wheel.rotation.set(x*k,y*k,z*k);wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert();reshade()}
 function frame(snap){
   // only for a window of another size: this throws the whole picture away and makes a new one, which can hold up the graphics driver
   if(W!==innerWidth||H!==innerHeight){W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H}
@@ -573,7 +576,16 @@ function step(dt){
 }
 const covered=()=>W<900&&!near&&scrollY>H*.95;                         // on a phone the reading hides the wheel, so rest
 let loop=0;                                                            // only the newest loop may draw
-function tick(now,mine){if(!active||still.matches||mine!==loop)return;step(Math.min(.05,(now-last)/1000));last=now;if(!covered())draw();requestAnimationFrame(t=>tick(t,mine))}
+// At rest only mist, cloud and stars drift, too slowly for anyone to see the difference at 20 frames a second. Anything else is drawn every frame.
+const REST=48;let drawn=0,busyTill=0;
+const moving=()=>run||mixT<1||facing!==+near||web.children.length&&webT<1||["x","y","r"].some(n=>Math.abs(goal[n]-view[n])>.05)||Math.abs(mouse.a-mouse.x)+Math.abs(mouse.b-mouse.y)>.0005
+  ||[...signs15.values()].some(o=>Math.abs((o.deg-o.g+540)%360-180)>.01||Math.abs(o.goal-o.r)>.002||Math.abs((!lit||lit.has(o.name)||over===o.name?1:.6)-o.mesh.material.opacity)>.004||Math.abs(o.size*(over===o.name?1.4:1)-o.mesh.scale.x)>.002);
+function tick(now,mine){
+  if(!active||still.matches||mine!==loop)return;
+  step(Math.min(.05,(now-last)/1000));last=now;
+  if(moving())busyTill=now+250;
+  if(!covered()&&(now<busyTill||now-drawn>=REST-2)){draw();drawn=now}
+  requestAnimationFrame(t=>tick(t,mine))}
 function start(){const mine=++loop;if(still.matches){mixT=1;blend(1);frame(true);draw()}else requestAnimationFrame(t=>{last=t;tick(t,mine)})}
 const now=()=>{if(active&&still.matches){facing=+near;face();webT=1;showWeb();moveSky(1);Object.assign(view,goal);draw()}};   // without motion, go straight to the result
 const api={

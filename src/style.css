@@ -360,3 +360,4 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 }
 @media(min-width:1200px){.no3d.paneled:not(.read):has(#stillart svg) #stillwheel{--w:min(73vw - var(--from),78vh)}}
 @media(max-width:899px){body:has(#console[data-page=ask]:not([hidden])) :is(#world,#stillwheel){opacity:.22;transition:opacity .4s}}
+#savelog{position:fixed;right:12px;bottom:12px;z-index:6;min-height:0;padding:.3rem .8rem;font-size:.85rem}
