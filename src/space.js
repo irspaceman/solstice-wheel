@@ -232,6 +232,7 @@ function plain(cx){
 
 /* ---------- the belt ---------- */
 const rockMat=ink(new T.MeshStandardMaterial({color:"#7d6a5e",roughness:1,vertexColors:true}),{freq:3.2,tint:"#2f4a63",dark:.26,light:.75,inst:false});
+const BELT_SWAY=.12;let creep=0;
 function belt(){
   const g=new T.Group();const o=new T.Object3D(),put=[[],[],[],[],[],[]];
   for(let i=0;i<2300;i++){const d=95+1500*rnd()**1.15,a=(rnd()-.5)*1.5,x=Math.sin(a)*d,z=60-Math.cos(a)*d,y=(rnd()+rnd()+rnd()-1.5)*(5+d*.026),s=(.1+rnd()**14*4.6)*(.6+d*.0019);
@@ -570,7 +571,8 @@ function step(dt){
   moveSky(k);if(web.children.length&&webT<1){webT=Math.min(1,webT+dt/.9);showWeb()}
   mouse.x+=(mouse.a-mouse.x)*k;mouse.y+=(mouse.b-mouse.y)*k;
   mists.forEach((m,i)=>m.offset.x+=dt*(.0011-.0002*i));
-  if(built.asteroid)built.asteroid.children[0].rotation.y+=dt*.0016;     // the belt creeps past
+  // the belt creeps past, then slowly back: carried all the way round, its rocks would come between the wheel and whoever is looking
+  if(built.asteroid)built.asteroid.children[0].rotation.y=BELT_SWAY*Math.sin((creep+=dt)*.0016/BELT_SWAY);
   if(v==="summit"||v==="moor")swayed.value+=dt;
   if(v==="deep"&&built.deep){const g=built.deep.children[0];drifting[0].position.x=Math.sin(sway+=dt*.02)*16;g.userData.slab.rotation.y+=dt*.012}
 }
