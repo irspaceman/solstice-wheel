@@ -9,7 +9,7 @@ const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.nat
 
 // the pages of the review, in the order of their tabs
 const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"],["transits","Transits"]];
-const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div>`;
+const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div><div class="pins" role="group" aria-label="Pinned to the wheel" hidden></div>`;
 
 // keeps the choices in step with what has been entered
 function fitNatal(){
@@ -64,8 +64,10 @@ function pathPage(map){
 }
 /* patterns and stelliums in the birth chart, with an orb the person can choose for every placement alike */
 const patternOrb=()=>{const n=parseFloat(recall("wheelPatternOrb"));return n>0&&n<=10?n:null}, chartOrb=()=>patternOrb()??LINE_ORB;
-const shapeButton=(who,i)=>`<button type="button" class="quiet little" data-shape="${who}:${i}" aria-pressed="false">Show on the wheel</button>`;
-const shapeLine=(f,i)=>`<p class="shape"><b>${f.name}</b> ${f.text} ${shapeButton("Chart@",i)}</p>`;
+// x: the pattern, stellium or transit itself, which names its pin
+const shapeName=x=>x.aspect?`${x.body} ${x.aspect} ${x.natal}`:x.body?`${x.name} with ${x.body}`:x.name||`Stellium in ${signs[Math.floor(x.from/30)]}`;
+const shapeButton=(who,i,x)=>`<span class="shapes"><button type="button" class="quiet little" data-shape="${who}:${i}" aria-pressed="false">Show on the wheel</button> <button type="button" class="quiet little" data-pin="${who}:${i}" data-key="${who}${shapeName(x)} ${x.who||""}" data-label="${shapeName(x)}" aria-pressed="false">Pin</button></span>`;
+const shapeLine=(f,i)=>`<p class="shape"><b>${f.name}</b> ${f.text} ${shapeButton("Chart@",i,f)}</p>`;
 const groupWords=g=>`${join(g.who.map(theName))}, within ${g.wide.toFixed(1)}°.`, stelliumWords=g=>`Stellium of ${groupWords(g)}`;
 const placeLink=n=>`<button type="button" class="link" data-natal="point:${n}">${n}</button>`;
 // which placements rest on each line of a hexagram
@@ -73,13 +75,13 @@ const restLines=on=>[1,2,3,4,5,6].filter(l=>on.some(x=>x.line===l)).map(l=>`<sma
 const heldBy=(label,{h,on})=>hexagram(label,h,[],`<small>${h.tri}</small>${restLines(on)}`,on.map(x=>x.line));
 function stelliumPart(g,i){
   const two=g.hexagrams.length>1;
-  return box("Stellium",`${fmt(g.from)} to ${fmt(g.to)}`,`<p class="shape">${groupWords(g).replace(/^t/,"T")} ${shapeButton("Stellium@",i)}</p><p>${two?"It spans two hexagrams.":"It rests in one hexagram."} A small arrow marks each line its placements rest on.</p>
+  return box("Stellium",`${fmt(g.from)} to ${fmt(g.to)}`,`<p class="shape">${groupWords(g).replace(/^t/,"T")} ${shapeButton("Stellium@",i,g)}</p><p>${two?"It spans two hexagrams.":"It rests in one hexagram."} A small arrow marks each line its placements rest on.</p>
     <ul class="hexes">${g.hexagrams.map((e,k)=>heldBy(two?["First hexagram","Second hexagram"][k]:"Hexagram",e)).join("")}</ul>`);
 }
 // the patterns one placement belongs to, and any stellium it is in
 function natalShapes(own){
   const map=natalMap();
-  return chartPatterns(map,patternOrb()).map((f,i)=>f.who.includes(own)?shapeLine(f,i):"").join("")+stelliums(map).map((g,i)=>g.who.includes(own)?`<p class="shape"><b>Stellium</b> of ${groupWords(g)} ${shapeButton("Stellium@",i)}</p>`:"").join("");
+  return chartPatterns(map,patternOrb()).map((f,i)=>f.who.includes(own)?shapeLine(f,i):"").join("")+stelliums(map).map((g,i)=>g.who.includes(own)?`<p class="shape"><b>Stellium</b> of ${groupWords(g)} ${shapeButton("Stellium@",i,g)}</p>`:"").join("");
 }
 function patternSection(map){
   const orb=patternOrb(), found=chartPatterns(map,orb).map(shapeLine), close=stelliums(map), MOST=10;
@@ -96,8 +98,8 @@ function hexagramPage(map){
     <section><h2>What they become</h2><p>Where the rest of your chart moves a placement’s lines, its hexagram becomes another. This stays the same for life.</p>${next.length?`<ul class="hexes">${next.map(({h,on})=>hexagram(on.length>1?`${on.length} placements become`:"",h,[],`${on.map(x=>`<small>${placeLink(x.name)}, from ${x.from}, ${names[x.from-1]}, as ${x.lines.length>1?"lines":"line"} ${join(x.lines)} ${x.lines.length>1?"move":"moves"}</small>`).join("")}${rest.some(e=>e.h.n===h.n)?"<small>Also held in your chart</small>":""}`)).join("")}</ul>`:""}${still.length?`<p>Still: ${join(still.map(placeLink))}.</p>`:""}</section>`;
 }
 function housePage(map){
-  const h=natalHouses(), on=houseSystem(), choose=`<label>House system<select id="system">${Object.entries(HOUSES).map(([k,[name]])=>`<option value="${k}"${k===on?" selected":""}>${name}</option>`).join("")}</select><small>${HOUSES[on][1]}</small></label>`;
-  const open="Open “Enter your placements” from the cube", need=map.Ascendant==null?`Houses are counted from the Ascendant, which is not entered yet. ${open} and add your birth date, time and birthplace, or type the Ascendant and Midheaven if you know them.`:`${HOUSES[on][0]} houses also need the Midheaven. ${open} to add it, or choose Whole sign or Equal.`;
+  const h=natalHouses(), on=houseSystem(), choose=`<p><b>${HOUSES[h?h.system:on][0]}.</b> ${HOUSES[h?h.system:on][1]} <small>You can choose another system in “Enter your placements”, from the cube.</small></p>`;
+  const open="Open “Enter your placements” from the cube", need=map.Ascendant==null?`Houses are counted from the Ascendant, which is not entered yet. ${open} and add your birth date, time and birthplace, or type the Ascendant and Midheaven if you know them.`:`${HOUSES[on][0]} houses also need the Midheaven. ${open} to add it, or to choose Whole sign or Equal.`;
   if(!h)return `<section id="houses"><h2>Houses</h2>${choose}<p>${need}</p></section>`;
   const stood=h.system===h.asked?"":`<p>${HOUSES[h.asked][0]} houses cannot be worked out for this chart${h.lat===null?", as its Ascendant and Midheaven alone do not tell how far north it was drawn for. Entering the birthplace may help":": so near a pole, some degrees never rise"}. These are ${HOUSES[h.system][0]} houses instead.</p>`;
   const corner={0:", the Ascendant",3:", the lowest point",6:", the Descendant",9:", the Midheaven"}, rx=natalRetro(), who=Object.keys(map).filter(n=>n!=="Ascendant"&&n!=="Midheaven");
@@ -113,15 +115,20 @@ function transitSums(){
   return summed;
 }
 const transitNote=()=>({id,castAt:localTime(stamp),...transitSums(),chart:natalMap(),houses:natalHouses(),journal:$("note").value});
+// one transit or pattern, folded until it is opened. It is known by what it is, so it stays open when the page is drawn again
+function transitFold(x,who,i,at){
+  const title=x.aspect?`${icon(x.body)} ${capital(theBody(x.body))} ${x.aspect} your ${x.natal}`:x.body?`${icon(x.body)} ${x.name} with ${theBody(x.body)}`:x.name;
+  const now=sky(stamp), body=x.aspect?`<p>${capital(theBody(x.body))} is at ${fmt(now[x.body])}${rxTag(retrogrades(stamp).has(x.body))}, and your ${placeLink(x.natal)} at ${fmt(natalMap()[x.natal])}.</p>`:`<p>${capital(x.text)}</p>`;
+  return `<div class="transit" data-who="${x.body||""}">${fold(`${who}${shapeName(x)} ${x.who||""}`,title,transitLeft(x,at),`${body}<p><small>${transitWhen(x,at)}</small></p>${shapeButton(who,i,x)}`)}</div>`;
+}
 function transitPage(){
-  const {at,list,shapes}=transitSums(), houses=natalHouses(), map=natalMap();
-  const one=x=>`<li class="with">${icon(x.body)}<span><b>${theBody(x.body).replace(/^t/,"T")} ${x.aspect} your ${placeLink(x.natal)}</b>${houses?`, in your ${nth(houseOf(sky(stamp)[x.body],houses.cusps))} house`:""}<small class="change">${transitWhen(x,at)}</small></span></li>`;
-  const shape=p=>`<p class="shape"><b>${p.name}</b> ${p.text}<small class="change">${transitWhen(p,at)}</small></p>`;
-  const part=(title,note,long)=>{const a=list.filter(x=>isLong(x)===long), c=shapes.chart.filter(x=>isLong(x)===long), s=shapes.sky.filter(x=>isLong(x)===long);
-    return `<section><h2>${title}</h2><p><small>${note}</small></p><h3>Transits</h3>${a.length?`<ul class="plain transits">${a.map(one).join("")}</ul>`:"<p>None now.</p>"}
-      ${c.length?`<h3>Patterns with your chart</h3>${c.map(shape).join("")}`:""}${s.length?`<h3>Patterns in the sky itself</h3>${s.map(shape).join("")}`:""}${c.length+s.length?"":"<p>No patterns now.</p>"}</section>`};
-  return `<section><h2>Transit summary</h2><p>What the sky touches in your chart now, and for how long. Those that end soonest come first.</p></section>
-    ${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}
+  const {at,list,shapes}=transitSums(), houses=natalHouses(), now=sky(stamp), room=x=>houses?houseOf(now[x.body],houses.cusps):0;
+  const all=[...list.map((x,i)=>({x,who:"Transit@",i})),...shapes.chart.map((x,i)=>({x,who:"TransitChart@",i}))], put=a=>a.map(({x,who,i})=>transitFold(x,who,i,at)).join("");
+  const part=(title,note,long)=>{const here=all.filter(({x})=>isLong(x)===long), above=shapes.sky.map((x,i)=>({x,who:"TransitSky@",i})).filter(({x})=>isLong(x)===long);
+    return `<section><h2>${title}</h2><p><small>${note}</small></p>${here.length?[...new Set(here.map(({x})=>room(x)))].sort((a,b)=>a-b).map(n=>`${n?`<h3>${nth(n)} house <small>${THEMES[n-1]}</small></h3>`:""}${put(here.filter(({x})=>room(x)===n))}`).join(""):"<p>None now.</p>"}
+      ${above.length?`<h3>In the sky itself <small>patterns the planets make among themselves</small></h3>${put(above)}`:""}</section>`};
+  return `<section class="transits"><h2>Transit summary</h2><p>What the sky touches in your chart now, and for how long.${houses?" Each is under the house the planet is passing through, and only houses with something in them are listed.":""} Open one for its dates, to see it on the wheel, or to pin it there while you look at others.</p></section>
+    <div class="transits">${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}</div>
     <section><p><small>Transits are within ${TRANSIT_ORB}°, and patterns within ${TRANSIT_SHAPE_ORB}°. Dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest. If you save this, the note will include these parts of your birth chart.</small></p></section>`;
 }
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];

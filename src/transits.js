@@ -67,10 +67,11 @@ function lasting(ms){
 }
 // "24 Dec 2026 to 27 Dec 2026, about 2 days. Exact 25 Dec, 14:33." in local time. at: the moment it is read
 const dayOf=(t,year=true)=>{const d=new Date(t);return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}${year?" "+d.getFullYear():""}`}, hourOf=t=>{const d=new Date(t);return `${two(d.getHours())}:${two(d.getMinutes())}`};
+const transitLeft=(x,at)=>x.to===null?"lasts many years":x.to-at<6e4?"ending now":`${lasting(x.to-at)} left`;
 function transitWhen(x,at){
   const brief=x.from!==null&&x.to!==null&&x.to-x.from<36*HOUR, say=t=>brief?`${dayOf(t,false)}, ${hourOf(t)}`:dayOf(t), many=x.passes.length>1;
   const now=x.passes.find(([a,b])=>(a===null||a<=at)&&(b===null||b>=at)), pass=now&&many?` This pass ends ${say(now[1])}.`:"";
   const days=[...new Set((x.exact||[]).map(t=>brief||x.to-x.from<LONG?`${dayOf(t,false)}, ${hourOf(t)}`:dayOf(t)))];
   if(x.from===null||x.to===null)return `Lasts many years.`;
-  return `${lasting(x.to-x.from)[0].toUpperCase()+lasting(x.to-x.from).slice(1)}: ${say(x.from)} to ${say(x.to)}${many?`, in ${x.passes.length} passes`:""}. ${x.to-at<6e4?"Ending now":`${lasting(x.to-at)[0].toUpperCase()+lasting(x.to-at).slice(1)} left`}.${pass}${days.length?` Exact ${join(days)}.`:""}`;
+  return `${lasting(x.to-x.from)[0].toUpperCase()+lasting(x.to-x.from).slice(1)}: ${say(x.from)} to ${say(x.to)}${many?`, in ${x.passes.length} passes`:""}. ${transitLeft(x,at)[0].toUpperCase()+transitLeft(x,at).slice(1)}.${pass}${days.length?` Exact ${join(days)}.`:""}`;
 }

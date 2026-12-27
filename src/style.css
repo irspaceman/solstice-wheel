@@ -131,7 +131,9 @@ dt{display:flex;align-items:center;gap:.45rem}
 .tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
 .tabs button{padding:.4rem .9rem}
 .tabs [aria-pressed=true]{background:var(--ink);color:var(--panel);text-decoration:underline;text-underline-offset:.25em}
-.tabs+.flat{margin-top:1.2rem}
+.tabs+.flat,.pins+.flat{margin-top:1.2rem}
+.pins{display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:center;margin:.8rem 0 1rem}.pins[hidden]{display:none}.pins .little{margin:0;border-color:#6fc8ff}
+.shapes{display:inline-flex;flex-wrap:wrap;gap:.3rem .5rem}
 .look{padding-bottom:1.2rem!important}
 .link{display:inline;min-height:0;padding:.15rem 0;border:0;background:none;color:inherit;font-weight:400;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 45%,transparent);text-underline-offset:.2em}
 .link:hover:enabled{background:none;color:var(--accent)}
@@ -365,4 +367,7 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .flat .room{font:500 5px Jost,sans-serif;text-anchor:middle;fill:#d8cfe6}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) :is(.cusp,.cusp.angle){stroke:color-mix(in srgb,var(--line) 60%,var(--paper))}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) .room{fill:currentColor}
-.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}.transits li{padding:.4rem 0}.transits .change,.shape .change{display:block;margin-top:.15rem}
+.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}.transits h3{margin:1.3rem 0 .4rem}.transits h3 small{font-weight:400;opacity:.85;margin-left:.45rem}.transit .box{margin:.4rem 0;padding-block:.55rem}.transit .box>summary{margin-block:-.55rem;padding-block:.55rem}.transit .ico{vertical-align:-.25em;margin-right:.3rem}
+.flat .guest .body{stroke:#6fc8ff}.flat .guest .lead{stroke:#6fc8ff}.flat .guest{animation:arrive .9s ease-out}@keyframes arrive{from{opacity:0}}
+:is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) .guest .body{stroke:#8ad3ff}
+@media(prefers-reduced-motion:reduce){.flat .guest{animation:none}}

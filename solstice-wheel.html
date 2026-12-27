@@ -149,7 +149,9 @@ dt{display:flex;align-items:center;gap:.45rem}
 .tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
 .tabs button{padding:.4rem .9rem}
 .tabs [aria-pressed=true]{background:var(--ink);color:var(--panel);text-decoration:underline;text-underline-offset:.25em}
-.tabs+.flat{margin-top:1.2rem}
+.tabs+.flat,.pins+.flat{margin-top:1.2rem}
+.pins{display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:center;margin:.8rem 0 1rem}.pins[hidden]{display:none}.pins .little{margin:0;border-color:#6fc8ff}
+.shapes{display:inline-flex;flex-wrap:wrap;gap:.3rem .5rem}
 .look{padding-bottom:1.2rem!important}
 .link{display:inline;min-height:0;padding:.15rem 0;border:0;background:none;color:inherit;font-weight:400;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 45%,transparent);text-underline-offset:.2em}
 .link:hover:enabled{background:none;color:var(--accent)}
@@ -383,7 +385,10 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .flat .room{font:500 5px Jost,sans-serif;text-anchor:middle;fill:#d8cfe6}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) :is(.cusp,.cusp.angle){stroke:color-mix(in srgb,var(--line) 60%,var(--paper))}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) .room{fill:currentColor}
-.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}.transits li{padding:.4rem 0}.transits .change,.shape .change{display:block;margin-top:.15rem}
+.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}.transits h3{margin:1.3rem 0 .4rem}.transits h3 small{font-weight:400;opacity:.85;margin-left:.45rem}.transit .box{margin:.4rem 0;padding-block:.55rem}.transit .box>summary{margin-block:-.55rem;padding-block:.55rem}.transit .ico{vertical-align:-.25em;margin-right:.3rem}
+.flat .guest .body{stroke:#6fc8ff}.flat .guest .lead{stroke:#6fc8ff}.flat .guest{animation:arrive .9s ease-out}@keyframes arrive{from{opacity:0}}
+:is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) .guest .body{stroke:#8ad3ff}
+@media(prefers-reduced-motion:reduce){.flat .guest{animation:none}}
 </style>
 <body>
 <canvas id="world" role="img"></canvas>
@@ -515,6 +520,7 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
     <label>Birthplace, as latitude and longitude (optional)<input id="birthplace" autocomplete="off" placeholder="47.61 N, 122.33 W"><small>For the Ascendant, Midheaven and houses. Online maps show both numbers for any place you choose.</small></label>
     <button id="fill" type="button">Fill planets</button>
     <p id="birthsaid" role="status"></p>
+    <label>House system<select id="system"></select><small id="systemis"></small></label>
     <div class="grid" id="natal"></div>
     <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
   </details>
@@ -5063,7 +5069,7 @@ const symbol=(path,rx)=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCa
   if(rx){const q=new Path2D(RX);k.strokeStyle="#000";k.lineWidth=4;k.stroke(q);k.strokeStyle="#fff";k.lineWidth=1.3;k.stroke(q)}});
 function seatSky(){                                                    // symbols that would overlap, or sit on a cast, step inward
   const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.75:1.5]);
-  for(const o of [...signs15.values()].sort((a,b)=>a.deg-b.deg)){
+  for(const o of [...signs15.values()].sort((a,b)=>!!a.guest-!!b.guest||a.deg-b.deg)){      // guests last, so the chart keeps its places
     let r=6.4;while(r>2.6&&taken.some(([x,y,far])=>Math.hypot(x-at(o.deg,r)[0],y-at(o.deg,r)[1])<far))r-=.5;
     o.goal=r;taken.push([...at(o.deg,r),1.08])}
 }
@@ -5109,7 +5115,7 @@ function engrave(){                                                    // waits 
 }
 function relight(){
   if(!gua)return;
-  const moving=k=>run?.legs.some(l=>l[0]===k), on=[...[...signs15.values()].map(o=>[o.deg,"#fff1d6"]),...[[M,"#8fd3ea"],[S,"#f3bd5c"]].filter(([k])=>k.g.visible&&!moving(k)).map(([k,c])=>[k.d,c])];
+  const moving=k=>run?.legs.some(l=>l[0]===k), on=[...[...signs15.values()].map(o=>[o.deg,o.guest?"#6fc8ff":"#fff1d6"]),...[[M,"#8fd3ea"],[S,"#f3bd5c"]].filter(([k])=>k.g.visible&&!moving(k)).map(([k,c])=>[k.d,c])];
   gua.lit.geometry.dispose();
   gua.lit.geometry=plates(on.flatMap(([d,c])=>{const {line}=seat(d),h=HEX_RING[Math.floor((d+90)%360/5.625)];
     return [{g:h.from+(line-.5)*LINE,r:10.36,w:.168,h:.3,color:new T.Color(c).multiplyScalar(.22)},...barOf(h,line,c,1.25),{g:d,r:10.3,w:.02,h:.5,color:c}]}));
@@ -5133,7 +5139,7 @@ const soften=paint(4,64,(k,w,h)=>{const g=k.createLinearGradient(0,0,0,h);g.addC
 const web=new T.Group();wheel.add(web);let lit=null,webT=0;
 function weave(p){
   for(const o of [...web.children]){web.remove(o);o.geometry.dispose();o.material.dispose()}
-  lit=p?new Set(p.bodies):null;webT=0;if(!p)return;
+  lit=p?.bodies?new Set([...p.bodies,...(p.guests||[]).map(g=>"~"+g.name)]):null;webT=0;if(!p)return;
   for(const e of p.edges){const a=V(...at(e.from,7.2),.45),b=V(...at(e.to,7.2),.45),l=a.distanceTo(b);
     for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.color?e.color:e.hard?"#f0906a":e.minor?"#f0d890":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
       m.userData.o=o;m.renderOrder=5.6;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
@@ -5603,9 +5609,9 @@ const api={
   stop(){if(run)run.end();active=false;loop++},                          // nothing more is drawn until show()
   // left: the degree to stand exactly at the left, or null for the usual place, with 0° Aries there. cusps: of twelve houses, or null
   sky(list,natal,left=null,cusps=null){spinTo=left??0;levelTo=+(left!==null);furnish(cusps);for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
-    for(const {name,deg,path,small,color,rx=false} of list){let o=signs15.get(name);
+    for(const {name,deg,path,small,color,rx=false,guest=false} of list){let o=signs15.get(name);
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path,rx),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
-        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,rx,size:small?.86:1})}
+        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,rx,guest,size:small?.86:1});if(guest){mesh.material.opacity=0;mesh.scale.setScalar(.3)}}
       if(o.rx!==rx){o.rx=rx;o.mesh.material.map.dispose();o.mesh.material.map=symbol(path,rx)}
       o.mesh.material.color.set(color?color:natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}upright();moveSky(0);now()},
@@ -5616,7 +5622,7 @@ const api={
   close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
   zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},
   pan(x,y){if(!near)return;goal.x+=x;goal.y+=y;hold();Object.assign(view,goal);now()},
-  near(x,y){let best=null,d=Math.max(14,view.r*.075);for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best={body:o.name}}}
+  near(x,y){let best=null,d=Math.max(14,view.r*.075);for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best=o.guest?{guest:o.name.slice(1)}:{body:o.name}}}
     if(best)return best;
     for(const [k,cast,size] of [[S,"Yang",.09],[M,"Yin",.062]])if(k.g.visible){const p=k.g.getWorldPosition(V()).project(cam);if(Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y)<view.r*size)return {cast}}
     // the hexagrams: on the scale the line is told by the degree, among the bars by the height, and on a name it is all six
@@ -6564,11 +6570,13 @@ function writeExpansion(b){
 
 // The transits of a birth chart at one moment, with a journal entry. c: {id, castAt, at, list, shapes, chart, houses, journal}
 function writeTransits(c){
-  const list=a=>a.map(t=>"- "+t).join("\n"), now=sky(new Date(c.at)), room=b=>c.houses?`, in the ${nth(houseOf(now[b],c.houses.cusps))} house`:"";
+  const list=a=>a.map(t=>"- "+t).join("\n"), now=sky(new Date(c.at)), roomOf=x=>c.houses&&x.body?houseOf(now[x.body],c.houses.cusps):0;
+  // under the house each planet is passing through, 1 to 12, as on the page
+  const housed=(all,say)=>[...new Set(all.map(roomOf))].sort((a,b)=>a-b).map(n=>`${n?`### ${nth(n)} house\n\n`:""}${list(all.filter(x=>roomOf(x)===n).map(say))}`).join("\n\n");
   const props={type:"divination-transits",schema_version:1,id:c.id,read_at:c.castAt,short_term:c.list.filter(x=>!isLong(x)).length,long_term:c.list.filter(isLong).length,tags:NOTE_TAGS};
   const part=(title,long)=>{
-    const a=c.list.filter(x=>isLong(x)===long).map(x=>`**${x.body} ${x.aspect} natal ${x.natal}** (${fmt(now[x.body])} to ${fmt(c.chart[x.natal])}${room(x.body)}). ${transitWhen(x,c.at)}`), p=[...c.shapes.chart,...c.shapes.sky].filter(x=>isLong(x)===long).map(x=>`**${x.name}** ${x.text} ${transitWhen(x,c.at)}`);
-    return `## ${title}\n\n${list(a)||"No transits."}${p.length?`\n\n### ${title.replace(" transits","")} patterns\n\n${list(p)}`:""}`};
+    const of=a=>a.filter(x=>isLong(x)===long), say=x=>`${x.aspect?`**${x.body} ${x.aspect} natal ${x.natal}** (${fmt(now[x.body])} to ${fmt(c.chart[x.natal])}).`:`**${x.name}** ${x.text}`} ${transitWhen(x,c.at)}`, above=of(c.shapes.sky);
+    return `## ${title}\n\n${housed(of([...c.list,...c.shapes.chart]),say)||"No transits."}${above.length?`\n\n### In the sky itself\n\n${list(above.map(say))}`:""}`};
   return `${yaml(props)}\n${["# Transit summary",part("Short-term transits",false),part("Long-term transits",true),`## Journal\n\n${c.journal||""}`].join("\n\n")}\n`;
 }
 
@@ -6913,12 +6921,13 @@ function lasting(ms){
 }
 // "24 Dec 2026 to 27 Dec 2026, about 2 days. Exact 25 Dec, 14:33." in local time. at: the moment it is read
 const dayOf=(t,year=true)=>{const d=new Date(t);return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}${year?" "+d.getFullYear():""}`}, hourOf=t=>{const d=new Date(t);return `${two(d.getHours())}:${two(d.getMinutes())}`};
+const transitLeft=(x,at)=>x.to===null?"lasts many years":x.to-at<6e4?"ending now":`${lasting(x.to-at)} left`;
 function transitWhen(x,at){
   const brief=x.from!==null&&x.to!==null&&x.to-x.from<36*HOUR, say=t=>brief?`${dayOf(t,false)}, ${hourOf(t)}`:dayOf(t), many=x.passes.length>1;
   const now=x.passes.find(([a,b])=>(a===null||a<=at)&&(b===null||b>=at)), pass=now&&many?` This pass ends ${say(now[1])}.`:"";
   const days=[...new Set((x.exact||[]).map(t=>brief||x.to-x.from<LONG?`${dayOf(t,false)}, ${hourOf(t)}`:dayOf(t)))];
   if(x.from===null||x.to===null)return `Lasts many years.`;
-  return `${lasting(x.to-x.from)[0].toUpperCase()+lasting(x.to-x.from).slice(1)}: ${say(x.from)} to ${say(x.to)}${many?`, in ${x.passes.length} passes`:""}. ${x.to-at<6e4?"Ending now":`${lasting(x.to-at)[0].toUpperCase()+lasting(x.to-at).slice(1)} left`}.${pass}${days.length?` Exact ${join(days)}.`:""}`;
+  return `${lasting(x.to-x.from)[0].toUpperCase()+lasting(x.to-x.from).slice(1)}: ${say(x.from)} to ${say(x.to)}${many?`, in ${x.passes.length} passes`:""}. ${transitLeft(x,at)[0].toUpperCase()+transitLeft(x,at).slice(1)}.${pass}${days.length?` Exact ${join(days)}.`:""}`;
 }
 </script>
 <script>
@@ -7019,7 +7028,7 @@ const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.nat
 
 // the pages of the review, in the order of their tabs
 const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"],["transits","Transits"]];
-const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div>`;
+const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div><div class="pins" role="group" aria-label="Pinned to the wheel" hidden></div>`;
 
 // keeps the choices in step with what has been entered
 function fitNatal(){
@@ -7074,8 +7083,10 @@ function pathPage(map){
 }
 /* patterns and stelliums in the birth chart, with an orb the person can choose for every placement alike */
 const patternOrb=()=>{const n=parseFloat(recall("wheelPatternOrb"));return n>0&&n<=10?n:null}, chartOrb=()=>patternOrb()??LINE_ORB;
-const shapeButton=(who,i)=>`<button type="button" class="quiet little" data-shape="${who}:${i}" aria-pressed="false">Show on the wheel</button>`;
-const shapeLine=(f,i)=>`<p class="shape"><b>${f.name}</b> ${f.text} ${shapeButton("Chart@",i)}</p>`;
+// x: the pattern, stellium or transit itself, which names its pin
+const shapeName=x=>x.aspect?`${x.body} ${x.aspect} ${x.natal}`:x.body?`${x.name} with ${x.body}`:x.name||`Stellium in ${signs[Math.floor(x.from/30)]}`;
+const shapeButton=(who,i,x)=>`<span class="shapes"><button type="button" class="quiet little" data-shape="${who}:${i}" aria-pressed="false">Show on the wheel</button> <button type="button" class="quiet little" data-pin="${who}:${i}" data-key="${who}${shapeName(x)} ${x.who||""}" data-label="${shapeName(x)}" aria-pressed="false">Pin</button></span>`;
+const shapeLine=(f,i)=>`<p class="shape"><b>${f.name}</b> ${f.text} ${shapeButton("Chart@",i,f)}</p>`;
 const groupWords=g=>`${join(g.who.map(theName))}, within ${g.wide.toFixed(1)}°.`, stelliumWords=g=>`Stellium of ${groupWords(g)}`;
 const placeLink=n=>`<button type="button" class="link" data-natal="point:${n}">${n}</button>`;
 // which placements rest on each line of a hexagram
@@ -7083,13 +7094,13 @@ const restLines=on=>[1,2,3,4,5,6].filter(l=>on.some(x=>x.line===l)).map(l=>`<sma
 const heldBy=(label,{h,on})=>hexagram(label,h,[],`<small>${h.tri}</small>${restLines(on)}`,on.map(x=>x.line));
 function stelliumPart(g,i){
   const two=g.hexagrams.length>1;
-  return box("Stellium",`${fmt(g.from)} to ${fmt(g.to)}`,`<p class="shape">${groupWords(g).replace(/^t/,"T")} ${shapeButton("Stellium@",i)}</p><p>${two?"It spans two hexagrams.":"It rests in one hexagram."} A small arrow marks each line its placements rest on.</p>
+  return box("Stellium",`${fmt(g.from)} to ${fmt(g.to)}`,`<p class="shape">${groupWords(g).replace(/^t/,"T")} ${shapeButton("Stellium@",i,g)}</p><p>${two?"It spans two hexagrams.":"It rests in one hexagram."} A small arrow marks each line its placements rest on.</p>
     <ul class="hexes">${g.hexagrams.map((e,k)=>heldBy(two?["First hexagram","Second hexagram"][k]:"Hexagram",e)).join("")}</ul>`);
 }
 // the patterns one placement belongs to, and any stellium it is in
 function natalShapes(own){
   const map=natalMap();
-  return chartPatterns(map,patternOrb()).map((f,i)=>f.who.includes(own)?shapeLine(f,i):"").join("")+stelliums(map).map((g,i)=>g.who.includes(own)?`<p class="shape"><b>Stellium</b> of ${groupWords(g)} ${shapeButton("Stellium@",i)}</p>`:"").join("");
+  return chartPatterns(map,patternOrb()).map((f,i)=>f.who.includes(own)?shapeLine(f,i):"").join("")+stelliums(map).map((g,i)=>g.who.includes(own)?`<p class="shape"><b>Stellium</b> of ${groupWords(g)} ${shapeButton("Stellium@",i,g)}</p>`:"").join("");
 }
 function patternSection(map){
   const orb=patternOrb(), found=chartPatterns(map,orb).map(shapeLine), close=stelliums(map), MOST=10;
@@ -7106,8 +7117,8 @@ function hexagramPage(map){
     <section><h2>What they become</h2><p>Where the rest of your chart moves a placement’s lines, its hexagram becomes another. This stays the same for life.</p>${next.length?`<ul class="hexes">${next.map(({h,on})=>hexagram(on.length>1?`${on.length} placements become`:"",h,[],`${on.map(x=>`<small>${placeLink(x.name)}, from ${x.from}, ${names[x.from-1]}, as ${x.lines.length>1?"lines":"line"} ${join(x.lines)} ${x.lines.length>1?"move":"moves"}</small>`).join("")}${rest.some(e=>e.h.n===h.n)?"<small>Also held in your chart</small>":""}`)).join("")}</ul>`:""}${still.length?`<p>Still: ${join(still.map(placeLink))}.</p>`:""}</section>`;
 }
 function housePage(map){
-  const h=natalHouses(), on=houseSystem(), choose=`<label>House system<select id="system">${Object.entries(HOUSES).map(([k,[name]])=>`<option value="${k}"${k===on?" selected":""}>${name}</option>`).join("")}</select><small>${HOUSES[on][1]}</small></label>`;
-  const open="Open “Enter your placements” from the cube", need=map.Ascendant==null?`Houses are counted from the Ascendant, which is not entered yet. ${open} and add your birth date, time and birthplace, or type the Ascendant and Midheaven if you know them.`:`${HOUSES[on][0]} houses also need the Midheaven. ${open} to add it, or choose Whole sign or Equal.`;
+  const h=natalHouses(), on=houseSystem(), choose=`<p><b>${HOUSES[h?h.system:on][0]}.</b> ${HOUSES[h?h.system:on][1]} <small>You can choose another system in “Enter your placements”, from the cube.</small></p>`;
+  const open="Open “Enter your placements” from the cube", need=map.Ascendant==null?`Houses are counted from the Ascendant, which is not entered yet. ${open} and add your birth date, time and birthplace, or type the Ascendant and Midheaven if you know them.`:`${HOUSES[on][0]} houses also need the Midheaven. ${open} to add it, or to choose Whole sign or Equal.`;
   if(!h)return `<section id="houses"><h2>Houses</h2>${choose}<p>${need}</p></section>`;
   const stood=h.system===h.asked?"":`<p>${HOUSES[h.asked][0]} houses cannot be worked out for this chart${h.lat===null?", as its Ascendant and Midheaven alone do not tell how far north it was drawn for. Entering the birthplace may help":": so near a pole, some degrees never rise"}. These are ${HOUSES[h.system][0]} houses instead.</p>`;
   const corner={0:", the Ascendant",3:", the lowest point",6:", the Descendant",9:", the Midheaven"}, rx=natalRetro(), who=Object.keys(map).filter(n=>n!=="Ascendant"&&n!=="Midheaven");
@@ -7123,15 +7134,20 @@ function transitSums(){
   return summed;
 }
 const transitNote=()=>({id,castAt:localTime(stamp),...transitSums(),chart:natalMap(),houses:natalHouses(),journal:$("note").value});
+// one transit or pattern, folded until it is opened. It is known by what it is, so it stays open when the page is drawn again
+function transitFold(x,who,i,at){
+  const title=x.aspect?`${icon(x.body)} ${capital(theBody(x.body))} ${x.aspect} your ${x.natal}`:x.body?`${icon(x.body)} ${x.name} with ${theBody(x.body)}`:x.name;
+  const now=sky(stamp), body=x.aspect?`<p>${capital(theBody(x.body))} is at ${fmt(now[x.body])}${rxTag(retrogrades(stamp).has(x.body))}, and your ${placeLink(x.natal)} at ${fmt(natalMap()[x.natal])}.</p>`:`<p>${capital(x.text)}</p>`;
+  return `<div class="transit" data-who="${x.body||""}">${fold(`${who}${shapeName(x)} ${x.who||""}`,title,transitLeft(x,at),`${body}<p><small>${transitWhen(x,at)}</small></p>${shapeButton(who,i,x)}`)}</div>`;
+}
 function transitPage(){
-  const {at,list,shapes}=transitSums(), houses=natalHouses(), map=natalMap();
-  const one=x=>`<li class="with">${icon(x.body)}<span><b>${theBody(x.body).replace(/^t/,"T")} ${x.aspect} your ${placeLink(x.natal)}</b>${houses?`, in your ${nth(houseOf(sky(stamp)[x.body],houses.cusps))} house`:""}<small class="change">${transitWhen(x,at)}</small></span></li>`;
-  const shape=p=>`<p class="shape"><b>${p.name}</b> ${p.text}<small class="change">${transitWhen(p,at)}</small></p>`;
-  const part=(title,note,long)=>{const a=list.filter(x=>isLong(x)===long), c=shapes.chart.filter(x=>isLong(x)===long), s=shapes.sky.filter(x=>isLong(x)===long);
-    return `<section><h2>${title}</h2><p><small>${note}</small></p><h3>Transits</h3>${a.length?`<ul class="plain transits">${a.map(one).join("")}</ul>`:"<p>None now.</p>"}
-      ${c.length?`<h3>Patterns with your chart</h3>${c.map(shape).join("")}`:""}${s.length?`<h3>Patterns in the sky itself</h3>${s.map(shape).join("")}`:""}${c.length+s.length?"":"<p>No patterns now.</p>"}</section>`};
-  return `<section><h2>Transit summary</h2><p>What the sky touches in your chart now, and for how long. Those that end soonest come first.</p></section>
-    ${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}
+  const {at,list,shapes}=transitSums(), houses=natalHouses(), now=sky(stamp), room=x=>houses?houseOf(now[x.body],houses.cusps):0;
+  const all=[...list.map((x,i)=>({x,who:"Transit@",i})),...shapes.chart.map((x,i)=>({x,who:"TransitChart@",i}))], put=a=>a.map(({x,who,i})=>transitFold(x,who,i,at)).join("");
+  const part=(title,note,long)=>{const here=all.filter(({x})=>isLong(x)===long), above=shapes.sky.map((x,i)=>({x,who:"TransitSky@",i})).filter(({x})=>isLong(x)===long);
+    return `<section><h2>${title}</h2><p><small>${note}</small></p>${here.length?[...new Set(here.map(({x})=>room(x)))].sort((a,b)=>a-b).map(n=>`${n?`<h3>${nth(n)} house <small>${THEMES[n-1]}</small></h3>`:""}${put(here.filter(({x})=>room(x)===n))}`).join(""):"<p>None now.</p>"}
+      ${above.length?`<h3>In the sky itself <small>patterns the planets make among themselves</small></h3>${put(above)}`:""}</section>`};
+  return `<section class="transits"><h2>Transit summary</h2><p>What the sky touches in your chart now, and for how long.${houses?" Each is under the house the planet is passing through, and only houses with something in them are listed.":""} Open one for its dates, to see it on the wheel, or to pin it there while you look at others.</p></section>
+    <div class="transits">${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}</div>
     <section><p><small>Transits are within ${TRANSIT_ORB}°, and patterns within ${TRANSIT_SHAPE_ORB}°. Dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest. If you save this, the note will include these parts of your birth chart.</small></p></section>`;
 }
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
@@ -7363,7 +7379,7 @@ const Flat=(()=>{
 <script>
 // Touching the wheel. What a tap does depends on what is open: it reads a placement, picks a degree, follows a symbol through
 // the notes, or shows a small card about what was touched. The 3D wheel, the flat one and the close view all come through here.
-// hit: what World.near and flatNear give: {body}, {cast}, {ring, line, deg} for the hexagrams outside, or {sign, deg} for the ring of signs.
+// hit: what World.near and flatNear give: {body}, {guest} for a planet of the sky on a birth chart, {cast}, {ring, line, deg} for the hexagrams outside, or {sign, deg} for the ring of signs.
 // Loaded before app.js, which starts everything.
 
 const opened=id=>$(id).closest("details").open, narrow=()=>innerWidth<900;
@@ -7403,6 +7419,8 @@ const follow=(kind,v)=>leave(()=>{look.symbol=[kind,v];look.tab="thread";lookAt(
 // what a tap would do here: [words for it, the act]. The act may return a sentence to show.
 function deed(hit){
   if(!hit||busy)return null;
+  if(hit.guest)return brought?.page==="transits"?["Go to its transits",leave(()=>{const e=document.querySelector(`.transit[data-who="${hit.guest}"]`);e?.scrollIntoView({block:"center",behavior:calm()?"auto":"smooth"});e?.querySelector("summary").focus({preventScroll:true})})]
+    :free()?["Read your transits",leave(()=>reviewNatal("transits"))]:null;
   if(leaning&&hit.body)return ["See what it gives",()=>{peek(hit)}];
   if(hit.deg!=null&&opened("byhand"))return [`Use ${degreeSaid(hit.deg)} for ${nextHand()==="mm"?"Yin":"Yang"}`,()=>handDegree(hit.deg)];
   if(hit.deg!=null&&opened("bring"))return ["Use this in your reading",()=>bringThis(hit)];
@@ -7532,7 +7550,7 @@ function tip(text,x=0,y=0){
   t.textContent=text;const {width,height}=t.getBoundingClientRect();
   t.style.left=`${Math.max(8,Math.min(x+16,innerWidth-width-8))}px`;t.style.top=`${y+22+height>innerHeight?y-height-12:y+22}px`;
 }
-const called=hit=>hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length} to yin, ${g.yang.length} to yang`:"gives nothing"}`)(gives(onWheel())[hit.body]):hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}${retroOn().has(hit.body)?" Rx":""}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
+const called=hit=>hit.guest?(g=>`${hit.guest} in the sky${g?`, ${fmt(g.deg)}${g.rx?" Rx":""}`:""}`)(drawn()?.guests?.find(g=>g.name===hit.guest)):hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length} to yin, ${g.yang.length} to yang`:"gives nothing"}`)(gives(onWheel())[hit.body]):hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}${retroOn().has(hit.body)?" Rx":""}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
 // what is under a point of the page when the wheel is not in its close view; undefined where the wheel cannot be reached
 function underPointer(e){
   if(document.body.classList.contains("close")||!(e.target instanceof Element))return;
@@ -7553,7 +7571,7 @@ function act(hit,x,y,touch){
 }
 // in the close view a finger names a thing first, and a second tap or the button opens it; a mouse has already named it
 let chosen1=null;
-const same=(a,b)=>!!a&&!!b&&a.body===b.body&&a.cast===b.cast&&a.ring===b.ring&&a.sign===b.sign;
+const same=(a,b)=>!!a&&!!b&&a.body===b.body&&a.guest===b.guest&&a.cast===b.cast&&a.ring===b.ring&&a.sign===b.sign;
 function lensTap(hit,x,y,touch){
   const d=deed(hit), go=$("lensgo");
   if(!touch||same(hit,chosen1)){chosen1=null;go.hidden=true;return act(hit,x,y)}
@@ -7687,6 +7705,7 @@ function middlePart(s,m){
 $("out").onclick=e=>{
   const word=e.target.closest("[data-rephrase]");if(word){const b=word.closest("[data-phrase]"), h=document.createElement("div");h.innerHTML=phrasePart(+b.dataset.phrase,true);const n=h.firstElementChild;b.replaceWith(n);n.querySelector("input").focus();return}
   const born=e.target.closest("[data-natal]");if(born&&!busy)return mayLeave()&&reviewNatal(born.dataset.natal);
+  const pin=e.target.closest("[data-pin]");if(pin&&!busy)return togglePin(pin);
   const pick=e.target.closest("[data-shape]");if(pick&&!busy)return toggleShape(pick);
   const b=e.target.closest("#mid,#later");if(!b||busy||sun==null||moon==null)return;
   if(b.id==="mid")midpoint=true;else resulting=!resulting;
@@ -7726,7 +7745,10 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
-      signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown&&!shown.bodies.includes(n)?" dim":""}"${given&&tint[leans(given[n])]?` style="stroke:${tint[leans(given[n])]}"`:""} transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/>${rx.has(n)?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g>`}
+      signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown?.bodies&&!shown.bodies.includes(n)?" dim":""}"${given&&tint[leans(given[n])]?` style="stroke:${tint[leans(given[n])]}"`:""} transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/>${rx.has(n)?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g>`}
+    for(const {name,deg,rx} of dial==="natal"&&shown?.guests||[]){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(deg,r)[0],y-p(deg,r)[1])<11))r-=9;
+      const [x,y]=p(deg,r),[u,w]=p(deg,88),[s,t]=p(deg,r<70?r+6:77);seats.push([x,y]);
+      signs+=`<g class="guest"><path class="lead" d="M${u} ${w}L${s} ${t}"/><g data-hit="guest:${name}" data-at="${x} ${y}" class="body" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${name} in the sky, at ${fmt(deg)}</title><path class="edge" d="${GLYPHS[name]}"/><path d="${GLYPHS[name]}"/>${rx?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g></g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.turns?`var(--${e.turns==="yin"?"moon":"sun"})`:e.hard?"#e08a6a":e.minor?"#e6cf8a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
@@ -7763,7 +7785,6 @@ $("phrasesfile").onclick=()=>$("phrasesin").click();
 $("phrasesin").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>4e6)return $("phrasesmsg").textContent="That file is too large to be a list of phrases.";addPhrases(await f.text())};
 $("phrasesclear").onclick=()=>{if(confirm("Remove every degree symbol from this device?")){keepPhrases({});$("phrasesmsg").textContent="Removed."}};
 $("out").addEventListener("change",e=>{
-  if(e.target.id==="system"){remember("wheelHouses",e.target.value);$("houses").outerHTML=housePage(natalMap());dress();return $("system").focus({preventScroll:true})}
   if(e.target.id!=="patorb")return;
   const v=e.target.value.trim(), n=v===""?null:Math.min(10,Math.max(.1,+v||.1));
   remember("wheelPatternOrb",n===null?"":String(n));
@@ -7780,6 +7801,11 @@ $("out").addEventListener("submit",e=>{
 
 $("natal").innerHTML=points.map(n=>`<label>${n}<input data-p="${n}" autocomplete="off"></label>`).join("");
 const fields=[...document.querySelectorAll("[data-p]")];
+let pins=[];                                            // what is kept on the birth chart's wheel to compare: [{key, label, shown}]; gone when the page is closed
+const systemState=()=>{$("system").value=houseSystem();$("systemis").textContent=HOUSES[houseSystem()][1]};
+$("system").innerHTML=Object.entries(HOUSES).map(([k,[name]])=>`<option value="${k}">${name}</option>`).join("");
+$("system").onchange=()=>{remember("wheelHouses",$("system").value);systemState();again();dress()};
+systemState();
 let natalLat=null;                                      // how far north the birthplace is, once given. It only makes the houses finer: see houses.js
 const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value,lat:natalLat,rx:1}));chartState()};
 // A chart from before retrogrades were marked: its placements fit only one moment, and that tells which they were. The moment itself is not kept.
@@ -7807,9 +7833,10 @@ $("fill").onclick=()=>{
   const rx=retrogrades(new Date($("born").value+"Z"));
   if(spot){Object.assign(k,angles(new Date($("born").value+"Z"),spot.lat,spot.lon));natalLat=spot.lat}
   fields.forEach(f=>{const n=f.dataset.p;if(k[n]!=null)f.value=fmt(k[n])+(rx.has(n)?" Rx":"")});
-  saveChart();again();
+  pins=[];saveChart();again();
 };
 [...fields,$("orb")].forEach(f=>f.onchange=()=>{
+  pins=[];                                              // they show the chart as it was
   // the nodes are always opposite, so entering one gives the other
   const other=nodes.includes(f.dataset.p)&&fields.find(x=>x!==f&&nodes.includes(x.dataset.p)), d=parse(f.value);
   if(other&&(d!=null||!f.value))other.value=d==null?"":fmt(d+180);
@@ -7835,13 +7862,38 @@ const stage=()=>staged||{sun,moon,date:stamp||new Date,now:sky(stamp||new Date),
 const retroOn=()=>dial==="natal"?natalRetro():retrogrades(stage().date);
 const rxTag=on=>on?' <abbr class="rx" title="Retrograde">Rx</abbr>':"";
 const onWheel=()=>dial==="natal"?natalMap():stage().now;
-// what is drawn between the planets: a chosen pattern, or the aspects of the natal placement being read
+// one thing that can be shown on the birth chart's wheel, from the list its button points into: {edges, bodies, guests, text}
+// guests: planets from the sky, which stand among the natal ones in blue: [{name, deg, rx}]
+function natalShown(who,i){
+  const map=natalMap(), sums=who.startsWith("Transit")?transitSums():null, now=sums&&sky(stamp), rx=sums&&retrogrades(stamp), guest=name=>({name,deg:now[name],rx:rx.has(name)});
+  if(who==="Chart@"){const f=chartPatterns(map,patternOrb())[i];return f?{edges:f.edges,bodies:f.who,text:`Your birth chart: ${f.name} ${f.text}`}:null}
+  if(who==="Stellium@"){const g=stelliums(map)[i];return g?{edges:[],bodies:g.who,text:`Your birth chart: ${stelliumWords(g)}`}:null}
+  if(who==="Transit@"){const x=sums.list[i];return x?{edges:[{from:now[x.body],to:map[x.natal],hard:x.aspect==="square"||x.aspect==="opposite"}],bodies:[x.natal],guests:[guest(x.body)],text:`${capital(theBody(x.body))} in the sky at ${fmt(now[x.body])}, ${x.aspect} your ${x.natal} at ${fmt(map[x.natal])}.`}:null}
+  const p=(who==="TransitChart@"?sums?.shapes.chart:sums?.shapes.sky)?.[i];
+  return p?{edges:p.edges,bodies:(p.natal||[]).flat(),guests:(p.body?[p.body]:p.who).map(guest),text:`${p.name} ${p.text}`}:null;
+}
+const capital=t=>t[0].toUpperCase()+t.slice(1);
+// what is drawn now, with everything pinned beside it
 function drawn(){
+  const own=drawnAlone();if(dial!=="natal"||looking||!pins.length)return own;
+  const all=[...own?[own]:[],...pins.map(p=>p.shown)], once=(list,key)=>[...new Map(list.map(x=>[key(x),x]).reverse()).values()].reverse();
+  return {edges:once(all.flatMap(p=>p.edges),e=>[e.from,e.to].map(d=>d.toFixed(2)).sort().join()),guests:once(all.flatMap(p=>p.guests||[]),g=>g.name),
+    bodies:own?[...new Set(all.flatMap(p=>p.bodies))]:null,                 // with nothing else chosen, no placement is dimmed
+    text:own?.text??`Your birth chart, with what you pinned: ${pins.map(p=>p.label).join("; ")}.`};
+}
+function togglePin(b){
+  const key=b.dataset.key, at=pins.findIndex(p=>p.key===key);
+  if(at>=0)pins.splice(at,1);
+  else{const [who,i]=b.dataset.pin.split(":"), shown=natalShown(who,+i);if(!shown)return;pins.push({key,label:b.dataset.label,shown});dial="natal"}
+  const gone=!!b.closest(".pins");dress();
+  if(gone)(document.querySelector(".pins button")||document.querySelector(".tabs [aria-pressed=true],.tabs button"))?.focus({preventScroll:true});
+}
+// what is drawn between the planets: a chosen pattern, or the aspects of the natal placement being read
+function drawnAlone(){
   if(tied)return tied;                                  // an open card about a planet: the aspects that move its lines
   if(shape){
+    if(shape.who.includes("@"))return natalShown(shape.who,shape.i);
     const st=stage(), now=st.now, d=shape.who==="Yang"?st.sun:st.moon;
-    if(shape.who==="Chart@"){const f=chartPatterns(natalMap(),patternOrb())[shape.i];return f?{edges:f.edges,bodies:f.who,text:`Your birth chart: ${f.name} ${f.text}`}:null}
-    if(shape.who==="Stellium@"){const g=stelliums(natalMap())[shape.i];return g?{edges:[],bodies:g.who,text:`Your birth chart: ${stelliumWords(g)}`}:null}
     const p=d==null?null:patternsAt(d,now)[shape.i];
     return p&&{edges:patternEdges(d,now,p),bodies:p.at.flat().map(x=>x.body),text:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`};
   }
@@ -7854,6 +7906,7 @@ function drawn(){
   return here.length?{edges:[],bodies:here,text:`${join(here)} in ${signs[brought.sign]}, in your birth chart.`}:null;
 }
 /* Yin and yang: each planet in the colour of what it gives most of. In the still view the colours come from the artwork. */
+const GUEST="#6fc8ff";                                  // a planet of the sky among those of a birth chart
 const LEAN={yin:"#74c7ee",yang:"#ffb733",even:"#fff1d6"};
 const leanColor=(n,all)=>leaning&&all?LEAN[leans(all[n])]??null:null;
 const leanSaid=all=>{const {yin,yang}=givenIn(all), lines=n=>`${n} ${n===1?"line":"lines"}`;return `${dial==="natal"?"In your birth chart":`In the sky ${stage().said}`}, the planets turn ${lines(yin)} to yin and ${lines(yang)} to yang. Blue gives more yin, gold more yang, and cream as much of each. The dim ones give nothing.`};
@@ -7870,7 +7923,9 @@ function dress(){
   if(dial==="natal"&&!natalChart().chart.length){dial="sky";if(shape?.who.includes("@"))shape=null}
   const map=onWheel(), p=drawn(), all=leaning?gives(map):null, rx=retroOn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
-  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
+  document.querySelectorAll("#out [data-pin]").forEach(b=>{const on=pins.some(x=>x.key===b.dataset.key);b.setAttribute("aria-pressed",on);b.textContent=on?"Unpin":"Pin"});
+  document.querySelectorAll(".pins").forEach(e=>{e.hidden=!pins.length;e.innerHTML=pins.length?`<span>Pinned</span>${pins.map(x=>`<button type="button" class="quiet little" data-pin="" data-key="${esc(x.key)}" data-label="" aria-label="Unpin ${esc(x.label)}">${esc(x.label)} ×</button>`).join("")}`:""});
+  if(window.World)World.sky([...points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),...(dial==="natal"&&p?.guests||[]).map(g=>({name:"~"+g.name,deg:g.deg,path:GLYPHS[g.name],small:minor.includes(g.name),color:GUEST,rx:g.rx,guest:true}))],dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
   drawLines(p);
   for(const b of document.querySelectorAll(".leaning"))b.setAttribute("aria-pressed",leaning);
   document.querySelector(".quiet.leaning").textContent=leaning?"Hide yin and yang":"Show yin and yang";
@@ -7880,6 +7935,7 @@ function dress(){
 }
 // what is under the pointer: a planet or a cast, or a line of the hexagrams outside, each with the line it rests on
 function pointed(hit){
+  if(hit.guest)return called(hit)+".";
   const map=onWheel(), st=stage(), own=dial==="natal"?"Natal ":"", at=(who,d,rx)=>`${who} at ${fmt(d)}${rx?" Rx":""}, on ${restsOn(d).text}.`;
   if(hit.body)return `${at(own+hit.body,map[hit.body],retroOn().has(hit.body))} ${becomingWords(ownReading(map,hit.body))}`;
   const casts=[["Yang cast",st.sun],["Yin cast",st.moon]].filter(x=>x[1]!=null);
@@ -8101,8 +8157,8 @@ function loadSetup(s){
   const chartNew=s.places&&fields.some(f=>f.value.trim()!==(s.places[f.dataset.p]||"")), saidNew=s.phrases&&JSON.stringify(s.phrases)!==JSON.stringify(now.phrases);
   const lost=[chartNew&&had?count(had,"placement"):"",saidNew&&held?count(held,"degree symbol"):""].filter(Boolean);
   if(lost.length&&!confirm(`This replaces the ${join(lost)} you have here with those in the note. Continue?`))return setupSay("Nothing was changed.");
-  if(s.places){for(const f of fields)f.value=s.places[f.dataset.p]||"";natalLat=s.latitude??null;markRetro()}
-  if(s.houses)remember("wheelHouses",s.houses);
+  if(s.places){for(const f of fields)f.value=s.places[f.dataset.p]||"";natalLat=s.latitude??null;pins=[];markRetro()}
+  if(s.houses){remember("wheelHouses",s.houses);systemState()}
   if(s.orb!==undefined)$("orb").value=s.orb;
   if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
   if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}

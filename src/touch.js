@@ -1,6 +1,6 @@
 // Touching the wheel. What a tap does depends on what is open: it reads a placement, picks a degree, follows a symbol through
 // the notes, or shows a small card about what was touched. The 3D wheel, the flat one and the close view all come through here.
-// hit: what World.near and flatNear give: {body}, {cast}, {ring, line, deg} for the hexagrams outside, or {sign, deg} for the ring of signs.
+// hit: what World.near and flatNear give: {body}, {guest} for a planet of the sky on a birth chart, {cast}, {ring, line, deg} for the hexagrams outside, or {sign, deg} for the ring of signs.
 // Loaded before app.js, which starts everything.
 
 const opened=id=>$(id).closest("details").open, narrow=()=>innerWidth<900;
@@ -40,6 +40,8 @@ const follow=(kind,v)=>leave(()=>{look.symbol=[kind,v];look.tab="thread";lookAt(
 // what a tap would do here: [words for it, the act]. The act may return a sentence to show.
 function deed(hit){
   if(!hit||busy)return null;
+  if(hit.guest)return brought?.page==="transits"?["Go to its transits",leave(()=>{const e=document.querySelector(`.transit[data-who="${hit.guest}"]`);e?.scrollIntoView({block:"center",behavior:calm()?"auto":"smooth"});e?.querySelector("summary").focus({preventScroll:true})})]
+    :free()?["Read your transits",leave(()=>reviewNatal("transits"))]:null;
   if(leaning&&hit.body)return ["See what it gives",()=>{peek(hit)}];
   if(hit.deg!=null&&opened("byhand"))return [`Use ${degreeSaid(hit.deg)} for ${nextHand()==="mm"?"Yin":"Yang"}`,()=>handDegree(hit.deg)];
   if(hit.deg!=null&&opened("bring"))return ["Use this in your reading",()=>bringThis(hit)];
@@ -169,7 +171,7 @@ function tip(text,x=0,y=0){
   t.textContent=text;const {width,height}=t.getBoundingClientRect();
   t.style.left=`${Math.max(8,Math.min(x+16,innerWidth-width-8))}px`;t.style.top=`${y+22+height>innerHeight?y-height-12:y+22}px`;
 }
-const called=hit=>hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length} to yin, ${g.yang.length} to yang`:"gives nothing"}`)(gives(onWheel())[hit.body]):hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}${retroOn().has(hit.body)?" Rx":""}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
+const called=hit=>hit.guest?(g=>`${hit.guest} in the sky${g?`, ${fmt(g.deg)}${g.rx?" Rx":""}`:""}`)(drawn()?.guests?.find(g=>g.name===hit.guest)):hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length} to yin, ${g.yang.length} to yang`:"gives nothing"}`)(gives(onWheel())[hit.body]):hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}${retroOn().has(hit.body)?" Rx":""}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
 // what is under a point of the page when the wheel is not in its close view; undefined where the wheel cannot be reached
 function underPointer(e){
   if(document.body.classList.contains("close")||!(e.target instanceof Element))return;
@@ -190,7 +192,7 @@ function act(hit,x,y,touch){
 }
 // in the close view a finger names a thing first, and a second tap or the button opens it; a mouse has already named it
 let chosen1=null;
-const same=(a,b)=>!!a&&!!b&&a.body===b.body&&a.cast===b.cast&&a.ring===b.ring&&a.sign===b.sign;
+const same=(a,b)=>!!a&&!!b&&a.body===b.body&&a.guest===b.guest&&a.cast===b.cast&&a.ring===b.ring&&a.sign===b.sign;
 function lensTap(hit,x,y,touch){
   const d=deed(hit), go=$("lensgo");
   if(!touch||same(hit,chosen1)){chosen1=null;go.hidden=true;return act(hit,x,y)}

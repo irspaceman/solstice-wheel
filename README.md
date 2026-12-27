@@ -165,13 +165,17 @@ Every hexagram your placements rest in, with the line each one rests on. Those s
 
 Your Ascendant stands at the left of the wheel whenever it shows your birth chart. Lines mark where each house begins, brighter at the four angles, and the houses are numbered near the middle. Without an Ascendant, or when the wheel shows the sky, 0° Aries is at the left.
 
-The Houses tab lists each house, where it begins, what it is about and the placements in it. Choose between Placidus (used until you change it), Whole sign, Equal, Koch, Porphyry and Regiomontanus.
+The Houses tab lists each house, where it begins, what it is about and the placements in it. Choose the house system where you enter your placements: Placidus (used until you change it), Whole sign, Equal, Koch, Porphyry or Regiomontanus.
 
 Houses are worked out from your Ascendant and Midheaven, so if you have entered both, nothing more is needed. If you do not know them, add your birthplace's latitude and longitude beside your birth date and time in UTC, and "Fill planets" works them out. The birth time and place are not kept, apart from the latitude, which makes the houses more exact when the Ascendant is near 0° Aries or Libra. Close to the poles Placidus and Koch do not work, and Porphyry houses are shown instead.
 
 ### Transits
 
 The Transits tab sums up what the sky touches in your chart now, how long each contact lasts, how much of it is left and when it is exact. **Short-term** ones last under a month and **long-term** ones a month or more. A planet that turns retrograde can leave and come back, and those passes are counted as one transit. Each part also lists the patterns a planet in the sky completes with your placements, and those the planets make among themselves.
+
+Both parts are in order of house, 1st to 12th, by the house the planet in the sky is passing through. Houses with nothing in them are left out, and patterns the planets make among themselves come last. Without houses, there is one list.
+
+Each transit starts folded. Open it for its dates, and choose "Show on the wheel" to draw it: the planets of the sky fade in among your own in blue. **Pin** keeps a transit, or a pattern or stellium of your birth chart, on the wheel while you read other pages, so you can compare them. What is pinned is listed under the tabs, where you can unpin it. Pins are cleared when you change your placements or close the page.
 
 Transits count within 1° of exact, and patterns within 2°. The dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest.
 

@@ -46,3 +46,13 @@ test("the note keeps the transits with their dates and what was written, and loo
   assert.ok(/## Journal\n\nA long winter\.\n$/.test(body));assert.ok(!/undefined|NaN|null/.test(text));
   const g=W.gather([{path:"t.md",text}]);assert.equal(g.casts.length+g.brought.length+g.skipped.length,0);assert.equal(g.unrelated,1);
 });
+test("the note lists each part by the house a planet is passing through, 1st to 12th",()=>{
+  const at=+new Date("2026-12-26T19:00Z"), chart={...W.sky(new Date("1990-05-14T10:30Z")),Ascendant:12,Midheaven:275}, list=W.transitsOf(chart,new Date(at)), shapes=W.transitPatterns(chart,new Date(at)), houses=W.housesOf(chart), now=W.sky(new Date(at));
+  const note=h=>W.splitNote(W.writeTransits({id:"a",castAt:"2026-12-26T12:00:00-07:00",at,list,shapes,chart,houses:h,journal:""})).body, parts=note(houses).split(/^## /m).slice(1);
+  let seen=0;
+  for(const p of parts){
+    const order=[...p.matchAll(/^### (\d+)\w\w house$/gm)].map(m=>+m[1]);assert.deepEqual(order,[...new Set(order)].sort((a,b)=>a-b));
+    for(const [,n,text] of p.matchAll(/^### (\d+)\w\w house\n\n([^#]*)/gm))for(const x of list)if(text.includes(`**${x.body} ${x.aspect} natal ${x.natal}**`)){seen++;assert.equal(W.houseOf(now[x.body],houses.cusps),+n)}
+  }
+  assert.equal(seen,list.length);assert.ok(!/ house$/m.test(note(null)));
+});

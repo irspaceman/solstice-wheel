@@ -76,7 +76,7 @@ const symbol=(path,rx)=>paint(256,256,k=>{k.scale(8,8);k.translate(4,4);k.lineCa
   if(rx){const q=new Path2D(RX);k.strokeStyle="#000";k.lineWidth=4;k.stroke(q);k.strokeStyle="#fff";k.lineWidth=1.3;k.stroke(q)}});
 function seatSky(){                                                    // symbols that would overlap, or sit on a cast, step inward
   const taken=[S,M].filter(k=>k.g.visible).map(k=>[...at(k.d,6.1),k===S?1.75:1.5]);
-  for(const o of [...signs15.values()].sort((a,b)=>a.deg-b.deg)){
+  for(const o of [...signs15.values()].sort((a,b)=>!!a.guest-!!b.guest||a.deg-b.deg)){      // guests last, so the chart keeps its places
     let r=6.4;while(r>2.6&&taken.some(([x,y,far])=>Math.hypot(x-at(o.deg,r)[0],y-at(o.deg,r)[1])<far))r-=.5;
     o.goal=r;taken.push([...at(o.deg,r),1.08])}
 }
@@ -122,7 +122,7 @@ function engrave(){                                                    // waits 
 }
 function relight(){
   if(!gua)return;
-  const moving=k=>run?.legs.some(l=>l[0]===k), on=[...[...signs15.values()].map(o=>[o.deg,"#fff1d6"]),...[[M,"#8fd3ea"],[S,"#f3bd5c"]].filter(([k])=>k.g.visible&&!moving(k)).map(([k,c])=>[k.d,c])];
+  const moving=k=>run?.legs.some(l=>l[0]===k), on=[...[...signs15.values()].map(o=>[o.deg,o.guest?"#6fc8ff":"#fff1d6"]),...[[M,"#8fd3ea"],[S,"#f3bd5c"]].filter(([k])=>k.g.visible&&!moving(k)).map(([k,c])=>[k.d,c])];
   gua.lit.geometry.dispose();
   gua.lit.geometry=plates(on.flatMap(([d,c])=>{const {line}=seat(d),h=HEX_RING[Math.floor((d+90)%360/5.625)];
     return [{g:h.from+(line-.5)*LINE,r:10.36,w:.168,h:.3,color:new T.Color(c).multiplyScalar(.22)},...barOf(h,line,c,1.25),{g:d,r:10.3,w:.02,h:.5,color:c}]}));
@@ -146,7 +146,7 @@ const soften=paint(4,64,(k,w,h)=>{const g=k.createLinearGradient(0,0,0,h);g.addC
 const web=new T.Group();wheel.add(web);let lit=null,webT=0;
 function weave(p){
   for(const o of [...web.children]){web.remove(o);o.geometry.dispose();o.material.dispose()}
-  lit=p?new Set(p.bodies):null;webT=0;if(!p)return;
+  lit=p?.bodies?new Set([...p.bodies,...(p.guests||[]).map(g=>"~"+g.name)]):null;webT=0;if(!p)return;
   for(const e of p.edges){const a=V(...at(e.from,7.2),.45),b=V(...at(e.to,7.2),.45),l=a.distanceTo(b);
     for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.color?e.color:e.hard?"#f0906a":e.minor?"#f0d890":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
       m.userData.o=o;m.renderOrder=5.6;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
@@ -616,9 +616,9 @@ const api={
   stop(){if(run)run.end();active=false;loop++},                          // nothing more is drawn until show()
   // left: the degree to stand exactly at the left, or null for the usual place, with 0° Aries there. cusps: of twelve houses, or null
   sky(list,natal,left=null,cusps=null){spinTo=left??0;levelTo=+(left!==null);furnish(cusps);for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
-    for(const {name,deg,path,small,color,rx=false} of list){let o=signs15.get(name);
+    for(const {name,deg,path,small,color,rx=false,guest=false} of list){let o=signs15.get(name);
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path,rx),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
-        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,rx,size:small?.86:1})}
+        mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,rx,guest,size:small?.86:1});if(guest){mesh.material.opacity=0;mesh.scale.setScalar(.3)}}
       if(o.rx!==rx){o.rx=rx;o.mesh.material.map.dispose();o.mesh.material.map=symbol(path,rx)}
       o.mesh.material.color.set(color?color:natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}upright();moveSky(0);now()},
@@ -629,7 +629,7 @@ const api={
   close(on){near=on;if(on){mouse.a=mouse.b=0;goal.r=whole();goal.x=W/2;goal.y=(H-70)/2}frame();now()},
   zoom(k,x=W/2,y=H/2,direct){if(!near)return;const r=goal.r;goal.r*=k;hold();const f=goal.r/r;goal.x=x-(x-goal.x)*f;goal.y=y-(y-goal.y)*f;hold();if(direct)Object.assign(view,goal);now()},
   pan(x,y){if(!near)return;goal.x+=x;goal.y+=y;hold();Object.assign(view,goal);now()},
-  near(x,y){let best=null,d=Math.max(14,view.r*.075);for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best={body:o.name}}}
+  near(x,y){let best=null,d=Math.max(14,view.r*.075);for(const o of signs15.values()){const p=o.mesh.getWorldPosition(V()).project(cam),e=Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y);if(e<d){d=e;best=o.guest?{guest:o.name.slice(1)}:{body:o.name}}}
     if(best)return best;
     for(const [k,cast,size] of [[S,"Yang",.09],[M,"Yin",.062]])if(k.g.visible){const p=k.g.getWorldPosition(V()).project(cam);if(Math.hypot((p.x+1)*W/2-x,(1-p.y)*H/2-y)<view.r*size)return {cast}}
     // the hexagrams: on the scale the line is told by the degree, among the bars by the height, and on a name it is all six

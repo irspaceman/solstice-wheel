@@ -124,11 +124,13 @@ function writeExpansion(b){
 
 // The transits of a birth chart at one moment, with a journal entry. c: {id, castAt, at, list, shapes, chart, houses, journal}
 function writeTransits(c){
-  const list=a=>a.map(t=>"- "+t).join("\n"), now=sky(new Date(c.at)), room=b=>c.houses?`, in the ${nth(houseOf(now[b],c.houses.cusps))} house`:"";
+  const list=a=>a.map(t=>"- "+t).join("\n"), now=sky(new Date(c.at)), roomOf=x=>c.houses&&x.body?houseOf(now[x.body],c.houses.cusps):0;
+  // under the house each planet is passing through, 1 to 12, as on the page
+  const housed=(all,say)=>[...new Set(all.map(roomOf))].sort((a,b)=>a-b).map(n=>`${n?`### ${nth(n)} house\n\n`:""}${list(all.filter(x=>roomOf(x)===n).map(say))}`).join("\n\n");
   const props={type:"divination-transits",schema_version:1,id:c.id,read_at:c.castAt,short_term:c.list.filter(x=>!isLong(x)).length,long_term:c.list.filter(isLong).length,tags:NOTE_TAGS};
   const part=(title,long)=>{
-    const a=c.list.filter(x=>isLong(x)===long).map(x=>`**${x.body} ${x.aspect} natal ${x.natal}** (${fmt(now[x.body])} to ${fmt(c.chart[x.natal])}${room(x.body)}). ${transitWhen(x,c.at)}`), p=[...c.shapes.chart,...c.shapes.sky].filter(x=>isLong(x)===long).map(x=>`**${x.name}** ${x.text} ${transitWhen(x,c.at)}`);
-    return `## ${title}\n\n${list(a)||"No transits."}${p.length?`\n\n### ${title.replace(" transits","")} patterns\n\n${list(p)}`:""}`};
+    const of=a=>a.filter(x=>isLong(x)===long), say=x=>`${x.aspect?`**${x.body} ${x.aspect} natal ${x.natal}** (${fmt(now[x.body])} to ${fmt(c.chart[x.natal])}).`:`**${x.name}** ${x.text}`} ${transitWhen(x,c.at)}`, above=of(c.shapes.sky);
+    return `## ${title}\n\n${housed(of([...c.list,...c.shapes.chart]),say)||"No transits."}${above.length?`\n\n### In the sky itself\n\n${list(above.map(say))}`:""}`};
   return `${yaml(props)}\n${["# Transit summary",part("Short-term transits",false),part("Long-term transits",true),`## Journal\n\n${c.journal||""}`].join("\n\n")}\n`;
 }
 
