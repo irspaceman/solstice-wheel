@@ -4,7 +4,7 @@ function flatNear(svg,px,py){
   const {x,y}=new DOMPoint(px,py).matrixTransform(m.inverse());let best=null,d=Math.max(6,Math.min(9,16/m.a));
   for(const e of svg.querySelectorAll("[data-hit]")){const [a,b]=e.dataset.at.split(" "),far=Math.hypot(a-x,b-y);if(far<d){d=far;const [kind,name]=e.dataset.hit.split(":");best={[kind]:name}}}
   const r=Math.hypot(x-100,y-100);if(best||r<88||r>134)return best;
-  const deg=mod(Math.atan2(100-y,x-100)*180/Math.PI-180);if(r<100)return {sign:Math.floor(deg/30)%12,deg};
+  const deg=mod(Math.atan2(100-y,x-100)*180/Math.PI-180+ +(svg.dataset.left||0));if(r<100)return {sign:Math.floor(deg/30)%12,deg};
   const arc=mod(deg+90)/5.625, ring=Math.floor(arc);
   return {ring,deg,line:r<106.7?Math.floor((arc-ring)*6)+1:r<120?Math.min(6,Math.max(1,Math.round((r-105.6)/2.2))):null};
 }

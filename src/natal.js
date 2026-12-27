@@ -8,7 +8,7 @@ const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
 // the pages of the review, in the order of their tabs
-const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["path","Nodal Path"],["sky","Sky now"]];
+const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"]];
 const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div>`;
 
 // keeps the choices in step with what has been entered
@@ -18,8 +18,14 @@ function fitNatal(){
   $("nat").value=was;if(!$("nat").value)$("nat").value="all";
   $("natempty").hidden=!!have.length;$("natgo").disabled=!have.length;
 }
-addEventListener("DOMContentLoaded",()=>{$("natform").onsubmit=e=>{e.preventDefault();if(!busy)reviewNatal($("nat").value)}});
+addEventListener("DOMContentLoaded",()=>{$("natform").onsubmit=e=>{e.preventDefault();if(!busy&&mayLeave())reviewNatal($("nat").value)}});
 
+// the houses of the chart by the system chosen, and the degree that stands at the left of the wheel
+const houseSystem=()=>Object.hasOwn(HOUSES,recall("wheelHouses")||"")?recall("wheelHouses"):"placidus";
+const natalHouses=()=>housesOf(natalMap(),houseSystem(),natalLat);
+const leftmost=()=>dial==="natal"?natalMap().Ascendant??null:null;
+// going to another page of the chart lets go of what was written on this one
+const mayLeave=()=>brought?.kind!=="natal"||!$("note").value.trim()||confirm("Leave this page? Anything you wrote here and have not saved will be lost.");
 // pick: one of PAGES, "point:Venus" or "sign:4". again: the chart was edited while it was open, so keep the time and the journal
 function reviewNatal(pick,again=false){
   const map=natalMap(), [kind,v]=pick.split(":"), b={kind:"natal",pick,lines:[],hexagram:null,chosen:null,words:"",place:{spans:[],why:""}};
@@ -89,9 +95,19 @@ function hexagramPage(map){
     ${!shared.length?`<ul class="hexes">${alone.map(e=>heldBy("",e)).join("")}</ul>`:alone.length?fold("alonehex","Held by one placement",few(alone.length,"hexagram","hexagrams"),`<ul class="hexes">${alone.map(e=>heldBy("",e)).join("")}</ul>`):""}</section>
     <section><h2>What they become</h2><p>Where the rest of your chart moves a placement’s lines, its hexagram becomes another. This stays the same for life.</p>${next.length?`<ul class="hexes">${next.map(({h,on})=>hexagram(on.length>1?`${on.length} placements become`:"",h,[],`${on.map(x=>`<small>${placeLink(x.name)}, from ${x.from}, ${names[x.from-1]}, as ${x.lines.length>1?"lines":"line"} ${join(x.lines)} ${x.lines.length>1?"move":"moves"}</small>`).join("")}${rest.some(e=>e.h.n===h.n)?"<small>Also held in your chart</small>":""}`)).join("")}</ul>`:""}${still.length?`<p>Still: ${join(still.map(placeLink))}.</p>`:""}</section>`;
 }
+function housePage(map){
+  const h=natalHouses(), on=houseSystem(), choose=`<label>House system<select id="system">${Object.entries(HOUSES).map(([k,[name]])=>`<option value="${k}"${k===on?" selected":""}>${name}</option>`).join("")}</select><small>${HOUSES[on][1]}</small></label>`;
+  const open="Open “Enter your placements” from the cube", need=map.Ascendant==null?`Houses are counted from the Ascendant, which is not entered yet. ${open} and add your birth date, time and birthplace, or type the Ascendant and Midheaven if you know them.`:`${HOUSES[on][0]} houses also need the Midheaven. ${open} to add it, or choose Whole sign or Equal.`;
+  if(!h)return `<section id="houses"><h2>Houses</h2>${choose}<p>${need}</p></section>`;
+  const stood=h.system===h.asked?"":`<p>${HOUSES[h.asked][0]} houses cannot be worked out for this chart${h.lat===null?", as its Ascendant and Midheaven alone do not tell how far north it was drawn for. Entering the birthplace may help":": so near a pole, some degrees never rise"}. These are ${HOUSES[h.system][0]} houses instead.</p>`;
+  const corner={0:", the Ascendant",3:", the lowest point",6:", the Descendant",9:", the Midheaven"}, rx=natalRetro(), who=Object.keys(map).filter(n=>n!=="Ascendant"&&n!=="Midheaven");
+  return `<section id="houses"><h2>Houses</h2>${choose}${stood}<p>On the wheel, the Ascendant stands at the left. Lines mark where each house begins, and the numbers near the middle name them.</p>
+    ${h.cusps.map((c,i)=>{const here=who.filter(n=>houseOf(map[n],h.cusps)===i+1).sort((a,b)=>mod(map[a]-c)-mod(map[b]-c));return `<div class="house"><h3>${nth(i+1)} house${["whole","equal"].includes(h.system)?"":corner[i]||""}</h3><p><small>From ${fmt(c)}. ${THEMES[i][0].toUpperCase()+THEMES[i].slice(1)}.</small></p>${here.length?`<ul class="plain">${here.map(n=>`<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(map[n])}${rxTag(rx.has(n))}</span></li>`).join("")}</ul>`:""}</div>`}).join("")}
+    <p><small>An empty house is not a gap in your life. Look to the sign it begins in, and the planet that rules that sign.</small></p></section>`;
+}
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){
-  const rx=natalRetro(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
+  const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&n!=="Ascendant"&&n!=="Midheaven"?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
   return `<section><h2>Placements</h2><p>Choose one to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p>${GROUPS.map(([t,who])=>[t,who.filter(n=>map[n]!=null)]).filter(g=>g[1].length).map(([t,who])=>`<h3>${t}</h3><ul class="plain">${who.map(row).join("")}</ul>`).join("")}</section>`;
 }
 function skyPage(map){
@@ -102,6 +118,5 @@ function skyPage(map){
 }
 function showChart(){
   const map=natalMap(), page=brought.page, any=Object.keys(map).length;
-  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage}[page](map):""}`;
-  $("journalbox").hidden=true;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");
-}
+  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage,houses:housePage}[page](map):""}`;
+  $("journalbox").hidden=true;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");}

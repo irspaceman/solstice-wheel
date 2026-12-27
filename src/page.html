@@ -135,9 +135,11 @@
     </form>
   <details id="chart"><summary>Your placements<small id="chartis"></small></summary>
     <p>Add this first if you would like it included. Every reading, cast or brought, is then checked against it. It stays on this device.</p>
-    <p>Type positions like <b>15 Leo 30</b>, with <b>Rx</b> after a planet that is retrograde: <b>15 Leo 30 Rx</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids, Lilith and the lunar nodes, with retrogrades marked; add Ascendant and Midheaven yourself. The nodes are opposite each other, so typing one fills in the other.</p>
+    <p>Type positions like <b>15 Leo 30</b>, with <b>Rx</b> after a planet that is retrograde: <b>15 Leo 30 Rx</b>. Or enter your birth moment in <b>UTC</b> to fill in the planets, Chiron, the asteroids, Lilith and the lunar nodes, with retrogrades marked. With your birthplace it fills in the Ascendant and Midheaven too; without it, type them yourself if you know them. The nodes are opposite each other, so typing one fills in the other.</p>
     <label>Birth date and time in UTC<input id="born" type="datetime-local"></label>
+    <label>Birthplace, as latitude and longitude (optional)<input id="birthplace" autocomplete="off" placeholder="47.61 N, 122.33 W"><small>For the Ascendant, Midheaven and houses. Online maps show both numbers for any place you choose.</small></label>
     <button id="fill" type="button">Fill planets</button>
+    <p id="birthsaid" role="status"></p>
     <div class="grid" id="natal"></div>
     <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
   </details>
@@ -223,6 +225,7 @@
 <script src="yaml.min.js"></script>
 <script src="asteroids.js"></script>
 <script src="core.js"></script>
+<script src="houses.js"></script>
 <script src="deck.js"></script>
 <script src="note.js"></script>
 <script src="patterns.js"></script>

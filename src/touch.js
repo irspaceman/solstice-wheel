@@ -83,7 +83,7 @@ function glow(){
   glowing=null;                                         // the 3D wheel may still be lit from before
   for(const svg of document.querySelectorAll("svg.flat")){
     svg.querySelectorAll(".toward").forEach(e=>e.remove());svg.querySelectorAll(".gua.glow").forEach(e=>e.classList.remove("glow"));
-    const at=(d,r)=>{const t=(180+d)*Math.PI/180;return `${100+r*Math.cos(t)} ${100-r*Math.sin(t)}`};
+    const at=(d,r)=>{const t=(180+d-(svg.dataset.left||0))*Math.PI/180;return `${100+r*Math.cos(t)} ${100-r*Math.sin(t)}`};
     for(const {n,color,from} of list){const g=svg.querySelector(`.gua[data-n="${n}"]`);if(!g)continue;
       g.classList.add("glow");g.style.setProperty("--glow",color);
       if(from!=null)g.insertAdjacentHTML("beforebegin",`<path class="toward" d="M${at(from,88)}L${at(+g.dataset.mid,100)}" stroke="${color}" stroke-dasharray="3 2"/>`)}

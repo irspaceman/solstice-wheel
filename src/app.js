@@ -89,7 +89,7 @@ function middlePart(s,m){
 }
 $("out").onclick=e=>{
   const word=e.target.closest("[data-rephrase]");if(word){const b=word.closest("[data-phrase]"), h=document.createElement("div");h.innerHTML=phrasePart(+b.dataset.phrase,true);const n=h.firstElementChild;b.replaceWith(n);n.querySelector("input").focus();return}
-  const born=e.target.closest("[data-natal]");if(born&&!busy)return reviewNatal(born.dataset.natal);
+  const born=e.target.closest("[data-natal]");if(born&&!busy)return mayLeave()&&reviewNatal(born.dataset.natal);
   const pick=e.target.closest("[data-shape]");if(pick&&!busy)return toggleShape(pick);
   const b=e.target.closest("#mid,#later");if(!b||busy||sun==null||moon==null)return;
   if(b.id==="mid")midpoint=true;else resulting=!resulting;
@@ -110,8 +110,8 @@ function hexRing(p,resting){
       const {line}=seat(x.d), a=h.from+(line-1)*LINE;return `<g stroke="${x.color}"><path d="${wedge(a,a+LINE,101,105)}" fill="${x.color}" fill-opacity=".35" stroke="none"/><path class="bars lit" d="${bar(h,line)}"/><path stroke-width=".5" d="M${n(p(x.d,100))}L${n(p(x.d,105.6))}"/></g>`}).join("")}</g>`}).join("");
 }
 // the scale's numbers and the hexagrams' names, each turned to read outward, or inward on the lower half
-function hexNames(p){
-  const put=(d,r,what)=>{const t=mod(180+d);return `<g transform="translate(${p(d,r).map(x=>x.toFixed(2)).join(" ")}) rotate(${(t>180?270:90)-t}) scale(.1)">${what}</g>`};
+function hexNames(p,left){
+  const put=(d,r,what)=>{const t=mod(180+d-left);return `<g transform="translate(${p(d,r).map(x=>x.toFixed(2)).join(" ")}) rotate(${(t>180?270:90)-t}) scale(.1)">${what}</g>`};
   return `<g class="fine">${HEX_RING.map(h=>{
     const rows=[];for(const w of names[h.n-1].split(" "))rows.length&&(rows.at(-1)+" "+w).length<14?rows[rows.length-1]+=" "+w:rows.push(w);
     return put(h.from+2.8125,127,`<text y="-18" font-size="44">${h.n}</text>${rows.map((w,i)=>`<text y="${8+i*20}" font-size="19">${w}</text>`).join("")}`)
@@ -120,9 +120,10 @@ function hexNames(p){
 // flat wheel, for the still view and for devices without 3D
 // fine: with the numbers and names that only a close view has room for
 function flatWheel(a,b,now=null,shown=null,fine=false){
-  const p=(d,r)=>{const t=(180+d)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
+  const left=now&&leftmost()||0, rooms=now&&dial==="natal"&&natalHouses(), p=(d,r)=>{const t=(180+d-left)*Math.PI/180;return [100+r*Math.cos(t),100-r*Math.sin(t)]};
   let g="", signs="";                                                    // the symbols go in last, above every line
   for(let k=0;k<12;k++){const [x,y]=p(k*30,99),[u,w]=p(k*30,88);g+=`<text class="glyph" style="font-size:7.5px" transform="translate(${p(k*30+15,93.5).join(" ")})">${String.fromCodePoint(0x2648+k)}\uFE0E</text><line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="currentColor"/>`}
+  if(rooms)rooms.cusps.forEach((c,i)=>{const [x,y]=p(c,88),[u,w]=p(c,24),[s,t]=p(c+mod(rooms.cusps[(i+1)%12]-c)/2,19);g+=`<path class="cusp${i%3?"":" angle"}" d="M${x} ${y}L${u} ${w}"/><text class="room" x="${s}" y="${t+1.8}">${i+1}</text>`});
   if(now){
     const seats=[], rx=retroOn(), given=leaning?gives(now):null, tint={yin:"var(--moon)",yang:"var(--sun)"};
     for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
@@ -133,7 +134,7 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
   }
   const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
   const resting=[...points.filter(n=>now?.[n]!=null).map(n=>({name:n,d:now[n],color:"#fff1d6"})),...[["Yang",a,"var(--sun)"],["Yin",b,"var(--moon)"]].filter(x=>x[1]!=null).map(([w,d,color])=>({name:w+" cast",d,color}))];
-  return `<svg class="flat" id="flat" viewBox="-22 -22 244 244" role="img" aria-label="${esc(`Wheel ringed by the 64 hexagrams${a==null?"":`. Yang cast on ${restsOn(a).text}`}${b==null?"":`. Yin cast on ${restsOn(b).text}`}`)}">${hexRing(p,resting)}<circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)","Yang")}${dot(b,"var(--moon)","Yin")}${signs}${fine?hexNames(p):""}</svg>`;
+  return `<svg class="flat" id="flat" data-left="${left}" viewBox="-22 -22 244 244" role="img" aria-label="${esc(`Wheel ringed by the 64 hexagrams${a==null?"":`. Yang cast on ${restsOn(a).text}`}${b==null?"":`. Yin cast on ${restsOn(b).text}`}`)}">${hexRing(p,resting)}<circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)","Yang")}${dot(b,"var(--moon)","Yin")}${signs}${fine?hexNames(p,left):""}</svg>`;
 }
 
 /* ---------- Degree symbols ---------- */
@@ -165,6 +166,7 @@ $("phrasesfile").onclick=()=>$("phrasesin").click();
 $("phrasesin").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>4e6)return $("phrasesmsg").textContent="That file is too large to be a list of phrases.";addPhrases(await f.text())};
 $("phrasesclear").onclick=()=>{if(confirm("Remove every degree symbol from this device?")){keepPhrases({});$("phrasesmsg").textContent="Removed."}};
 $("out").addEventListener("change",e=>{
+  if(e.target.id==="system"){remember("wheelHouses",e.target.value);$("houses").outerHTML=housePage(natalMap());dress();return $("system").focus({preventScroll:true})}
   if(e.target.id!=="patorb")return;
   const v=e.target.value.trim(), n=v===""?null:Math.min(10,Math.max(.1,+v||.1));
   remember("wheelPatternOrb",n===null?"":String(n));
@@ -181,7 +183,8 @@ $("out").addEventListener("submit",e=>{
 
 $("natal").innerHTML=points.map(n=>`<label>${n}<input data-p="${n}" autocomplete="off"></label>`).join("");
 const fields=[...document.querySelectorAll("[data-p]")];
-const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value,rx:1}));chartState()};
+let natalLat=null;                                      // how far north the birthplace is, once given. It only makes the houses finer: see houses.js
+const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value,lat:natalLat,rx:1}));chartState()};
 // A chart from before retrogrades were marked: its placements fit only one moment, and that tells which they were. The moment itself is not kept.
 function markRetro(){
   if(fields.some(f=>saysRetro(f.value)))return;
@@ -196,13 +199,16 @@ function chartState(){
 }
 try{const v=JSON.parse(recall("wheelChart"));
   // charts saved before the asteroids were a plain list: the first twelve fields in order, then the orb
-  if(v){const old=Array.isArray(v);fields.forEach((f,i)=>f.value=(old?i<12&&v[i]:v.places[f.dataset.p])||"");$("orb").value=(old?v[12]:v.orb)||5;if(!v.rx){markRetro();saveChart()}}
+  if(v){const old=Array.isArray(v);fields.forEach((f,i)=>f.value=(old?i<12&&v[i]:v.places[f.dataset.p])||"");$("orb").value=(old?v[12]:v.orb)||5;natalLat=typeof v.lat==="number"?v.lat:null;if(!v.rx){markRetro();saveChart()}}
 }catch(e){}
 chartState();
 $("fill").onclick=()=>{
   if(!$("born").value)return $("born").focus();
+  const where=$("birthplace").value.trim(), spot=parsePlace(where);
+  $("birthsaid").textContent=where&&!spot?"The birthplace could not be read, so the Ascendant and Midheaven were left as they were. Type it like 47.61 N, 122.33 W.":"";
   const k=sky(new Date($("born").value+"Z"));
   const rx=retrogrades(new Date($("born").value+"Z"));
+  if(spot){Object.assign(k,angles(new Date($("born").value+"Z"),spot.lat,spot.lon));natalLat=spot.lat}
   fields.forEach(f=>{const n=f.dataset.p;if(k[n]!=null)f.value=fmt(k[n])+(rx.has(n)?" Rx":"")});
   saveChart();again();
 };
@@ -267,7 +273,7 @@ function dress(){
   if(dial==="natal"&&!natalChart().chart.length){dial="sky";if(shape?.who.includes("@"))shape=null}
   const map=onWheel(), p=drawn(), all=leaning?gives(map):null, rx=retroOn();
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
-  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),dial==="natal");
+  if(window.World)World.sky(points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
   drawLines(p);
   for(const b of document.querySelectorAll(".leaning"))b.setAttribute("aria-pressed",leaning);
   document.querySelector(".quiet.leaning").textContent=leaning?"Hide yin and yang":"Show yin and yang";
@@ -476,7 +482,7 @@ $("ob").onclick=async()=>{
 };
 
 /* a copy of the setup, to a note and back */
-const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),hemisphere:hemisphere(),rulers:$("rulers").value,
+const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),houses:houseSystem(),latitude:natalLat,hemisphere:hemisphere(),rulers:$("rulers").value,
   vault:$("vault").value.trim(),folder:vaultFolder(),months:$("months").value,phrases:PHRASES});
 const setupSay=t=>$("setupsaid").textContent=t, setupName=()=>`Solstice Wheel setup ${localTime(new Date()).slice(0,10)}`;
 $("setupob").onclick=async()=>{
@@ -498,7 +504,8 @@ function loadSetup(s){
   const chartNew=s.places&&fields.some(f=>f.value.trim()!==(s.places[f.dataset.p]||"")), saidNew=s.phrases&&JSON.stringify(s.phrases)!==JSON.stringify(now.phrases);
   const lost=[chartNew&&had?count(had,"placement"):"",saidNew&&held?count(held,"degree symbol"):""].filter(Boolean);
   if(lost.length&&!confirm(`This replaces the ${join(lost)} you have here with those in the note. Continue?`))return setupSay("Nothing was changed.");
-  if(s.places){for(const f of fields)f.value=s.places[f.dataset.p]||"";markRetro()}
+  if(s.places){for(const f of fields)f.value=s.places[f.dataset.p]||"";natalLat=s.latitude??null;markRetro()}
+  if(s.houses)remember("wheelHouses",s.houses);
   if(s.orb!==undefined)$("orb").value=s.orb;
   if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
   if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}

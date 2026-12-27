@@ -113,9 +113,10 @@ function engrave(){                                                    // waits 
         for(const w of names[h.n-1].split(" ")){const t=rows.length?rows.at(-1)+" "+w:w;if(rows.length&&k.measureText(t).width<=240)rows[rows.length-1]=t;else rows.push(w)}
         rows.forEach((t,j)=>k.fillText(t,x,y+112+j*34,244));k.font='500 72px Jost,sans-serif';k.fillText(h.n,x,y+70)});
       k.font='500 104px Jost,sans-serif';six.forEach(l=>k.fillText(l,l*128-64,1536+100))},true);
-    const low=g=>Math.sin(rad(180+g))<0, v=y=>1-y/2048;                // turned upright on the lower half
-    gua.fine.push(plateMesh([...HEX_RING.map((h,i)=>{const g=h.from+2.8125,x=(i%8)/8,y=(i>>3)*192;return {g,r:12.4,w:.98,h:.735,color:"#e6dcc8",flip:low(g),uv:[x,v(y+192),x+.125,v(y)]}}),
-      ...HEX_RING.flatMap(h=>six.map(l=>{const g=h.from+(l-.5)*LINE;return {g,r:10.36,w:.15,h:.15,color:"#e6dcc8",flip:low(g),uv:[(l-1)/16,v(1664),l/16,v(1536)]}}))],8,{alphaMap:map}));
+    const low=g=>Math.sin(rad(180+g-spinTo))<0, v=y=>1-y/2048;         // turned upright on the lower half
+    const words=()=>[...HEX_RING.map((h,i)=>{const g=h.from+2.8125,x=(i%8)/8,y=(i>>3)*192;return {g,r:12.4,w:.98,h:.735,color:"#e6dcc8",flip:low(g),uv:[x,v(y+192),x+.125,v(y)]}}),
+      ...HEX_RING.flatMap(h=>six.map(l=>{const g=h.from+(l-.5)*LINE;return {g,r:10.36,w:.15,h:.15,color:"#e6dcc8",flip:low(g),uv:[(l-1)/16,v(1664),l/16,v(1536)]}}))], mesh=plateMesh(words(),8,{alphaMap:map});gua.fine.push(mesh);
+    gua.reletter=()=>{mesh.geometry.dispose();mesh.geometry=plates(words())};
     now()};
   document.fonts.load("500 32px Jost").then(letter,letter);
 }
@@ -149,6 +150,19 @@ function weave(p){
   for(const e of p.edges){const a=V(...at(e.from,7.2),.45),b=V(...at(e.to,7.2),.45),l=a.distanceTo(b);
     for(const [w,o] of [[.09,.95],[.7,.3]]){const m=new T.Mesh(new T.PlaneGeometry(l,w),new T.MeshBasicMaterial({color:e.color?e.color:e.hard?"#f0906a":e.minor?"#f0d890":"#8fe0d6",transparent:true,opacity:0,depthWrite:false,fog:false,alphaMap:w>.1?soften:null}));
       m.userData.o=o;m.renderOrder=5.6;m.position.copy(a).lerp(b,.5);m.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);web.add(m)}}
+}
+// the houses of a birth chart: a faint line at each cusp, brighter at the four angles, and a number near the middle
+const rooms=new T.Group(),numerals=[];wheel.add(rooms);let roomsOf="";
+function furnish(cusps){
+  const key=cusps?cusps.map(c=>c.toFixed(3)).join():"";if(key===roomsOf)return;roomsOf=key;
+  for(const o of [...rooms.children]){rooms.remove(o);o.geometry.dispose();o.material.dispose()}
+  if(!cusps)return;
+  for(const main of [true,false]){const l=new T.LineSegments(new T.BufferGeometry().setFromPoints(cusps.flatMap((c,i)=>i%3===0===main?[V(...at(c,1.25),.3),V(...at(c,7.3),.3)]:[])),new T.LineBasicMaterial({color:main?"#e9d9b4":"#a79fc4",transparent:true,opacity:main?.75:.42,depthWrite:false,fog:false}));l.renderOrder=5.4;l.frustumCulled=false;rooms.add(l)}
+  cusps.forEach((c,i)=>{
+    const map=numerals[i]??=paint(128,128,k=>{k.font="500 84px Jost,sans-serif";k.textAlign="center";k.textBaseline="middle";k.shadowColor="#000";k.shadowBlur=14;k.lineWidth=8;k.strokeStyle="#000c";k.strokeText(i+1,64,68);k.fillStyle="#fff";k.fillText(i+1,64,68)});
+    const m=new T.Mesh(new T.PlaneGeometry(.75,.75),new T.MeshBasicMaterial({map,color:"#d8cfe6",transparent:true,depthWrite:false,fog:false}));m.renderOrder=5.5;m.userData.n=i+1;
+    m.position.set(...at(c+((cusps[(i+1)%12]-c+360)%360)/2,1.75),.35);rooms.add(m)});
+  upright();
 }
 const showWeb=()=>web.children.forEach(m=>{m.material.opacity=m.userData.o*webT});
 
@@ -527,7 +541,14 @@ let W=1,H=1;const view={x:0,y:0,r:100},goal={...view},box=id=>document.getElemen
 // close view: the wheel fills the window, turned to face you, and can be enlarged and moved
 let near=false,facing=0;const NEAREST=9,whole=()=>Math.min(W,H-90)*.47*10.05/RIM;   // r is the stone's edge; the hexagrams reach RIM
 function hold(){goal.r=Math.min(Math.max(goal.r,whole()),whole()*NEAREST);const far=(goal.r-whole())*1.4,mx=W/2,my=(H-70)/2;goal.x=Math.min(Math.max(goal.x,mx-far),mx+far);goal.y=Math.min(Math.max(goal.y,my-far),my+far)}
-function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;wheel.rotation.set(x*k,y*k,z*k);wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert();reshade()}
+// The degree at the wheel's left: 0° Aries, or the Ascendant of a birth chart. The whole wheel turns to bring it there; symbols and carvings stay upright.
+// level: how far the tilt each place gives the wheel is taken out, so that the Ascendant is seen exactly at the left.
+let spin=0,spinTo=0,level=0,levelTo=0;const turning=()=>spin!==spinTo||level!==levelTo;
+function upright(){
+  for(const o of signs15.values())o.mesh.rotation.z=rad(spin);for(const m of rooms.children)if(m.userData.n)m.rotation.z=rad(spin);
+  for(const g of glyphs)for(const k of ["map","alphaMap","bumpMap","emissiveMap"]){const t=g.material[k];t.center.set(.5,.5);t.rotation=rad(spin)}
+}
+function face(){const k=1-.8*soft(facing),[x,y,z]=sets[v].turn;const even=-Math.atan(Math.sin(y*k)*Math.tan(x*k));wheel.rotation.set(x*k,y*k,z*k+(even-z*k)*level-rad(spin));wheel.updateMatrixWorld(true);inv.value.copy(wheel.matrixWorld).invert();reshade()}
 function frame(snap){
   // only for a window of another size: this throws the whole picture away and makes a new one, which can hold up the graphics driver
   if(W!==innerWidth||H!==innerHeight){W=innerWidth;H=innerHeight;gl.setSize(W,H,false);cam.aspect=W/H}
@@ -568,6 +589,7 @@ function step(dt){
   if(run){run.t=Math.min(1,run.t+dt/3.1);for(const [k,a,span] of run.legs)place(k,(a+span*ease(run.t))%360);join();if(run.t>=1)run.end()}
   const k=1-Math.exp(-dt*2.6),q=near?1-Math.exp(-dt*9):k;for(const n in goal)view[n]+=(goal[n]-view[n])*q;
   if(facing!==+near){facing=near?Math.min(1,facing+dt/1.1):Math.max(0,facing-dt/1.1);face()}
+  if(turning()){const far=(spinTo-spin+540)%360-180, more=levelTo-level;if(Math.abs(far)<.02&&Math.abs(more)<.002){spin=spinTo;level=levelTo;gua?.reletter?.()}else{spin=(spin+far*k+360)%360;level+=more*k}upright();face()}
   moveSky(k);if(web.children.length&&webT<1){webT=Math.min(1,webT+dt/.9);showWeb()}
   mouse.x+=(mouse.a-mouse.x)*k;mouse.y+=(mouse.b-mouse.y)*k;
   mists.forEach((m,i)=>m.offset.x+=dt*(.0011-.0002*i));
@@ -580,7 +602,7 @@ const covered=()=>W<900&&!near&&scrollY>H*.95;                         // on a p
 let loop=0;                                                            // only the newest loop may draw
 // At rest only mist, cloud and stars drift, too slowly for anyone to see the difference at 20 frames a second. Anything else is drawn every frame.
 const REST=48;let drawn=0,busyTill=0;
-const moving=()=>run||mixT<1||facing!==+near||web.children.length&&webT<1||["x","y","r"].some(n=>Math.abs(goal[n]-view[n])>.05)||Math.abs(mouse.a-mouse.x)+Math.abs(mouse.b-mouse.y)>.0005
+const moving=()=>run||mixT<1||turning()||facing!==+near||web.children.length&&webT<1||["x","y","r"].some(n=>Math.abs(goal[n]-view[n])>.05)||Math.abs(mouse.a-mouse.x)+Math.abs(mouse.b-mouse.y)>.0005
   ||[...signs15.values()].some(o=>Math.abs((o.deg-o.g+540)%360-180)>.01||Math.abs(o.goal-o.r)>.002||Math.abs((!lit||lit.has(o.name)||over===o.name?1:.6)-o.mesh.material.opacity)>.004||Math.abs(o.size*(over===o.name?1.4:1)-o.mesh.scale.x)>.002);
 function tick(now,mine){
   if(!active||still.matches||mine!==loop)return;
@@ -589,16 +611,17 @@ function tick(now,mine){
   if(!covered()&&(now<busyTill||now-drawn>=REST-2)){draw();drawn=now}
   requestAnimationFrame(t=>tick(t,mine))}
 function start(){const mine=++loop;if(still.matches){mixT=1;blend(1);frame(true);draw()}else requestAnimationFrame(t=>{last=t;tick(t,mine)})}
-const now=()=>{if(active&&still.matches){facing=+near;face();webT=1;showWeb();moveSky(1);Object.assign(view,goal);draw()}};   // without motion, go straight to the result
+const now=()=>{if(active&&still.matches){facing=+near;if(turning()){spin=spinTo;level=levelTo;gua?.reletter?.()}upright();face();webT=1;showWeb();moveSky(1);Object.assign(view,goal);draw()}};   // without motion, go straight to the result
 const api={
   stop(){if(run)run.end();active=false;loop++},                          // nothing more is drawn until show()
-  sky(list,natal){for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
+  // left: the degree to stand exactly at the left, or null for the usual place, with 0° Aries there. cusps: of twelve houses, or null
+  sky(list,natal,left=null,cusps=null){spinTo=left??0;levelTo=+(left!==null);furnish(cusps);for(const [n,o] of signs15)if(!list.some(x=>x.name===n)){wheel.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.dispose();signs15.delete(n)}
     for(const {name,deg,path,small,color,rx=false} of list){let o=signs15.get(name);
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path,rx),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
         mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,rx,size:small?.86:1})}
       if(o.rx!==rx){o.rx=rx;o.mesh.material.map.dispose();o.mesh.material.map=symbol(path,rx)}
       o.mesh.material.color.set(color?color:natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
-    if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}moveSky(0);now()},
+    if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}upright();moveSky(0);now()},
   pattern(p){weave(p);now()},
   glow(list){shine(list);now()},
   where(n){const h=HEX_RING.find(x=>x.n===n),p=wheel.localToWorld(V(...at(h.from+2.8125,FOOT+.5),FACE)).project(cam);return [(p.x+1)*W/2,(1-p.y)*H/2]},
