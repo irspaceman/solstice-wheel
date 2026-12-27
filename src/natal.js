@@ -8,7 +8,7 @@ const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
 // the pages of the review, in the order of their tabs
-const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"]];
+const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"],["transits","Transits"]];
 const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div>`;
 
 // keeps the choices in step with what has been entered
@@ -105,6 +105,25 @@ function housePage(map){
     ${h.cusps.map((c,i)=>{const here=who.filter(n=>houseOf(map[n],h.cusps)===i+1).sort((a,b)=>mod(map[a]-c)-mod(map[b]-c));return `<div class="house"><h3>${nth(i+1)} house${["whole","equal"].includes(h.system)?"":corner[i]||""}</h3><p><small>From ${fmt(c)}. ${THEMES[i][0].toUpperCase()+THEMES[i].slice(1)}.</small></p>${here.length?`<ul class="plain">${here.map(n=>`<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(map[n])}${rxTag(rx.has(n))}</span></li>`).join("")}</ul>`:""}</div>`}).join("")}
     <p><small>An empty house is not a gap in your life. Look to the sign it begins in, and the planet that rules that sign.</small></p></section>`;
 }
+// The transits are worked out once for each moment and chart, as the note is written again with every key pressed
+let summed=null;
+function transitSums(){
+  const map=natalMap(), key=+stamp+JSON.stringify(map);
+  if(summed?.key!==key)summed={key,at:+stamp,list:transitsOf(map,stamp),shapes:transitPatterns(map,stamp)};
+  return summed;
+}
+const transitNote=()=>({id,castAt:localTime(stamp),...transitSums(),chart:natalMap(),houses:natalHouses(),journal:$("note").value});
+function transitPage(){
+  const {at,list,shapes}=transitSums(), houses=natalHouses(), map=natalMap();
+  const one=x=>`<li class="with">${icon(x.body)}<span><b>${theBody(x.body).replace(/^t/,"T")} ${x.aspect} your ${placeLink(x.natal)}</b>${houses?`, in your ${nth(houseOf(sky(stamp)[x.body],houses.cusps))} house`:""}<small class="change">${transitWhen(x,at)}</small></span></li>`;
+  const shape=p=>`<p class="shape"><b>${p.name}</b> ${p.text}<small class="change">${transitWhen(p,at)}</small></p>`;
+  const part=(title,note,long)=>{const a=list.filter(x=>isLong(x)===long), c=shapes.chart.filter(x=>isLong(x)===long), s=shapes.sky.filter(x=>isLong(x)===long);
+    return `<section><h2>${title}</h2><p><small>${note}</small></p><h3>Transits</h3>${a.length?`<ul class="plain transits">${a.map(one).join("")}</ul>`:"<p>None now.</p>"}
+      ${c.length?`<h3>Patterns with your chart</h3>${c.map(shape).join("")}`:""}${s.length?`<h3>Patterns in the sky itself</h3>${s.map(shape).join("")}`:""}${c.length+s.length?"":"<p>No patterns now.</p>"}</section>`};
+  return `<section><h2>Transit summary</h2><p>What the sky touches in your chart now, and for how long. Those that end soonest come first.</p></section>
+    ${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}
+    <section><p><small>Transits are within ${TRANSIT_ORB}°, and patterns within ${TRANSIT_SHAPE_ORB}°. Dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest. If you save this, the note will include these parts of your birth chart.</small></p></section>`;
+}
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){
   const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&n!=="Ascendant"&&n!=="Midheaven"?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
@@ -118,5 +137,6 @@ function skyPage(map){
 }
 function showChart(){
   const map=natalMap(), page=brought.page, any=Object.keys(map).length;
-  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage,houses:housePage}[page](map):""}`;
-  $("journalbox").hidden=true;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");}
+  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
+  $("journalbox").hidden=page!=="transits"||!any;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");if(page==="transits"&&any)refreshFile();
+}

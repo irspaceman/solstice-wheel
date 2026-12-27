@@ -439,7 +439,7 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bm").click()};
 
 const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),hemisphere:hemisphere(),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
   transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),stars:notes.filter(l=>l.kind==="star").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
-const markdown=()=>brought?writeExpansion(expansion()):writeNote(cast()), fileName=()=>noteName(brought?{...expansion(),title:brought.original}:cast()), folders=()=>noteFolders(localTime(stamp),$("months").value);
+const markdown=()=>brought?.whole?writeTransits(transitNote()):brought?writeExpansion(expansion()):writeNote(cast()), fileName=()=>noteName(brought?{...expansion(),title:brought.whole?"Transit summary":brought.original,question:brought.whole?"":$("q").value.trim()}:cast()), folders=()=>noteFolders(localTime(stamp),$("months").value);
 const say=t=>$("done").textContent=t;
 
 // 1. A real download link, so right-click > "Save Link As" offers any folder in every browser.

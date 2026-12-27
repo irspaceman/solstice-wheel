@@ -383,7 +383,7 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .flat .room{font:500 5px Jost,sans-serif;text-anchor:middle;fill:#d8cfe6}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) :is(.cusp,.cusp.angle){stroke:color-mix(in srgb,var(--line) 60%,var(--paper))}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) .room{fill:currentColor}
-.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}
+.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}.transits li{padding:.4rem 0}.transits .change,.shape .change{display:block;margin-top:.15rem}
 </style>
 <body>
 <canvas id="world" role="img"></canvas>
@@ -5914,9 +5914,10 @@ function onOrbit(a,e,I,anomaly,p,O){
   const u=x*cos(p)-y*sin(p), v=x*sin(p)+y*cos(p);
   return [u*cos(O)-v*sin(O)*cos(I), u*sin(O)+v*cos(O)*cos(I)];
 }
-function sky(date){
+// who: only these, where many moments are asked for
+function sky(date,who=bodies){
   const T=(date/864e5+2440587.5-2451545)/36525, E=helio("Earth",T), out={};
-  for(const n of bodies){
+  for(const n of who){
     if(n==="Moon"){
       const M=134.963+477198.868*T,D=297.850+445267.112*T;
       out[n]=mod(218.316+481267.881*T+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(357.529+35999.05*T)-.114*sin(2*(93.272+483202.018*T)));
@@ -6036,11 +6037,11 @@ const patternLines=(d,now)=>patternsAt(d,now).map(p=>p.words??`${p.name} with ${
 // Every pattern in a birth chart, once each. orb: how close every aspect in it must be, for all placements alike; without one, 3.5°.
 // Placements that could stand in for each other at one corner share it: [["Sun","Mercury"],["Mars"],["Pluto"]].
 const chartPatterns=(chart,orb=null)=>shapesIn(chart,PATTERNS,orb);
-// large: which of PATTERNS to look for beside the minor ones. must: a placement every pattern has to include
-function shapesIn(chart,large,orb=null,must=null){
+// large and small: which patterns to look for, of PATTERNS and of the minor ones. must: a placement every pattern has to include
+function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   const all=Object.keys(chart), seen=new Set;
   let found=[];
-  for(const [name,shapes,meaning,own] of [...large,...MINOR_PATTERNS.map(([n,s,m,o])=>[n,[s],m,o])])for(const shape of shapes)for(const from of all){
+  for(const [name,shapes,meaning,own] of [...large,...small.map(([n,s,m,o])=>[n,[s],m,o])])for(const shape of shapes)for(const from of all){
     const corners=[0,...shape], limit=own?orb===null?own.orb:Math.min(orb,own.most):orb??LINE_ORB, near=(a,b,c)=>gap(chart[b]-chart[a],c)<=limit+1e-9;
     (function fill(who){
       if(who.length<corners.length){for(const n of all)if(!who.includes(n)&&who.every((w,i)=>near(w,n,corners[who.length]-corners[i])))fill([...who,n]);return}
@@ -6561,6 +6562,16 @@ function writeExpansion(b){
   return yaml(props)+"\n"+parts.join("\n\n")+"\n";
 }
 
+// The transits of a birth chart at one moment, with a journal entry. c: {id, castAt, at, list, shapes, chart, houses, journal}
+function writeTransits(c){
+  const list=a=>a.map(t=>"- "+t).join("\n"), now=sky(new Date(c.at)), room=b=>c.houses?`, in the ${nth(houseOf(now[b],c.houses.cusps))} house`:"";
+  const props={type:"divination-transits",schema_version:1,id:c.id,read_at:c.castAt,short_term:c.list.filter(x=>!isLong(x)).length,long_term:c.list.filter(isLong).length,tags:NOTE_TAGS};
+  const part=(title,long)=>{
+    const a=c.list.filter(x=>isLong(x)===long).map(x=>`**${x.body} ${x.aspect} natal ${x.natal}** (${fmt(now[x.body])} to ${fmt(c.chart[x.natal])}${room(x.body)}). ${transitWhen(x,c.at)}`), p=[...c.shapes.chart,...c.shapes.sky].filter(x=>isLong(x)===long).map(x=>`**${x.name}** ${x.text} ${transitWhen(x,c.at)}`);
+    return `## ${title}\n\n${list(a)||"No transits."}${p.length?`\n\n### ${title.replace(" transits","")} patterns\n\n${list(p)}`:""}`};
+  return `${yaml(props)}\n${["# Transit summary",part("Short-term transits",false),part("Long-term transits",true),`## Journal\n\n${c.journal||""}`].join("\n\n")}\n`;
+}
+
 /* ---------- reading back ---------- */
 
 function splitNote(text){
@@ -6833,6 +6844,84 @@ function addHindsight(note,text,day){
 }
 </script>
 <script>
+// The transits of a birth chart: what the sky touches in it now, and from when to when. Touches nothing on the page.
+const TRANSIT_ORB=1, TRANSIT_SHAPE_ORB=2, LONG=30*864e5, HOUR=36e5;
+// How often to look, in hours, so that nothing in orb is stepped over; and for how many days a planet that turns back can leave an aspect
+// and return to it. Passes closer together than that are one transit.
+const PACE={Moon:1,Sun:12,Mercury:8,Venus:12,Mars:24}, RETURNS={Mercury:60,Venus:80,Mars:120,Jupiter:200,Saturn:260,Uranus:300,Neptune:300,Pluto:300,Chiron:300,Ceres:160,Pallas:160,Juno:160,Vesta:140};
+const placeAt=(body,t)=>sky(new Date(t),[body])[body], signedGap=(a,b)=>mod(a-b+180)-180;
+// the moment between two at which `is` changes, to the minute
+function edgeOf(is,inside,outside){while(Math.abs(outside-inside)>6e4){const m=(inside+outside)/2;if(is(m))inside=m;else outside=m}return inside}
+// The stretch around `at` in which `is` holds, as [from, to]. An end is null when it lies further off than `far`.
+function stretch(is,at,step,far=6*365*864e5){
+  const go=way=>{let t=at;while(is(t+way*step)){t+=way*step;if(Math.abs(t-at)>far)return null}return edgeOf(is,t,t+way*step)};
+  return [go(-1),go(1)];
+}
+// every pass of one body over one degree that belongs with the one going on at `at`: [[from, to], …] in order
+function passes(body,target,at,orb=TRANSIT_ORB){
+  const step=(PACE[body]||48)*HOUR, is=t=>Math.abs(signedGap(placeAt(body,t),target))<=orb, room=(RETURNS[body]||0)*864e5, list=[stretch(is,at,step)];
+  for(const way of room?[-1,1]:[])for(let edge=way<0?list[0][0]:list.at(-1)[1], t=edge;edge!==null&&Math.abs(t-edge)<=room;){
+    t+=way*step;if(!is(t)||Math.abs(t-edge)<step/2)continue;
+    const next=stretch(is,t,step);if(way<0)list.unshift(next);else list.push(next);edge=t=way<0?next[0]:next[1];
+  }
+  return list;
+}
+// the moments at which it is exact
+function exactly(body,target,list){
+  const step=(PACE[body]||48)*HOUR/2, out=[], off=t=>signedGap(placeAt(body,t),target);
+  for(const [a,b] of list)if(a!==null&&b!==null)for(let t=a;t<b;t+=step){const e=Math.min(b,t+step), s=off(t)<0;if(s!==off(e)<0)out.push(edgeOf(x=>off(x)<0===s,t,e))}
+  return out;
+}
+const spanned=list=>({from:list[0][0],to:list.at(-1)[1],passes:list});
+const isLong=x=>x.from===null||x.to===null||x.to-x.from>=LONG;
+// Every aspect the sky makes to a chart now: {body, natal, aspect, off, from, to, passes, exact}. Those that end soonest come first.
+// The nodes are opposite each other, so only the north one is listed, in the sky and in the chart.
+function transitsOf(chart,date){
+  const now=sky(date), at=+date, only=n=>n!=="South Node";
+  return Object.keys(now).filter(only).flatMap(body=>Object.keys(chart).filter(only).flatMap(natal=>{
+    const apart=gap(now[body],chart[natal]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=TRANSIT_ORB);if(!hit)return [];
+    const target=[mod(chart[natal]+hit[0]),mod(chart[natal]-hit[0])].sort((a,b)=>gap(now[body],a)-gap(now[body],b))[0], list=passes(body,target,at);
+    return [{body,natal,aspect:hit[1],off:Math.abs(apart-hit[0]),...spanned(list),exact:exactly(body,target,list)}];
+  })).sort(endsFirst);
+}
+const endsFirst=(a,b)=>(a.to??Infinity)-(b.to??Infinity);
+// The patterns the planets make now. sky: among themselves. chart: one planet of the sky that completes a pattern with two or more placements.
+// Each lasts while every corner of it is held.
+function transitPatterns(chart,date){
+  const now=sky(date,planets), at=+date;
+  const inSky=shapesIn(now,PATTERNS,TRANSIT_SHAPE_ORB,null,[]).map(p=>{
+    const who=p.who, corners=p.slots.map(s=>now[s[0]]), want=p.slots.map((s,i)=>p.slots.map((q,j)=>ASPECTS.map(x=>x[0]).sort((a,b)=>Math.abs(a-gap(corners[i],corners[j]))-Math.abs(b-gap(corners[i],corners[j])))[0]));
+    // a corner two planets share is held while either of them is there
+    const is=t=>{const m=sky(new Date(t),who), pick=(i,got)=>i===p.slots.length||p.slots[i].some(n=>got.every((d,j)=>Math.abs(gap(d,m[n])-want[i][j])<=TRANSIT_SHAPE_ORB+1e-9)&&pick(i+1,[...got,m[n]]));return pick(0,[])};
+    return {...p,...spanned([stretch(is,at,Math.min(...who.map(n=>PACE[n]||48))*HOUR)])};
+  });
+  const withChart=planets.flatMap(body=>{
+    const own=SKY+body;
+    return shapesIn({...chart,[own]:now[body]},PATTERNS,TRANSIT_SHAPE_ORB,own,[]).map(p=>{
+      const rest=p.slots.filter(s=>!s.includes(own)), want=rest.map(s=>ASPECTS.map(x=>x[0]).sort((a,b)=>Math.abs(a-gap(now[body],chart[s[0]]))-Math.abs(b-gap(now[body],chart[s[0]])))[0]);
+      const is=t=>{const d=placeAt(body,t);return rest.every((s,i)=>s.some(n=>Math.abs(gap(d,chart[n])-want[i])<=TRANSIT_SHAPE_ORB+1e-9))};
+      return {...p,body,natal:rest,...spanned([stretch(is,at,(PACE[body]||48)*HOUR)])};
+    });
+  });
+  return {sky:inSky.sort(endsFirst),chart:withChart.sort(endsFirst)};
+}
+const SKY="transiting ";
+// a length of time in round words
+function lasting(ms){
+  const h=ms/HOUR, d=h/24, say=(n,one)=>`about ${n} ${one}${n===1?"":"s"}`;
+  return h<1?"under an hour":h<36?say(Math.round(h),"hour"):d<13.5?say(Math.round(d),"day"):d<60?say(Math.round(d/7),"week"):d<700?say(Math.round(d/30.44),"month"):`about ${(d/365.25).toFixed(1).replace(".0","")} years`;
+}
+// "24 Dec 2026 to 27 Dec 2026, about 2 days. Exact 25 Dec, 14:33." in local time. at: the moment it is read
+const dayOf=(t,year=true)=>{const d=new Date(t);return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}${year?" "+d.getFullYear():""}`}, hourOf=t=>{const d=new Date(t);return `${two(d.getHours())}:${two(d.getMinutes())}`};
+function transitWhen(x,at){
+  const brief=x.from!==null&&x.to!==null&&x.to-x.from<36*HOUR, say=t=>brief?`${dayOf(t,false)}, ${hourOf(t)}`:dayOf(t), many=x.passes.length>1;
+  const now=x.passes.find(([a,b])=>(a===null||a<=at)&&(b===null||b>=at)), pass=now&&many?` This pass ends ${say(now[1])}.`:"";
+  const days=[...new Set((x.exact||[]).map(t=>brief||x.to-x.from<LONG?`${dayOf(t,false)}, ${hourOf(t)}`:dayOf(t)))];
+  if(x.from===null||x.to===null)return `Lasts many years.`;
+  return `${lasting(x.to-x.from)[0].toUpperCase()+lasting(x.to-x.from).slice(1)}: ${say(x.from)} to ${say(x.to)}${many?`, in ${x.passes.length} passes`:""}. ${x.to-at<6e4?"Ending now":`${lasting(x.to-at)[0].toUpperCase()+lasting(x.to-at).slice(1)} left`}.${pass}${days.length?` Exact ${join(days)}.`:""}`;
+}
+</script>
+<script>
 // "Bring your own reading": a card, hexagram or degree from elsewhere, explored on the wheel. Nothing is cast.
 // The lookups are in deck.js; this file is the form and what it shows. Loaded before app.js, which starts everything.
 addEventListener("DOMContentLoaded",()=>{
@@ -6929,7 +7018,7 @@ const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
 // the pages of the review, in the order of their tabs
-const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"]];
+const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"],["transits","Transits"]];
 const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div>`;
 
 // keeps the choices in step with what has been entered
@@ -7026,6 +7115,25 @@ function housePage(map){
     ${h.cusps.map((c,i)=>{const here=who.filter(n=>houseOf(map[n],h.cusps)===i+1).sort((a,b)=>mod(map[a]-c)-mod(map[b]-c));return `<div class="house"><h3>${nth(i+1)} house${["whole","equal"].includes(h.system)?"":corner[i]||""}</h3><p><small>From ${fmt(c)}. ${THEMES[i][0].toUpperCase()+THEMES[i].slice(1)}.</small></p>${here.length?`<ul class="plain">${here.map(n=>`<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(map[n])}${rxTag(rx.has(n))}</span></li>`).join("")}</ul>`:""}</div>`}).join("")}
     <p><small>An empty house is not a gap in your life. Look to the sign it begins in, and the planet that rules that sign.</small></p></section>`;
 }
+// The transits are worked out once for each moment and chart, as the note is written again with every key pressed
+let summed=null;
+function transitSums(){
+  const map=natalMap(), key=+stamp+JSON.stringify(map);
+  if(summed?.key!==key)summed={key,at:+stamp,list:transitsOf(map,stamp),shapes:transitPatterns(map,stamp)};
+  return summed;
+}
+const transitNote=()=>({id,castAt:localTime(stamp),...transitSums(),chart:natalMap(),houses:natalHouses(),journal:$("note").value});
+function transitPage(){
+  const {at,list,shapes}=transitSums(), houses=natalHouses(), map=natalMap();
+  const one=x=>`<li class="with">${icon(x.body)}<span><b>${theBody(x.body).replace(/^t/,"T")} ${x.aspect} your ${placeLink(x.natal)}</b>${houses?`, in your ${nth(houseOf(sky(stamp)[x.body],houses.cusps))} house`:""}<small class="change">${transitWhen(x,at)}</small></span></li>`;
+  const shape=p=>`<p class="shape"><b>${p.name}</b> ${p.text}<small class="change">${transitWhen(p,at)}</small></p>`;
+  const part=(title,note,long)=>{const a=list.filter(x=>isLong(x)===long), c=shapes.chart.filter(x=>isLong(x)===long), s=shapes.sky.filter(x=>isLong(x)===long);
+    return `<section><h2>${title}</h2><p><small>${note}</small></p><h3>Transits</h3>${a.length?`<ul class="plain transits">${a.map(one).join("")}</ul>`:"<p>None now.</p>"}
+      ${c.length?`<h3>Patterns with your chart</h3>${c.map(shape).join("")}`:""}${s.length?`<h3>Patterns in the sky itself</h3>${s.map(shape).join("")}`:""}${c.length+s.length?"":"<p>No patterns now.</p>"}</section>`};
+  return `<section><h2>Transit summary</h2><p>What the sky touches in your chart now, and for how long. Those that end soonest come first.</p></section>
+    ${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}
+    <section><p><small>Transits are within ${TRANSIT_ORB}°, and patterns within ${TRANSIT_SHAPE_ORB}°. Dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest. If you save this, the note will include these parts of your birth chart.</small></p></section>`;
+}
 const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){
   const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&n!=="Ascendant"&&n!=="Midheaven"?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
@@ -7039,8 +7147,9 @@ function skyPage(map){
 }
 function showChart(){
   const map=natalMap(), page=brought.page, any=Object.keys(map).length;
-  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage,houses:housePage}[page](map):""}`;
-  $("journalbox").hidden=true;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");}
+  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
+  $("journalbox").hidden=page!=="transits"||!any;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");if(page==="transits"&&any)refreshFile();
+}
 </script>
 <script>
 // "Look back": the vault reader. Opens saved notes on this device and shows what recurs in them.
@@ -7927,7 +8036,7 @@ $("q").onkeydown=e=>{if(e.key==="Enter"&&!busy)$("bm").click()};
 
 const cast=()=>({id,castAt:localTime(stamp),question:$("q").value.trim(),sun,moon,sky:sky(stamp),hemisphere:hemisphere(),natal:notes.filter(l=>l.kind==="natal").map(l=>l.text),
   transits:notes.filter(l=>l.kind==="sky").map(l=>l.text),stars:notes.filter(l=>l.kind==="star").map(l=>l.text),both:notes.filter(l=>l.kind==="both").map(l=>l.text),midpoint,journal:$("note").value});
-const markdown=()=>brought?writeExpansion(expansion()):writeNote(cast()), fileName=()=>noteName(brought?{...expansion(),title:brought.original}:cast()), folders=()=>noteFolders(localTime(stamp),$("months").value);
+const markdown=()=>brought?.whole?writeTransits(transitNote()):brought?writeExpansion(expansion()):writeNote(cast()), fileName=()=>noteName(brought?{...expansion(),title:brought.whole?"Transit summary":brought.original,question:brought.whole?"":$("q").value.trim()}:cast()), folders=()=>noteFolders(localTime(stamp),$("months").value);
 const say=t=>$("done").textContent=t;
 
 // 1. A real download link, so right-click > "Save Link As" offers any folder in every browser.

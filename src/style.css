@@ -365,4 +365,4 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .flat .room{font:500 5px Jost,sans-serif;text-anchor:middle;fill:#d8cfe6}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) :is(.cusp,.cusp.angle){stroke:color-mix(in srgb,var(--line) 60%,var(--paper))}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) .room{fill:currentColor}
-.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}
+.house h3{margin-bottom:0}.house p{margin:.1rem 0 .3rem}.transits li{padding:.4rem 0}.transits .change,.shape .change{display:block;margin-top:.15rem}

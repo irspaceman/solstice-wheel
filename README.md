@@ -155,7 +155,7 @@ You see the cards, hexagrams, planets and aspects found there, and can open any 
 
 ## Review your birth chart
 
-Once your chart is entered, open the cube and choose "Review your birth chart" to read your whole chart, one placement or one sign. The whole chart is in tabs: **Placements**, **Hexagrams**, **Patterns**, **Houses**, **Nodal Path** and **Sky now**, which lists the sky's closest contacts with your chart. A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
+Once your chart is entered, open the cube and choose "Review your birth chart" to read your whole chart, one placement or one sign. The whole chart is in tabs: **Placements**, **Hexagrams**, **Patterns**, **Houses**, **Nodal Path**, **Sky now**, which lists the sky's closest contacts with your chart, and **Transits**. A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
 
 ### Hexagrams
 
@@ -168,6 +168,14 @@ Your Ascendant stands at the left of the wheel whenever it shows your birth char
 The Houses tab lists each house, where it begins, what it is about and the placements in it. Choose between Placidus (used until you change it), Whole sign, Equal, Koch, Porphyry and Regiomontanus.
 
 Houses are worked out from your Ascendant and Midheaven, so if you have entered both, nothing more is needed. If you do not know them, add your birthplace's latitude and longitude beside your birth date and time in UTC, and "Fill planets" works them out. The birth time and place are not kept, apart from the latitude, which makes the houses more exact when the Ascendant is near 0° Aries or Libra. Close to the poles Placidus and Koch do not work, and Porphyry houses are shown instead.
+
+### Transits
+
+The Transits tab sums up what the sky touches in your chart now, how long each contact lasts, how much of it is left and when it is exact. **Short-term** ones last under a month and **long-term** ones a month or more. A planet that turns retrograde can leave and come back, and those passes are counted as one transit. Each part also lists the patterns a planet in the sky completes with your placements, and those the planets make among themselves.
+
+Transits count within 1° of exact, and patterns within 2°. The dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest.
+
+There is a journal at the end, saved like any other reading, with the list as it stood. The note includes those parts of your birth chart. "Look back through your notes" does not read these notes yet.
 
 ### Nodal Path
 

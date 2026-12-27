@@ -159,9 +159,10 @@ function onOrbit(a,e,I,anomaly,p,O){
   const u=x*cos(p)-y*sin(p), v=x*sin(p)+y*cos(p);
   return [u*cos(O)-v*sin(O)*cos(I), u*sin(O)+v*cos(O)*cos(I)];
 }
-function sky(date){
+// who: only these, where many moments are asked for
+function sky(date,who=bodies){
   const T=(date/864e5+2440587.5-2451545)/36525, E=helio("Earth",T), out={};
-  for(const n of bodies){
+  for(const n of who){
     if(n==="Moon"){
       const M=134.963+477198.868*T,D=297.850+445267.112*T;
       out[n]=mod(218.316+481267.881*T+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(357.529+35999.05*T)-.114*sin(2*(93.272+483202.018*T)));
@@ -281,11 +282,11 @@ const patternLines=(d,now)=>patternsAt(d,now).map(p=>p.words??`${p.name} with ${
 // Every pattern in a birth chart, once each. orb: how close every aspect in it must be, for all placements alike; without one, 3.5°.
 // Placements that could stand in for each other at one corner share it: [["Sun","Mercury"],["Mars"],["Pluto"]].
 const chartPatterns=(chart,orb=null)=>shapesIn(chart,PATTERNS,orb);
-// large: which of PATTERNS to look for beside the minor ones. must: a placement every pattern has to include
-function shapesIn(chart,large,orb=null,must=null){
+// large and small: which patterns to look for, of PATTERNS and of the minor ones. must: a placement every pattern has to include
+function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   const all=Object.keys(chart), seen=new Set;
   let found=[];
-  for(const [name,shapes,meaning,own] of [...large,...MINOR_PATTERNS.map(([n,s,m,o])=>[n,[s],m,o])])for(const shape of shapes)for(const from of all){
+  for(const [name,shapes,meaning,own] of [...large,...small.map(([n,s,m,o])=>[n,[s],m,o])])for(const shape of shapes)for(const from of all){
     const corners=[0,...shape], limit=own?orb===null?own.orb:Math.min(orb,own.most):orb??LINE_ORB, near=(a,b,c)=>gap(chart[b]-chart[a],c)<=limit+1e-9;
     (function fill(who){
       if(who.length<corners.length){for(const n of all)if(!who.includes(n)&&who.every((w,i)=>near(w,n,corners[who.length]-corners[i])))fill([...who,n]);return}

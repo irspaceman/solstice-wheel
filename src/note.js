@@ -122,6 +122,16 @@ function writeExpansion(b){
   return yaml(props)+"\n"+parts.join("\n\n")+"\n";
 }
 
+// The transits of a birth chart at one moment, with a journal entry. c: {id, castAt, at, list, shapes, chart, houses, journal}
+function writeTransits(c){
+  const list=a=>a.map(t=>"- "+t).join("\n"), now=sky(new Date(c.at)), room=b=>c.houses?`, in the ${nth(houseOf(now[b],c.houses.cusps))} house`:"";
+  const props={type:"divination-transits",schema_version:1,id:c.id,read_at:c.castAt,short_term:c.list.filter(x=>!isLong(x)).length,long_term:c.list.filter(isLong).length,tags:NOTE_TAGS};
+  const part=(title,long)=>{
+    const a=c.list.filter(x=>isLong(x)===long).map(x=>`**${x.body} ${x.aspect} natal ${x.natal}** (${fmt(now[x.body])} to ${fmt(c.chart[x.natal])}${room(x.body)}). ${transitWhen(x,c.at)}`), p=[...c.shapes.chart,...c.shapes.sky].filter(x=>isLong(x)===long).map(x=>`**${x.name}** ${x.text} ${transitWhen(x,c.at)}`);
+    return `## ${title}\n\n${list(a)||"No transits."}${p.length?`\n\n### ${title.replace(" transits","")} patterns\n\n${list(p)}`:""}`};
+  return `${yaml(props)}\n${["# Transit summary",part("Short-term transits",false),part("Long-term transits",true),`## Journal\n\n${c.journal||""}`].join("\n\n")}\n`;
+}
+
 /* ---------- reading back ---------- */
 
 function splitNote(text){
