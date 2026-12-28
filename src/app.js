@@ -61,8 +61,10 @@ function skyPart(who,d,now,lines=[],title="Sky"){
   const shapes=patternsAt(d,now), n=aspectList(d,now).length, gist=[...new Set(shapes.map(p=>p.name)),n?`${n} ${n>1?"aspects":"aspect"}`:"no aspects"].join(", ");
   return fold("sky",title,gist,aspectsPart(who,d,now,"")+(lines.length?`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""));
 }
-const natalPart=lines=>{const n=lines.filter(l=>l.text.includes(" conjunct your natal ")).length;return fold("birth","Birth chart",n?`${n} ${n>1?"contacts":"contact"}`:"no contacts",`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`)};
-const degreeHead=r=>`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>`;
+const natalPart=lines=>{const n=lines.filter(l=>/ conjunct your (natal|Lot of) /.test(l.text)).length;return fold("birth","Birth chart",n?`${n} ${n>1?"contacts":"contact"}`:"no contacts",`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`)};
+// the degree, and any lot of the birth chart it falls on. own: the lot being read, which is not told of itself
+const lotsHere=(d,own)=>lotsAt(natalMap(),d).filter(l=>l.name!==own).map(l=>`<p class="with onlot">${lotIcon(l)}<span>On your <b>Lot of ${l.name}</b>, ${fmt(l.d)} (${gap(d,l.d).toFixed(1)}° away): ${l.theme}.</span></p>`).join("");
+const degreeHead=(r,own)=>`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${lotsHere(r.d,own)}`;
 function block(title,r,rest=""){
   return `<section class="${{Yang:"sun",Yin:"moon"}[title]||title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>${{Yin:"<p>The response to your question.</p>",Yang:"<p>The response to Yin.</p>"}[title]||""}
   ${degreeHead(r)}${tarotPart(r)}${yijingPart(r.d,hexesOf(r))}${phrasePart(r.d)}${seasonPart(r.d)}${rest}</section>`;
@@ -404,6 +406,7 @@ function consider(){
     const hit=chart.filter(([,x])=>gap(d,x)<=orb), tr=bodies.filter(n=>gap(d,now[n])<=orb);
     hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${n==="South Node"?"look to where you’re coming from.":n==="North Node"?"look to where you’re going.":outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`,who));
     if(chart.length&&!hit.length)add("natal",`${who} cast touches no natal placement: take a mental, focused reading of the content.`,who);
+    lotsAt(Object.fromEntries(chart),d).forEach(l=>add("natal",`${who} cast conjunct your Lot of ${l.name} at ${fmt(l.d)} (${gap(d,l.d).toFixed(1)}°): ${l.theme}.`,who));
     tr.forEach(n=>add("sky",`${who} cast conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`,who));
     starsNear(d,stamp).forEach(s=>add("star",`${who} cast conjunct the fixed star ${s.name} at ${fmt(s.at)} (${s.off.toFixed(1)}°): ${s.theme}.`,who));
     tr.forEach(t=>hit.forEach(([n])=>add("natal",`Transit focus: current ${t} and your natal ${n} both meet the ${who} cast. Read this as commentary on that transit.`,who)));

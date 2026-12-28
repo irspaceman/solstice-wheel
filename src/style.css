@@ -409,3 +409,4 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .tick{display:flex;gap:.7rem;align-items:flex-start;cursor:pointer}.tick input{flex:none;width:1.3rem;min-height:1.6rem;accent-color:var(--accent)}.tick small{display:block}
 .values{min-width:0}.values :is(th,td){font-size:.85rem}
 @media(max-width:599px){.values{min-width:24rem}}
+.onlot{margin:.3rem 0 .6rem}.onlot .ico{color:#a5e08c}

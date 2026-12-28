@@ -427,6 +427,7 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .tick{display:flex;gap:.7rem;align-items:flex-start;cursor:pointer}.tick input{flex:none;width:1.3rem;min-height:1.6rem;accent-color:var(--accent)}.tick small{display:block}
 .values{min-width:0}.values :is(th,td){font-size:.85rem}
 @media(max-width:599px){.values{min-width:24rem}}
+.onlot{margin:.3rem 0 .6rem}.onlot .ico{color:#a5e08c}
 </style>
 <body>
 <canvas id="world" role="img"></canvas>
@@ -577,7 +578,7 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
         <label id="otherbox" hidden>Name of the card<input id="other" autocomplete="off"></label></div>
       <div data-for="hexagram" hidden><label>Hexagram<select id="gua"></select></label>
         <fieldset id="given"><legend>Changing lines, if it had any</legend></fieldset></div>
-      <div data-for="degree" hidden><label>Degree, like <b>15 Leo 30</b><input id="spot" autocomplete="off"></label></div>
+      <div data-for="degree" hidden><label>Degree, like <b>15 Leo 30</b><input id="spot" autocomplete="off"><small>A whole degree is the one you name: 23 Taurus is the 23rd degree, and 23 Taurus 01 is in the 24th.</small></label></div>
       <label>When you received it<input id="when" type="datetime-local" min="1800-01-01T00:00" max="2050-12-31T23:59"><small>Leave empty for now.</small></label>
       <label>Notes from the original reading<textarea id="words" rows="2"></textarea></label>
       <button id="explore">Explore this reading</button>
@@ -5895,7 +5896,7 @@ const lineOrb=body=>minor.includes(body)?MINOR_ORB:LINE_ORB;
 // now: the sky, or a birth chart, which can also hold the Ascendant and Midheaven. orb: one for every body, in place of those that move lines
 function contacts(d,now,orb=null){
   return everyPoint.flatMap(body=>{
-    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=(orb??lineOrb(body)));
+    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=(orb??lineOrb(body))+1e-7);
     if(!hit)return [];
     const corner=hit[0]%180&&mod(now[body]-d)>180?360-hit[0]:hit[0];
     return [{body,aspect:hit[1],off:Math.abs(apart-hit[0]),line:seat(now[body]).line,corner,exact:mod(d+corner)}];
@@ -6030,6 +6031,13 @@ function parse(t){
   const s=signs.findIndex(x=>x.slice(0,3).toLowerCase()===w[0].slice(0,3).toLowerCase());
   return s<0||n[0]>=30?null:s*30+n[0]+(n[1]||0)/60;
 }
+// A position as a person types it. A whole degree is the one it names: 23 Taurus, or 23 Taurus 00, is the 23rd degree, and 23 Taurus 01 is
+// in the 24th. So a whole one is placed a hair before its end, too little to show or to change any aspect. 0 Taurus is where the 1st begins.
+const HAIR=1e-8;
+function typed(t){
+  const last=t.match(/^\s*30(?:\s*°)?\s*([a-z]{3,})\s*(?:00?)?\s*$/i), d=last?parse("0 "+last[1])+30:parse(t);if(d==null||last&&parse("0 "+last[1])==null)return null;
+  const whole=Math.round(d);return Math.abs(d-whole)<1e-6&&(last||whole%30)?whole-HAIR:d;
+}
 const gap=(a,b)=>{const x=Math.abs(mod(a-b));return x>180?360-x:x};
 
 // how the two casts meet, within 6°
@@ -6096,7 +6104,7 @@ function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   const all=Object.keys(chart), seen=new Set;
   let found=[];
   for(const [name,shapes,meaning,own] of [...large,...small.map(([n,s,m,o])=>[n,[s],m,o])])for(const shape of shapes)for(const from of all){
-    const corners=[0,...shape], limit=own?orb===null?own.orb:Math.min(orb,own.most):orb??LINE_ORB, near=(a,b,c)=>gap(chart[b]-chart[a],c)<=limit+1e-9;
+    const corners=[0,...shape], limit=own?orb===null?own.orb:Math.min(orb,own.most):orb??LINE_ORB, near=(a,b,c)=>gap(chart[b]-chart[a],c)<=limit+1e-7;
     (function fill(who){
       if(who.length<corners.length){for(const n of all)if(!who.includes(n)&&who.every((w,i)=>near(w,n,corners[who.length]-corners[i])))fill([...who,n]);return}
       if(must&&!who.includes(must))return;
@@ -6261,6 +6269,9 @@ function lotsOf(map){
     return {name,planet,from,to,theme,path,d};
   })};
 }
+// the lots of a birth chart that a degree falls on, closest first: within a degree either way
+const LOT_NEAR=1;
+const lotsAt=(map,d)=>(lotsOf(map)?.lots||[]).filter(l=>l.d!=null&&gap(d,l.d)<=LOT_NEAR).sort((a,b)=>gap(d,a.d)-gap(d,b.d));
 // What a reading's moving lines turn to. A lot is a place and not a body, so it turns no lines: its state is what it receives.
 // {yin, yang: the line numbers turned to each, state, before, after: [yin lines, yang lines] of the hexagram}
 function received(r){
@@ -6279,7 +6290,7 @@ function chartHexagrams(chart){
 // Three or more placements within 5°, all of them counted alike.
 const STELLIUM=5;
 function stelliums(chart){
-  const here=Object.keys(chart), groups=here.map(a=>here.filter(b=>mod(chart[b]-chart[a]+1e-9)<=STELLIUM+2e-9).sort((x,y)=>mod(chart[x]-chart[a]+1e-9)-mod(chart[y]-chart[a]+1e-9))).filter(g=>g.length>2);
+  const here=Object.keys(chart), groups=here.map(a=>here.filter(b=>mod(chart[b]-chart[a]+1e-7)<=STELLIUM+2e-7).sort((x,y)=>mod(chart[x]-chart[a]+1e-7)-mod(chart[y]-chart[a]+1e-7))).filter(g=>g.length>2);
   return groups.filter((g,i)=>!groups.some((h,j)=>i!==j&&g.every(n=>h.includes(n))&&(h.length>g.length||j<i))).map(who=>{
     const from=chart[who[0]], to=chart[who.at(-1)], hexagrams=[];      // in order along the wheel; 5° can touch no more than two
     for(const n of who){const s=seat(chart[n]), h=hex(s.v);let e=hexagrams.find(x=>x.h.n===h.n);if(!e)hexagrams.push(e={h,on:[]});e.on.push({name:n,line:s.line})}
@@ -6525,12 +6536,12 @@ const HEX_FROM={};for(let i=0;i<64;i++){const d=mod(i*5.625-90);HEX_FROM[derived
 const placeHexagram=n=>({spans:[span(HEX_FROM[n],5.625)],why:`Hexagram ${n} holds one of the wheel’s 64 equal parts.`});
 
 // Everything found at a place. chart: [[name, degree]] of natal points, or empty; orb: for natal contacts with one degree.
-function explore(place,now,{chart=[],orb=5,hexagram=null}={}){
+function explore(place,now,{chart=[],orb=5,hexagram=null,lots=[]}={}){
   const {spans,point}=place, pairs=[];
   if(point!=null){
     const r=derived(point), touched=movers(point,now);
     return {spans,point,share:null,cards:[r.card],majors:[r.major],hexagrams:[{n:r.now.n,whole:true}],planets:[],aspects:[],touched,
-      natal:chart.filter(([,x])=>gap(point,x)<=orb).map(([n,x])=>`Your natal ${n} is ${gap(point,x).toFixed(1)}° from this degree.`)};
+      natal:chart.filter(([,x])=>gap(point,x)<=orb).map(([n,x])=>`Your natal ${n} is ${gap(point,x).toFixed(1)}° from this degree.`).concat(lots.filter(l=>gap(point,l.d)<=LOT_NEAR).map(l=>`Your Lot of ${l.name} is ${gap(point,l.d).toFixed(1)}° from this degree: ${l.theme}.`))};
   }
   const any=t=>spans.some(s=>touches(s,t)), has=d=>spans.some(s=>inside(d,s)), order=(a,b)=>rank(a.from)-rank(b.from);
   // in the order they are met along the wheel, starting from the beginning of the first span
@@ -6543,7 +6554,7 @@ function explore(place,now,{chart=[],orb=5,hexagram=null}={}){
     planets:pairs.filter(p=>p.aspect==="conjunct"),aspects:pairs.filter(p=>p.aspect!=="conjunct"),
     // only one hexagram has lines to touch; a wide span has many
     touched:hexagram?pairs.map(p=>({...p})).sort((a,b)=>a.line-b.line):[],
-    natal:chart.filter(([,x])=>has(x)).map(([n])=>`Your natal ${n} is inside this part of the wheel.`)};
+    natal:chart.filter(([,x])=>has(x)).map(([n])=>`Your natal ${n} is inside this part of the wheel.`).concat(lots.filter(l=>has(l.d)).map(l=>`Your Lot of ${l.name}, at ${fmt(l.d)}, is inside this part of the wheel: ${l.theme}.`))};
 }
 // a position along the spans laid end to end, for choosing one degree inside them
 function along(spans,t){
@@ -7074,8 +7085,8 @@ addEventListener("DOMContentLoaded",()=>{
       b.hexagram=+$("gua").value;b.lines=[...$("given").querySelectorAll(":checked")].map(x=>+x.value);b.place=placeHexagram(b.hexagram);
       b.original=`Hexagram ${b.hexagram}, ${names[b.hexagram-1]}`;
     }else{
-      const d=parse($("spot").value);if(d==null)return fail("Enter a degree and sign, like 15 Leo 30, or a number from 0 up to 360.");
-      const at=Math.floor(d*1e6+1e-3)/1e6;b.place={spans:[],point:at,why:""};b.original=`${fmt(at)}`;
+      const d=typed($("spot").value);if(d==null)return fail("Enter a degree and sign, like 15 Leo 30, or a number from 0 up to 360.");
+      const at=Math.floor(d*1e8+1e-1)/1e8, last=at%30>29.9999999;b.place={spans:[],point:at,why:""};b.original=last?`30 ${signs[Math.floor(at/30)]} 00`:fmt(at);
     }
     fail("");
     brought=b;staged=null;dial="sky";sun=moon=null;stamp=time;id=newId();notes=[];$("note").value="";$("done").textContent="";
@@ -7084,7 +7095,7 @@ addEventListener("DOMContentLoaded",()=>{
   };
 });
 // with the Descendant and IC, worked out from the angles across from them, when they are asked for
-const natalChart=()=>({chart:(all=>$("opposites").checked?Object.entries(withOpposites(Object.fromEntries(all))):all)(fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null)),orb:+$("orb").value||0});
+const natalChart=()=>({chart:(all=>$("opposites").checked?Object.entries(withOpposites(Object.fromEntries(all))):all)(fields.map(f=>[f.dataset.p,parse(f.value)==null?null:typed(f.value)]).filter(x=>x[1]!=null)),orb:+$("orb").value||0});
 const expansion=()=>({...brought,hemisphere:hemisphere(),...chartFor(brought),natalLines:natalAspects(brought),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
 
 function spanWheel(x,chosen){
@@ -7108,7 +7119,7 @@ function showBrought(){
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${dignityWords(b.natal,x.point)?`<p><small>${dignityWords(b.natal,x.point)}</small></p>`:""}${b.natal&&!angleNames.includes(b.natal)&&natalHouses()?(n=>`<p><small>In your ${nth(n)} house (${HOUSES[natalHouses().system][0]}): ${THEMES[n-1]}.</small></p>`)(houseOf(x.point,natalHouses().cusps)):""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
+    if(x.point!=null){const r=derived(x.point);here=`${degreeHead(r)}${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${dignityWords(b.natal,x.point)?`<p><small>${dignityWords(b.natal,x.point)}</small></p>`:""}${b.natal&&!angleNames.includes(b.natal)&&natalHouses()?(n=>`<p><small>In your ${nth(n)} house (${HOUSES[natalHouses().system][0]}): ${THEMES[n-1]}.</small></p>`)(houseOf(x.point,natalHouses().cusps)):""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
       ${box("Tarot","the cards here, with their planets",`<p><b>Sign cards:</b> ${x.majors.map(withPlanet).join(", ")}</p><p><b>Decan cards:</b> ${x.cards.map(withPlanet).join(", ")}</p>`)}${box("Season","",`<p>${seasonsIn(x.spans,hemisphere()).join(", ")}</p>`)}
       <details class="box"${x.hexagrams.length<9?" open":""}><summary>Yijing <small>${x.hexagrams.length} ${x.hexagrams.length>1?"hexagrams":"hexagram"} here</small></summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;
@@ -7144,7 +7155,7 @@ const natalMap=()=>Object.fromEntries(natalChart().chart);
 // the placements marked as retrograde with the birth chart
 const natalRetro=()=>new Set(fields.filter(f=>turners.includes(f.dataset.p)&&parse(f.value)!=null&&saysRetro(f.value)).map(f=>f.dataset.p));
 // natal points to check against a reading; a placement is never in contact with itself
-const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb}};
+const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb,lots:(lotsOf(natalMap())?.lots||[]).filter(l=>l.d!=null)}};
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
 // the pages of the review, and the three groups they stand in
@@ -7175,7 +7186,7 @@ const mayLeave=()=>brought?.kind!=="natal"||!$("note").value.trim()||confirm("Le
 function reviewNatal(pick,again=false){
   const map=natalMap(), [kind,v]=pick.split(":"), b={kind:"natal",pick,lines:[],hexagram:null,chosen:null,words:"",place:{spans:[],why:""}};
   if(kind==="point"&&map[v]!=null){
-    Object.assign(b,{natal:v,original:`Natal ${v} at ${fmt(map[v])}`,place:{spans:[],point:Math.round(map[v]*1e6)/1e6%360,why:`Your ${v} is here in your birth chart.`}});
+    Object.assign(b,{natal:v,original:`Natal ${v} at ${fmt(map[v])}`,place:{spans:[],point:Math.round(map[v]*1e8)/1e8%360,why:`Your ${v} is here in your birth chart.`}});
   }else if(kind==="sign")Object.assign(b,{sign:+v,original:`${signs[v]} in your birth chart`,place:{spans:[span(v*30,30)],why:`${signs[v]} is the sign of ${majors[v]}.`}});
   else Object.assign(b,{whole:true,page:PAGES.some(p=>p[0]===kind)?kind:"all",original:"Your birth chart"});
   brought=b;shape=null;dial="natal";
@@ -7387,7 +7398,7 @@ function lotFold(l,i,map,now,rooms){
   const row=(who,h,[yin,yang],x)=>`<tr><th scope="row">${who}</th><td>${h.n}</td><td>${yin}</td><td>${yang}</td><td>${x?turned(x):""}</td><td class="state ${x?.state||""}">${x?`<span class="mode">${STATES[x.state][0]}</span><small>${STATES[x.state][1]}</small>`:""}</td></tr>`;
   return fold(`lots ${l.name}`,`${lotIcon(l)} ${l.name}`,`${fmt(l.d)}${rooms?`, ${nth(houseOf(l.d,rooms.cusps))} house`:""}`,`<p>${capital(l.theme)}. It belongs to ${theName(l.planet)}.</p>
     <p><small>The Ascendant + ${l.to} − ${l.from}. ${signs[r.s]} is ruled by ${map[ruler]==null?theName(ruler):`${placeLink(ruler)}, in ${signOf(map[ruler])}`}. Cards: ${withPlanet(r.card)} and ${r.major}.</small></p>
-    <p>${shapeButton("Lot@",i,{name:lotName(l)})}</p>${degreeHead(r)}${phrasePart(l.d)}
+    <p>${shapeButton("Lot@",i,{name:lotName(l)})}</p>${degreeHead(r,l.name)}${phrasePart(l.d)}
     ${yijingPart(l.d,`<ul class="hexes">${becomings(l.d,now,lotName(l),lotOrb())}</ul>`)}
     ${box("Yin and yang","what turns here",`<div class="scroll"><table class="modes values"><thead><tr><th scope="col">Hexagram</th><th scope="col">No.</th><th scope="col">Yin lines</th><th scope="col">Yang lines</th><th scope="col">Turned</th><th scope="col">State</th></tr></thead><tbody>${row("As it stands",r.now,a.before)}${row("By your chart",r.next??r.now,a.after,a)}${row("By the sky now",s.next??s.now,b.after,b)}</tbody></table></div>`)}`);
 }
@@ -7648,7 +7659,7 @@ function handDegree(d){
 }
 function bringThis(hit){
   const kind=$("kind").value, set=(k,id,v)=>{$("kind").value=k;$(id).value=v;$("kind").onchange()};
-  if(kind==="degree"){set(kind,"spot",fmt(Math.floor(hit.deg)));return `The degree is set to ${degreeSaid(hit.deg)}.`}
+  if(kind==="degree"){set(kind,"spot",fmt(Math.floor(hit.deg)+1/60));return `The degree is set to ${degreeSaid(hit.deg)}.`}
   if(hit.sign!=null){set("tarot","card",MAJORS.find(c=>c===majors[hit.sign])??majors[hit.sign]);return `The card is set to ${majors[hit.sign]}.`}
   const {n}=HEX_RING[hit.ring];set("hexagram","gua",n);return `The hexagram is set to ${n}, ${names[n-1]}.`;
 }
@@ -7930,8 +7941,10 @@ function skyPart(who,d,now,lines=[],title="Sky"){
   const shapes=patternsAt(d,now), n=aspectList(d,now).length, gist=[...new Set(shapes.map(p=>p.name)),n?`${n} ${n>1?"aspects":"aspect"}`:"no aspects"].join(", ");
   return fold("sky",title,gist,aspectsPart(who,d,now,"")+(lines.length?`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""));
 }
-const natalPart=lines=>{const n=lines.filter(l=>l.text.includes(" conjunct your natal ")).length;return fold("birth","Birth chart",n?`${n} ${n>1?"contacts":"contact"}`:"no contacts",`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`)};
-const degreeHead=r=>`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>`;
+const natalPart=lines=>{const n=lines.filter(l=>/ conjunct your (natal|Lot of) /.test(l.text)).length;return fold("birth","Birth chart",n?`${n} ${n>1?"contacts":"contact"}`:"no contacts",`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`)};
+// the degree, and any lot of the birth chart it falls on. own: the lot being read, which is not told of itself
+const lotsHere=(d,own)=>lotsAt(natalMap(),d).filter(l=>l.name!==own).map(l=>`<p class="with onlot">${lotIcon(l)}<span>On your <b>Lot of ${l.name}</b>, ${fmt(l.d)} (${gap(d,l.d).toFixed(1)}° away): ${l.theme}.</span></p>`).join("");
+const degreeHead=(r,own)=>`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${lotsHere(r.d,own)}`;
 function block(title,r,rest=""){
   return `<section class="${{Yang:"sun",Yin:"moon"}[title]||title.toLowerCase()}"><h2><i class="disc"></i>${title}</h2>${{Yin:"<p>The response to your question.</p>",Yang:"<p>The response to Yin.</p>"}[title]||""}
   ${degreeHead(r)}${tarotPart(r)}${yijingPart(r.d,hexesOf(r))}${phrasePart(r.d)}${seasonPart(r.d)}${rest}</section>`;
@@ -8273,6 +8286,7 @@ function consider(){
     const hit=chart.filter(([,x])=>gap(d,x)<=orb), tr=bodies.filter(n=>gap(d,now[n])<=orb);
     hit.forEach(([n,x])=>add("natal",`${who} cast conjunct your natal ${n} (${gap(d,x).toFixed(1)}°): ${n==="South Node"?"look to where you’re coming from.":n==="North Node"?"look to where you’re going.":outer.includes(n)?"look to concepts and external structures in your life.":"look to your personal life."}`,who));
     if(chart.length&&!hit.length)add("natal",`${who} cast touches no natal placement: take a mental, focused reading of the content.`,who);
+    lotsAt(Object.fromEntries(chart),d).forEach(l=>add("natal",`${who} cast conjunct your Lot of ${l.name} at ${fmt(l.d)} (${gap(d,l.d).toFixed(1)}°): ${l.theme}.`,who));
     tr.forEach(n=>add("sky",`${who} cast conjunct transiting ${n} at ${fmt(now[n])} (${gap(d,now[n]).toFixed(1)}°): this theme is active in the sky now.`,who));
     starsNear(d,stamp).forEach(s=>add("star",`${who} cast conjunct the fixed star ${s.name} at ${fmt(s.at)} (${s.off.toFixed(1)}°): ${s.theme}.`,who));
     tr.forEach(t=>hit.forEach(([n])=>add("natal",`Transit focus: current ${t} and your natal ${n} both meet the ${who} cast. Read this as commentary on that transit.`,who)));

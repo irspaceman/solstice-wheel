@@ -95,7 +95,7 @@ const lineOrb=body=>minor.includes(body)?MINOR_ORB:LINE_ORB;
 // now: the sky, or a birth chart, which can also hold the Ascendant and Midheaven. orb: one for every body, in place of those that move lines
 function contacts(d,now,orb=null){
   return everyPoint.flatMap(body=>{
-    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=(orb??lineOrb(body)));
+    const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=(orb??lineOrb(body))+1e-7);
     if(!hit)return [];
     const corner=hit[0]%180&&mod(now[body]-d)>180?360-hit[0]:hit[0];
     return [{body,aspect:hit[1],off:Math.abs(apart-hit[0]),line:seat(now[body]).line,corner,exact:mod(d+corner)}];
@@ -230,6 +230,13 @@ function parse(t){
   const s=signs.findIndex(x=>x.slice(0,3).toLowerCase()===w[0].slice(0,3).toLowerCase());
   return s<0||n[0]>=30?null:s*30+n[0]+(n[1]||0)/60;
 }
+// A position as a person types it. A whole degree is the one it names: 23 Taurus, or 23 Taurus 00, is the 23rd degree, and 23 Taurus 01 is
+// in the 24th. So a whole one is placed a hair before its end, too little to show or to change any aspect. 0 Taurus is where the 1st begins.
+const HAIR=1e-8;
+function typed(t){
+  const last=t.match(/^\s*30(?:\s*°)?\s*([a-z]{3,})\s*(?:00?)?\s*$/i), d=last?parse("0 "+last[1])+30:parse(t);if(d==null||last&&parse("0 "+last[1])==null)return null;
+  const whole=Math.round(d);return Math.abs(d-whole)<1e-6&&(last||whole%30)?whole-HAIR:d;
+}
 const gap=(a,b)=>{const x=Math.abs(mod(a-b));return x>180?360-x:x};
 
 // how the two casts meet, within 6°
@@ -296,7 +303,7 @@ function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   const all=Object.keys(chart), seen=new Set;
   let found=[];
   for(const [name,shapes,meaning,own] of [...large,...small.map(([n,s,m,o])=>[n,[s],m,o])])for(const shape of shapes)for(const from of all){
-    const corners=[0,...shape], limit=own?orb===null?own.orb:Math.min(orb,own.most):orb??LINE_ORB, near=(a,b,c)=>gap(chart[b]-chart[a],c)<=limit+1e-9;
+    const corners=[0,...shape], limit=own?orb===null?own.orb:Math.min(orb,own.most):orb??LINE_ORB, near=(a,b,c)=>gap(chart[b]-chart[a],c)<=limit+1e-7;
     (function fill(who){
       if(who.length<corners.length){for(const n of all)if(!who.includes(n)&&who.every((w,i)=>near(w,n,corners[who.length]-corners[i])))fill([...who,n]);return}
       if(must&&!who.includes(must))return;
@@ -461,6 +468,9 @@ function lotsOf(map){
     return {name,planet,from,to,theme,path,d};
   })};
 }
+// the lots of a birth chart that a degree falls on, closest first: within a degree either way
+const LOT_NEAR=1;
+const lotsAt=(map,d)=>(lotsOf(map)?.lots||[]).filter(l=>l.d!=null&&gap(d,l.d)<=LOT_NEAR).sort((a,b)=>gap(d,a.d)-gap(d,b.d));
 // What a reading's moving lines turn to. A lot is a place and not a body, so it turns no lines: its state is what it receives.
 // {yin, yang: the line numbers turned to each, state, before, after: [yin lines, yang lines] of the hexagram}
 function received(r){
@@ -479,7 +489,7 @@ function chartHexagrams(chart){
 // Three or more placements within 5°, all of them counted alike.
 const STELLIUM=5;
 function stelliums(chart){
-  const here=Object.keys(chart), groups=here.map(a=>here.filter(b=>mod(chart[b]-chart[a]+1e-9)<=STELLIUM+2e-9).sort((x,y)=>mod(chart[x]-chart[a]+1e-9)-mod(chart[y]-chart[a]+1e-9))).filter(g=>g.length>2);
+  const here=Object.keys(chart), groups=here.map(a=>here.filter(b=>mod(chart[b]-chart[a]+1e-7)<=STELLIUM+2e-7).sort((x,y)=>mod(chart[x]-chart[a]+1e-7)-mod(chart[y]-chart[a]+1e-7))).filter(g=>g.length>2);
   return groups.filter((g,i)=>!groups.some((h,j)=>i!==j&&g.every(n=>h.includes(n))&&(h.length>g.length||j<i))).map(who=>{
     const from=chart[who[0]], to=chart[who.at(-1)], hexagrams=[];      // in order along the wheel; 5° can touch no more than two
     for(const n of who){const s=seat(chart[n]), h=hex(s.v);let e=hexagrams.find(x=>x.h.n===h.n);if(!e)hexagrams.push(e={h,on:[]});e.on.push({name:n,line:s.line})}

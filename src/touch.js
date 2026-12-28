@@ -19,7 +19,7 @@ function handDegree(d){
 }
 function bringThis(hit){
   const kind=$("kind").value, set=(k,id,v)=>{$("kind").value=k;$(id).value=v;$("kind").onchange()};
-  if(kind==="degree"){set(kind,"spot",fmt(Math.floor(hit.deg)));return `The degree is set to ${degreeSaid(hit.deg)}.`}
+  if(kind==="degree"){set(kind,"spot",fmt(Math.floor(hit.deg)+1/60));return `The degree is set to ${degreeSaid(hit.deg)}.`}
   if(hit.sign!=null){set("tarot","card",MAJORS.find(c=>c===majors[hit.sign])??majors[hit.sign]);return `The card is set to ${majors[hit.sign]}.`}
   const {n}=HEX_RING[hit.ring];set("hexagram","gua",n);return `The hexagram is set to ${n}, ${names[n-1]}.`;
 }

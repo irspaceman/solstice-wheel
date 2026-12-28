@@ -149,7 +149,7 @@ Drew a card or cast a hexagram somewhere else? Open "Bring your own reading" to 
 
 - **Tarot:** all 78 cards. Numbered cards hold a decan (10°) and sign cards a sign (30°). Following the Golden Dawn, planet cards sit where their planet was at the time, element cards and Aces hold the three signs of their element, Queens, Kings and Knights hold 30° around their suit's cardinal, fixed and mutable signs, and Pages hold a quarter of the wheel. Cards from other decks can be recorded as unplaced.
 - **Yijing:** any hexagram, with the changing lines you were given. Lines touched by the sky are listed separately.
-- **Zodiac degree:** any degree, such as `15 Leo 30`, with the hexagram it becomes under the sky at the time.
+- **Zodiac degree:** any degree, such as `15 Leo 30`, with the hexagram it becomes under the sky at the time. A whole degree is the one you name: `23 Taurus` and `23 Taurus 00` are the 23rd degree, and `23 Taurus 01` is in the 24th. The placements of your birth chart are read the same way. `0 Taurus` is the beginning of the 1st.
 
 You see the cards, hexagrams, planets and aspects found there, and can open any one degree inside as a full reading.
 
@@ -224,6 +224,8 @@ The lots are seven degrees worked out from your chart. Each takes the distance b
 The Lots page marks them on the wheel in green. Open one for its degree, your own degree symbol for it, its cards, and its hexagram with the lines that your chart moves and those that the sky moves now, each with how far it is from exact. A table counts the yin and yang lines before and after.
 
 "Transit orb in degrees" sets how close the sky must be to move a lot's line. Left empty, it is the distance used in casts. It affects the lots alone, and your chart's own lines always use the usual distances.
+
+When any degree you read falls within 1° of one of your lots, the lot is named under that degree. This covers casts, midpoints, readings you bring, older casts you revisit and the placements of your chart. It is also saved with the note.
 
 A lot is a place and not a body, so it never moves a line. Its yin or yang state is therefore what it *receives*, where a planet's is [what it gives](#yin-and-yang). Only Fortune has a widely used symbol. The other six on the wheel are its own.
 

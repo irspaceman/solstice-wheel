@@ -4,7 +4,7 @@ const natalMap=()=>Object.fromEntries(natalChart().chart);
 // the placements marked as retrograde with the birth chart
 const natalRetro=()=>new Set(fields.filter(f=>turners.includes(f.dataset.p)&&parse(f.value)!=null&&saysRetro(f.value)).map(f=>f.dataset.p));
 // natal points to check against a reading; a placement is never in contact with itself
-const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb}};
+const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb,lots:(lotsOf(natalMap())?.lots||[]).filter(l=>l.d!=null)}};
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
 // the pages of the review, and the three groups they stand in
@@ -35,7 +35,7 @@ const mayLeave=()=>brought?.kind!=="natal"||!$("note").value.trim()||confirm("Le
 function reviewNatal(pick,again=false){
   const map=natalMap(), [kind,v]=pick.split(":"), b={kind:"natal",pick,lines:[],hexagram:null,chosen:null,words:"",place:{spans:[],why:""}};
   if(kind==="point"&&map[v]!=null){
-    Object.assign(b,{natal:v,original:`Natal ${v} at ${fmt(map[v])}`,place:{spans:[],point:Math.round(map[v]*1e6)/1e6%360,why:`Your ${v} is here in your birth chart.`}});
+    Object.assign(b,{natal:v,original:`Natal ${v} at ${fmt(map[v])}`,place:{spans:[],point:Math.round(map[v]*1e8)/1e8%360,why:`Your ${v} is here in your birth chart.`}});
   }else if(kind==="sign")Object.assign(b,{sign:+v,original:`${signs[v]} in your birth chart`,place:{spans:[span(v*30,30)],why:`${signs[v]} is the sign of ${majors[v]}.`}});
   else Object.assign(b,{whole:true,page:PAGES.some(p=>p[0]===kind)?kind:"all",original:"Your birth chart"});
   brought=b;shape=null;dial="natal";
@@ -247,7 +247,7 @@ function lotFold(l,i,map,now,rooms){
   const row=(who,h,[yin,yang],x)=>`<tr><th scope="row">${who}</th><td>${h.n}</td><td>${yin}</td><td>${yang}</td><td>${x?turned(x):""}</td><td class="state ${x?.state||""}">${x?`<span class="mode">${STATES[x.state][0]}</span><small>${STATES[x.state][1]}</small>`:""}</td></tr>`;
   return fold(`lots ${l.name}`,`${lotIcon(l)} ${l.name}`,`${fmt(l.d)}${rooms?`, ${nth(houseOf(l.d,rooms.cusps))} house`:""}`,`<p>${capital(l.theme)}. It belongs to ${theName(l.planet)}.</p>
     <p><small>The Ascendant + ${l.to} − ${l.from}. ${signs[r.s]} is ruled by ${map[ruler]==null?theName(ruler):`${placeLink(ruler)}, in ${signOf(map[ruler])}`}. Cards: ${withPlanet(r.card)} and ${r.major}.</small></p>
-    <p>${shapeButton("Lot@",i,{name:lotName(l)})}</p>${degreeHead(r)}${phrasePart(l.d)}
+    <p>${shapeButton("Lot@",i,{name:lotName(l)})}</p>${degreeHead(r,l.name)}${phrasePart(l.d)}
     ${yijingPart(l.d,`<ul class="hexes">${becomings(l.d,now,lotName(l),lotOrb())}</ul>`)}
     ${box("Yin and yang","what turns here",`<div class="scroll"><table class="modes values"><thead><tr><th scope="col">Hexagram</th><th scope="col">No.</th><th scope="col">Yin lines</th><th scope="col">Yang lines</th><th scope="col">Turned</th><th scope="col">State</th></tr></thead><tbody>${row("As it stands",r.now,a.before)}${row("By your chart",r.next??r.now,a.after,a)}${row("By the sky now",s.next??s.now,b.after,b)}</tbody></table></div>`)}`);
 }

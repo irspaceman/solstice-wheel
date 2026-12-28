@@ -68,12 +68,12 @@ const HEX_FROM={};for(let i=0;i<64;i++){const d=mod(i*5.625-90);HEX_FROM[derived
 const placeHexagram=n=>({spans:[span(HEX_FROM[n],5.625)],why:`Hexagram ${n} holds one of the wheel’s 64 equal parts.`});
 
 // Everything found at a place. chart: [[name, degree]] of natal points, or empty; orb: for natal contacts with one degree.
-function explore(place,now,{chart=[],orb=5,hexagram=null}={}){
+function explore(place,now,{chart=[],orb=5,hexagram=null,lots=[]}={}){
   const {spans,point}=place, pairs=[];
   if(point!=null){
     const r=derived(point), touched=movers(point,now);
     return {spans,point,share:null,cards:[r.card],majors:[r.major],hexagrams:[{n:r.now.n,whole:true}],planets:[],aspects:[],touched,
-      natal:chart.filter(([,x])=>gap(point,x)<=orb).map(([n,x])=>`Your natal ${n} is ${gap(point,x).toFixed(1)}° from this degree.`)};
+      natal:chart.filter(([,x])=>gap(point,x)<=orb).map(([n,x])=>`Your natal ${n} is ${gap(point,x).toFixed(1)}° from this degree.`).concat(lots.filter(l=>gap(point,l.d)<=LOT_NEAR).map(l=>`Your Lot of ${l.name} is ${gap(point,l.d).toFixed(1)}° from this degree: ${l.theme}.`))};
   }
   const any=t=>spans.some(s=>touches(s,t)), has=d=>spans.some(s=>inside(d,s)), order=(a,b)=>rank(a.from)-rank(b.from);
   // in the order they are met along the wheel, starting from the beginning of the first span
@@ -86,7 +86,7 @@ function explore(place,now,{chart=[],orb=5,hexagram=null}={}){
     planets:pairs.filter(p=>p.aspect==="conjunct"),aspects:pairs.filter(p=>p.aspect!=="conjunct"),
     // only one hexagram has lines to touch; a wide span has many
     touched:hexagram?pairs.map(p=>({...p})).sort((a,b)=>a.line-b.line):[],
-    natal:chart.filter(([,x])=>has(x)).map(([n])=>`Your natal ${n} is inside this part of the wheel.`)};
+    natal:chart.filter(([,x])=>has(x)).map(([n])=>`Your natal ${n} is inside this part of the wheel.`).concat(lots.filter(l=>has(l.d)).map(l=>`Your Lot of ${l.name}, at ${fmt(l.d)}, is inside this part of the wheel: ${l.theme}.`))};
 }
 // a position along the spans laid end to end, for choosing one degree inside them
 function along(spans,t){
