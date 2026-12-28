@@ -57,9 +57,16 @@ function phrasePart(d,edit=false){
     :`<form class="phrasing" data-at="${at}"><label>${said?"Phrase for this degree":"Not added yet. Type the phrase from your copy, or add the whole list in Setup (the sphere), under “Your degree symbols”."}<input name="phrase" maxlength="400" autocomplete="off" value="${esc(said)}"></label><button class="quiet little">Keep this phrase</button></form>`,` data-phrase="${at}"`);
 }
 // a cast's aspects and contacts, with what matters most in the title
-function skyPart(who,d,now,lines=[],title="Sky"){
-  const shapes=patternsAt(d,now), n=aspectList(d,now).length, gist=[...new Set(shapes.map(p=>p.name)),n?`${n} ${n>1?"aspects":"aspect"}`:"no aspects"].join(", ");
-  return fold("sky",title,gist,aspectsPart(who,d,now,"")+(lines.length?`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""));
+function skyPart(who,d,now,lines=[],title="Sky",alone=false){
+  const shapes=alone?[]:patternsAt(d,now), n=aspectList(d,now).length, gist=[...new Set(shapes.map(p=>p.name)),n?`${n} ${n>1?"aspects":"aspect"}`:"no aspects"].join(", ");
+  return fold("sky",title,gist,aspectsPart(who,d,now,"",false,alone)+(lines.length?`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""));
+}
+const castPatterns=(who,d,now)=>{const n=patternsAt(d,now).length;return box("Patterns",n?`${n} with the sky`:"",shapesPart(who,d,now)||"<p>None with the sky at the time.</p>")};
+// both casts' patterns in brief, at the end of a reading
+function patternSummary(yin,yang,now){
+  const x=patternsOfBoth(yin,yang,now), said=l=>l.length?l.map(p=>`${p.name} (${join(p.bodies.map(theName))})`).join("; "):"none";
+  const shared=[x.names.length?`Both make a ${join(x.names.map(n=>n.toLowerCase()))}.`:"",x.bodies.length?`In the patterns of both: ${join(x.bodies.map(theName))}.`:""].filter(Boolean).join(" ");
+  return `<section><h2>Patterns in this reading</h2>${x.yin.length+x.yang.length?`<p><b>Yin:</b> ${said(x.yin)}.</p><p><b>Yang:</b> ${said(x.yang)}.</p>${x.yin.length&&x.yang.length?`<p>${shared||"They share no pattern and no planet."}</p>`:""}`:"<p>Neither cast makes a pattern with the sky.</p>"}</section>`;
 }
 const natalPart=lines=>{const n=lines.filter(l=>/ conjunct your (natal|Lot of) /.test(l.text)).length;return fold("birth","Birth chart",n?`${n} ${n>1?"contacts":"contact"}`:"no contacts",`<ul class="notes">${lines.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`)};
 // the degree, and any lot of the birth chart it falls on. own: the lot being read, which is not told of itself
@@ -389,11 +396,13 @@ c.addEventListener("pointerup",e=>{held.delete(e.pointerId);if(down){down=null;l
 c.addEventListener("pointercancel",e=>{held.delete(e.pointerId);down=null})}
 
 // each cast's aspects to the sky, after any pattern they make
-function aspectsPart(who,d,now,heading=`${who} cast, aspects to the sky`,natal=false){
+// the patterns a cast makes with the sky, each with a button that draws it
+const shapesPart=(who,d,now)=>patternLines(d,now).map((t,i)=>`<p class="shape">${t.replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("");
+// alone: only the aspects, where the patterns have a box of their own
+function aspectsPart(who,d,now,heading=`${who} cast, aspects to the sky`,natal=false,alone=false){
   const own=natal&&who.split("@")[1], list=aspectList(d,now,natal?chartOrb():null);
   if(natal)return `${heading?`<h3>${heading}</h3>`:""}${natalShapes(own)}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:"<p>No aspects this close within your chart.</p>"}<p><small>Within ${chartOrb()}°. <button type="button" class="link" data-natal="patterns">Change the orb</button></small></p>`;
-  const shapes=patternLines(d,now);
-  return `${heading?`<h3>${heading}</h3>`:""}${shapes.map((t,i)=>`<p class="shape">${t.replace(/^(.+?) with/,"<b>$1</b> with")} <button type="button" class="quiet little" data-shape="${who}:${i}">Show on the wheel</button></p>`).join("")}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${noAspects}</p>`}`;
+  return `${heading?`<h3>${heading}</h3>`:""}${alone?"":shapesPart(who,d,now)}${list.length?`<ul class="plain">${list.map(x=>`<li class="with">${icon(x.body)}<span>${x.text}</span></li>`).join("")}</ul>`:`<p>${noAspects}</p>`}`;
 }
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
@@ -432,11 +441,11 @@ function show(){
   const {lines,now}=consider(), m=reading(moon,now), s=sun!=null?reading(sun,now):null;notes=lines;
   const q=$("q").value.trim();
   $("asked").textContent=q;$("asked").hidden=!q;
-  const beside=(who,d)=>{const mine=lines.filter(l=>l.who===who), born=mine.filter(l=>l.kind==="natal");return skyPart(who,d,now,mine.filter(l=>l.kind!=="natal"))+(born.length?natalPart(born):"")}, rest=lines.filter(l=>!l.who);
+  const beside=(who,d)=>{const mine=lines.filter(l=>l.who===who), born=mine.filter(l=>l.kind==="natal");return castPatterns(who,d,now)+skyPart(who,d,now,mine.filter(l=>l.kind!=="natal"),"Sky",true)+(born.length?natalPart(born):"")}, rest=lines.filter(l=>!l.who);
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yin",m,beside("Yin",moon))
     +(s?block("Yang",s,beside("Yang",sun))+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
-    <details><summary>Sky at the time of the cast</summary><dl class="skylist">${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}${rxTag(retrogrades(stamp).has(n))}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
+    <details><summary>Sky at the time of the cast</summary><dl class="skylist">${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}${rxTag(retrogrades(stamp).has(n))}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`+(s?patternSummary(moon,sun,now):"");
   $("status").textContent=`Yin at ${degName(moon)}.`+(s?` Yang at ${degName(sun)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   dress();refreshFile();

@@ -497,6 +497,11 @@ function stelliums(chart){
   }).sort((x,y)=>x.from-y.from);
 }
 // The lines of a pattern, as pairs of degrees: from the cast and between the planets. hard: a square or an opposition. minor: a minor aspect.
+// The patterns of two casts side by side: {yin, yang: [{name, bodies, lines}], names, bodies}, the last two being what both share
+function patternsOfBoth(yin,yang,now){
+  const of=d=>patternsAt(d,now).map(p=>({name:p.name,bodies:[...new Set(p.at.flat().map(x=>x.body))],lines:p.lines})), a=of(yin), b=of(yang), all=(l,f)=>[...new Set(l.flatMap(f))], both=f=>all(a,f).filter(x=>all(b,f).includes(x));
+  return {yin:a,yang:b,names:both(p=>p.name),bodies:both(p=>p.bodies)};
+}
 function patternEdges(d,now,p){
   if(p.edges)return p.edges;
   const spots=[[0,d],...p.corners.map((c,i)=>[c,now[[...p.at[i]].sort((a,b)=>a.off-b.off)[0].body]])];

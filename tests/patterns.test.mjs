@@ -126,3 +126,13 @@ test("what a planet gives is what the others receive from it, by what their line
   }
   for(const n of [...W.planets,...W.minor])assert.equal(!!W.NATURES[n],!n.includes("Node"),n);
 });
+test("two casts' patterns side by side are those of each, with what both share",()=>{
+  let met=0;
+  for(let i=0;i<150;i++){
+    const now=W.sky(new Date(Date.UTC(2026,0,1)+i*864e5*5)), a=(i*37.7)%360, b=(a+[60,90,120,143][i%4])%360, x=W.patternsOfBoth(a,b,now), who=l=>new Set(l.flatMap(p=>p.bodies));
+    assert.deepEqual([x.yin,x.yang].map(l=>l.map(p=>p.name)),[a,b].map(d=>W.patternsAt(d,now).map(p=>p.name)));
+    assert.deepEqual([...x.bodies].sort(),[...who(x.yin)].filter(n=>who(x.yang).has(n)).sort());
+    assert.ok(x.names.every(n=>x.yin.some(p=>p.name===n)&&x.yang.some(p=>p.name===n)));met+=x.names.length>0;
+  }
+  assert.ok(met>0);
+});
