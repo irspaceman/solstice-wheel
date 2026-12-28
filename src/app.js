@@ -436,7 +436,7 @@ function show(){
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yin",m,beside("Yin",moon))
     +(s?block("Yang",s,beside("Yang",sun))+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
-    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}${rxTag(retrogrades(stamp).has(n))}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
+    <details><summary>Sky at the time of the cast</summary><dl class="skylist">${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}${rxTag(retrogrades(stamp).has(n))}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
   $("status").textContent=`Yin at ${degName(moon)}.`+(s?` Yang at ${degName(sun)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   dress();refreshFile();

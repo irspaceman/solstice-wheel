@@ -428,6 +428,8 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .values{min-width:0}.values :is(th,td){font-size:.85rem}
 @media(max-width:599px){.values{min-width:24rem}}
 .onlot{margin:.3rem 0 .6rem}.onlot .ico{color:#a5e08c}
+/* the sky at the time: one planet to a row, its name in one column and what is said of it in the other */
+.skylist{display:block}.skylist div{display:grid;grid-template-columns:8.2rem 1fr;gap:.8rem;padding:.3rem 0;border-top:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}.skylist dt{align-self:start}
 </style>
 <body>
 <canvas id="world" role="img"></canvas>
@@ -8316,7 +8318,7 @@ function show(){
   $("out").innerHTML=(window.World?"":flatWheel(sun,moon))+block("Yin",m,beside("Yin",moon))
     +(s?block("Yang",s,beside("Yang",sun))+`<section id="meet">${dialogue(s,m)}</section>`:"")
     +`<section><h2>Considerations</h2><p>${seasonNow(now,hemisphere())}</p>${rest.length?`<ul class="notes">${rest.map(l=>`<li>${esc(l.text)}</li>`).join("")}</ul>`:""}
-    <details><summary>Sky at the time of the cast</summary><dl>${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}${rxTag(retrogrades(stamp).has(n))}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
+    <details><summary>Sky at the time of the cast</summary><dl class="skylist">${bodies.map(n=>{const r=ownReading(now,n);return `<div><dt>${icon(n)}<button type="button" class="link" data-body="${n}">${n}</button></dt><dd>${fmt(now[n])}${rxTag(retrogrades(stamp).has(n))}, line ${seat(now[n]).line} of ${r.now.n}${r.next?`, becoming ${r.next.n}`:""}</dd></div>`}).join("")}</dl></details></section>`;
   $("status").textContent=`Yin at ${degName(moon)}.`+(s?` Yang at ${degName(sun)}.`:"");
   $("sheet").hidden=false;document.body.classList.add("read");
   dress();refreshFile();

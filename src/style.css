@@ -410,3 +410,5 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .values{min-width:0}.values :is(th,td){font-size:.85rem}
 @media(max-width:599px){.values{min-width:24rem}}
 .onlot{margin:.3rem 0 .6rem}.onlot .ico{color:#a5e08c}
+/* the sky at the time: one planet to a row, its name in one column and what is said of it in the other */
+.skylist{display:block}.skylist div{display:grid;grid-template-columns:8.2rem 1fr;gap:.8rem;padding:.3rem 0;border-top:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}.skylist dt{align-self:start}
