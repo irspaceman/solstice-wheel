@@ -8,8 +8,8 @@ const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
 // the pages of the review, and the three groups they stand in
-const PAGES=[["all","Placements"],["houses","Houses"],["path","Nodal Path"],["rulers","Dispositors"],["hexagrams","Hexagrams"],["yinyang","Yin and yang"],["patterns","Patterns"],["sky","Contacts"],["transits","Transits"]];
-const PARTS=[["Your chart",["all","houses","path","rulers"]],["How it moves",["hexagrams","yinyang","patterns"]],["The sky now",["sky","transits"]]];
+const PAGES=[["all","Placements"],["houses","Houses"],["path","Nodal Path"],["rulers","Dispositors"],["hexagrams","Hexagrams"],["yinyang","Yin and yang"],["patterns","Patterns"],["lots","Lots"],["sky","Contacts"],["transits","Transits"]];
+const PARTS=[["Your chart",["all","houses","path","rulers"]],["How it moves",["hexagrams","yinyang","patterns","lots"]],["The sky now",["sky","transits"]]];
 // the groups in one row, and under them the pages of the group that is open. A single placement or sign is in none of them
 function natalTabs(on){
   const open=PARTS.find(p=>p[1].includes(on)), tab=(k,t,here)=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${here}">${t}</button>`;
@@ -45,8 +45,9 @@ function reviewNatal(pick,again=false){
 }
 // A degree's hexagram and what it turns into: by the birth chart, which never changes, and by the sky, which does.
 // The moving lines are marked on the hexagram that changes, not on the results: a dot at the left for the chart, a diamond at the right for the sky.
-function becomings(d,now,own){
-  const here=derived(d).now, sky=reading(d,now), born=own?reading(d,without(natalMap(),own)):null, when=own?"the sky now":"the sky at the time";
+// orb: how close the sky must be to move a line, where that can be chosen
+function becomings(d,now,own,orb=null){
+  const here=derived(d).now, sky=reading(d,now,orb), born=own?reading(d,without(natalMap(),own)):null, when=own?"the sky now":"the sky at the time";
   const by=[...born?[["born","your birth chart",born]]:[],["passing",when,sky]], moves=(r,l)=>r.lines.includes(l), both=born?born.lines.filter(l=>moves(sky,l)):[];
   let bars="";
   for(let l=6;l>=1;l--)bars+=`<i class="${lineOf(here,l)}${by.map(([c,,r])=>moves(r,l)?" "+c:"").join("")}"></i>`;
@@ -225,6 +226,45 @@ function rulerPage(map){
     ${fold("chains","The chains in words",`${total}`,`<ul class="plain">${Object.keys(to).map(n=>`<li>${chain(n)}</li>`).join("")}</ul>`)}
     <p><small>By ${rulership} rulers, which you can change in Setup. The others can give quite different trees. An arrow points from each placement to its ruler. This does not change which lines move.</small></p></section>`;
 }
+/* The Hermetic lots: seven degrees worked out from the birth chart, with what the chart and the sky now move at each */
+const lotOrb=()=>{const n=parseFloat(recall("wheelLotOrb"));return n>0&&n<=10?n:null};
+const LOT="#a5e08c";                                    // their colour on the wheel, apart from the chart's cream and the sky's blue
+const lotName=l=>`Lot of ${l.name}`;
+// a lot as it stands on the wheel, in the colour of its state in the chart when yin and yang are shown
+const lotGuest=(l,map)=>({name:lotName(l),deg:l.d,path:l.path,lot:true,color:leaning&&LEAN[received(reading(l.d,map)).state]||LOT});
+const lotGuests=()=>{const map=natalMap();return (lotsOf(map)?.lots||[]).filter(l=>l.d!=null).map(l=>lotGuest(l,map))};
+// one lot on the wheel, joined to all that move its lines: placements of the chart, and planets of the sky in blue
+function lotShown(i){
+  const map=natalMap(), l=lotsOf(map)?.lots[i];if(l?.d==null)return null;
+  const now=sky(stamp), rx=retrogrades(stamp), own=movers(l.d,map), passing=movers(l.d,now,lotOrb()), edge=(from,m)=>({from,to:l.d,hard:m.aspect==="square"||m.aspect==="opposite"});
+  return {edges:[...own.map(m=>edge(map[m.body],m)),...passing.map(m=>edge(now[m.body],m))].filter(e=>gap(e.from,e.to)>5),bodies:own.map(m=>m.body),
+    guests:[lotGuest(l,map),...passing.map(m=>({name:m.body,deg:now[m.body],rx:rx.has(m.body)}))],text:`Your ${lotName(l)} at ${fmt(l.d)}, with what moves its lines: your placements, and the sky now in blue.`};
+}
+const lotIcon=l=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${l.path}"/></svg>`;
+const linesTo=x=>[["yin",x.yin],["yang",x.yang]].filter(y=>y[1].length).map(([k,ls])=>`<b class="to${k}">${ls.length} to ${k}</b>`).join(", ")||"no line turns";
+function lotFold(l,i,map,now,rooms){
+  const r=reading(l.d,map), s=reading(l.d,now,lotOrb()), a=received(r), b=received(s), ruler=rulerOf(r.s), turned=x=>[["yin",x.yin],["yang",x.yang]].filter(y=>y[1].length).map(([k,ls])=>`${ls.length>1?"lines":"line"} ${join(ls)} to <b class="to${k}">${k}</b>`).join("; ")||"none";
+  const row=(who,h,[yin,yang],x)=>`<tr><th scope="row">${who}</th><td>${h.n}</td><td>${yin}</td><td>${yang}</td><td>${x?turned(x):""}</td><td class="state ${x?.state||""}">${x?`<span class="mode">${STATES[x.state][0]}</span><small>${STATES[x.state][1]}</small>`:""}</td></tr>`;
+  return fold(`lots ${l.name}`,`${lotIcon(l)} ${l.name}`,`${fmt(l.d)}${rooms?`, ${nth(houseOf(l.d,rooms.cusps))} house`:""}`,`<p>${capital(l.theme)}. It belongs to ${theName(l.planet)}.</p>
+    <p><small>The Ascendant + ${l.to} − ${l.from}. ${signs[r.s]} is ruled by ${map[ruler]==null?theName(ruler):`${placeLink(ruler)}, in ${signOf(map[ruler])}`}. Cards: ${withPlanet(r.card)} and ${r.major}.</small></p>
+    <p>${shapeButton("Lot@",i,{name:lotName(l)})}</p>${degreeHead(r)}${phrasePart(l.d)}
+    ${yijingPart(l.d,`<ul class="hexes">${becomings(l.d,now,lotName(l),lotOrb())}</ul>`)}
+    ${box("Yin and yang","what turns here",`<div class="scroll"><table class="modes values"><thead><tr><th scope="col">Hexagram</th><th scope="col">No.</th><th scope="col">Yin lines</th><th scope="col">Yang lines</th><th scope="col">Turned</th><th scope="col">State</th></tr></thead><tbody>${row("As it stands",r.now,a.before)}${row("By your chart",r.next??r.now,a.after,a)}${row("By the sky now",s.next??s.now,b.after,b)}</tbody></table></div>`)}`);
+}
+function lotPage(map){
+  const all=lotsOf(map), orb=lotOrb(), rooms=natalHouses(), now=sky(stamp);
+  if(!all)return `<section class="lots"><h2>Hermetic lots</h2><p>The lots are measured from the Ascendant, the Sun and the Moon, and not all three are entered yet. Open “Enter your placements” from the cube to add them.</p></section>`;
+  const have=all.lots.map((l,i)=>[l,i]).filter(([l])=>l.d!=null), missing=all.lots.filter(l=>l.d==null), state=x=>`<td class="state ${x.state}"><span class="mode">${STATES[x.state][0]}</span><small>${linesTo(x)}</small></td>`;
+  return `<section class="lots"><h2>Hermetic lots</h2><p>Seven degrees worked out from your chart. Nothing stands there, but each marks a theme, and both your chart and the sky can move its lines.</p>
+    <p>Yours is a ${all.day?"day":"night"} chart, as the Sun is ${all.day?"above":"below"} the horizon, ${all.day?"so the usual formulas are used":"so each formula is reversed"}.${Math.min(gap(map.Sun,map.Ascendant),gap(map.Sun,map.Ascendant+180))<3?" The Sun is close to the horizon, so a small change in birth time could turn this round.":""}</p>
+    <label>Transit orb in degrees<input id="lotorb" type="number" min="0.1" max="10" step="0.1" value="${orb??""}" placeholder="${LINE_ORB}"><small>${orb===null?`Empty: ${LINE_ORB}° for the Sun, Moon and planets, and ${MINOR_ORB}° for the rest, as in casts.`:`Every body in the sky moves a line of a lot within ${orb}°.`} Up to 10°. This is for the lots alone: your chart’s own lines keep the usual distances.</small></label>
+    <p class="row"><button type="button" class="quiet little leaning" aria-pressed="${leaning}">Yin and yang on the wheel</button></p></section>
+    <section class="lots"><h2>At a glance</h2><p>A lot is a place, not a body, so it turns no lines itself. Its state is what the lines turned there become.</p>
+    <div class="scroll"><table class="modes"><thead><tr><th scope="col">Lot</th><th scope="col">Degree</th><th scope="col">In your chart</th><th scope="col">Under the sky now</th></tr></thead><tbody>${have.map(([l])=>`<tr><th scope="row"><span class="with">${lotIcon(l)}<button type="button" class="link" data-open="lots ${l.name}">${l.name}</button></span></th><td>${fmt(l.d)}<small>line ${seat(l.d).line} of ${derived(l.d).now.n}${rooms?`, ${nth(houseOf(l.d,rooms.cusps))} house`:""}</small></td>${state(received(reading(l.d,map)))}${state(received(reading(l.d,now,orb)))}</tr>`).join("")}</tbody></table></div>
+    ${missing.length?`<p><small>Not shown: ${join(missing.map(l=>`${l.name}, which needs ${theName(l.planet)}`))}.</small></p>`:""}</section>
+    <section class="lots"><h2>Each lot</h2>${have.map(([l,i])=>lotFold(l,i,map,now,rooms)).join("")}
+    <p><small>The formulas are those of Paulus of Alexandria, from the 4th century. Other authors differ, above all for Eros and Necessity.</small></p></section>`;
+}
 function skyPage(map){
   const now=sky(stamp), rx=retrogrades(stamp);
   // each contact with one node is also one with the other, so only the north node is listed
@@ -233,6 +273,6 @@ function skyPage(map){
 }
 function showChart(){
   const map=natalMap(), page=brought.page, any=Object.keys(map).length;
-  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,yinyang:yinYangPage,rulers:rulerPage,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
+  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,yinyang:yinYangPage,rulers:rulerPage,lots:lotPage,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
   $("journalbox").hidden=page!=="transits"||!any;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");if(page==="transits"&&any)refreshFile();
 }

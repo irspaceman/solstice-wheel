@@ -101,16 +101,17 @@ function contacts(d,now,orb=null){
     return [{body,aspect:hit[1],off:Math.abs(apart-hit[0]),line:seat(now[body]).line,corner,exact:mod(d+corner)}];
   });
 }
-function movers(d,now){
-  const all=contacts(d,now).filter(m=>!OPPOSITE[m.body]);      // the Ascendant or Midheaven already speaks for the angle across from it
+// orb: one for every body in place of the usual distances, as the lots can have for transits
+function movers(d,now,orb=null){
+  const all=contacts(d,now,orb).filter(m=>!OPPOSITE[m.body]);      // the Ascendant or Midheaven already speaks for the angle across from it
   // of the goddesses, only the one closest to exact speaks
   const voice=all.filter(m=>goddesses.includes(m.body)).sort((a,b)=>a.off-b.off)[0];
   return all.filter(m=>m===voice||!goddesses.includes(m.body)).sort((a,b)=>a.line-b.line||a.off-b.off);
 }
-function reading(d,now){
+function reading(d,now,orb=null){
   const s=Math.floor(d/30), dec=Math.floor(d/10), inSign=d%30;
   const rank=[2,5,8][s%3]+Math.floor(inSign/10);
-  const {v}=seat(d), moved=movers(d,now), lines=[...new Set(moved.map(m=>m.line))];
+  const {v}=seat(d), moved=movers(d,now,orb), lines=[...new Set(moved.map(m=>m.line))];
   const changed=lines.reduce((x,line)=>x^(1<<(6-line)),v);
   return {d,s,inSign,moved,lines,now:hex(v),next:lines.length?hex(changed):null,shadow:hex(63-v),
     card:`${rank} of ${suits[s%4]}`,major:majors[s],ruler:rulers[dec%7]};
@@ -437,6 +438,35 @@ function dispositors(map,names=Object.keys(map)){
   const rank=[...new Set(Object.values(to))].map(name=>({name,direct:all.filter(n=>n!==name&&to[n]===name),reach:all.filter(n=>n!==name&&chain(n).includes(name)).length}))
     .filter(x=>x.direct.length).sort((a,b)=>b.reach-a.reach||b.direct.length-a.direct.length);
   return {to,trees:trees.sort((a,b)=>b.members.length-a.members.length),rank};
+}
+/* The seven Hermetic lots, after Paulus of Alexandria. Each measures the way from one point to another and lays it off from the Ascendant:
+   [name, its planet, from, to, theme, symbol]. By night the way is measured in reverse. The later five need Fortune or Spirit first.
+   Fortune's symbol is the usual one; the others have none agreed, and are this wheel's own. */
+const ring="M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0Z";
+const LOTS=[
+  ["Fortune","Moon","Sun","Moon","the body, livelihood, and what comes to you unasked",ring+"M6 6L18 18M18 6L6 18"],
+  ["Spirit","Sun","Moon","Sun","the mind, intention, and what you choose to do",ring+"M12 1.5V22.5"],
+  ["Eros","Venus","Spirit","Venus","desire, friendship, and what you are drawn to","M12 20.5C4 14.5 3.5 10 3.5 8.2A4.3 4.3 0 0 1 12 6.8A4.3 4.3 0 0 1 20.5 8.2C20.5 10 20 14.5 12 20.5Z"],
+  ["Necessity","Mercury","Mercury","Fortune","constraint, struggle, and what binds you","M6 3H18L6 21H18Z"],
+  ["Courage","Mars","Mars","Fortune","boldness, risk, and what you will fight for","M9 6L12 2L15 6M12 2V16M7 16H17M12 16V22"],
+  ["Victory","Jupiter","Spirit","Jupiter","trust, help, and what goes well","M12 2.5L17.9 20.2L2.6 9.3H21.4L6.1 20.2Z"],
+  ["Nemesis","Saturn","Saturn","Fortune","limits, endings, and what is hidden","M12 3V21M8 21H16M4 7H20M4 7L1.5 13.5H6.5ZM20 7L17.5 13.5H22.5Z"]];
+// {day, lots: [{name, planet, from, to, theme, path, d}]} of a birth chart, or null without the Ascendant, Sun and Moon. d is null where a planet is missing.
+// It is a day chart when the Sun is above the horizon, the line from the Ascendant to the Descendant.
+function lotsOf(map){
+  const {Ascendant:asc,Sun,Moon}=map;if(asc==null||Sun==null||Moon==null)return null;
+  const day=mod(Sun-asc)>=180, at={...map};
+  return {day,lots:LOTS.map(([name,planet,a,b,theme,path])=>{
+    const [from,to]=day?[a,b]:[b,a], d=at[from]==null||at[to]==null?null:mod(asc+at[to]-at[from]);at[name]=d;
+    return {name,planet,from,to,theme,path,d};
+  })};
+}
+// What a reading's moving lines turn to. A lot is a place and not a body, so it turns no lines: its state is what it receives.
+// {yin, yang: the line numbers turned to each, state, before, after: [yin lines, yang lines] of the hexagram}
+function received(r){
+  const count=v=>{const yang=[1,2,3,4,5,6].filter(l=>isYang(v,l)).length;return [6-yang,yang]};
+  const yin=r.lines.filter(l=>isYang(r.now.v,l)).sort(), yang=r.lines.filter(l=>!isYang(r.now.v,l)).sort();
+  return {yin,yang,state:leans({yin,yang})??"none",before:count(r.now.v),after:count((r.next??r.now).v)};
 }
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){

@@ -122,7 +122,7 @@ function engrave(){                                                    // waits 
 }
 function relight(){
   if(!gua)return;
-  const moving=k=>run?.legs.some(l=>l[0]===k), on=[...[...signs15.values()].map(o=>[o.deg,o.guest?"#6fc8ff":"#fff1d6"]),...[[M,"#8fd3ea"],[S,"#f3bd5c"]].filter(([k])=>k.g.visible&&!moving(k)).map(([k,c])=>[k.d,c])];
+  const moving=k=>run?.legs.some(l=>l[0]===k), on=[...[...signs15.values()].map(o=>[o.deg,o.guest?o.color||"#6fc8ff":"#fff1d6"]),...[[M,"#8fd3ea"],[S,"#f3bd5c"]].filter(([k])=>k.g.visible&&!moving(k)).map(([k,c])=>[k.d,c])];
   gua.lit.geometry.dispose();
   gua.lit.geometry=plates(on.flatMap(([d,c])=>{const {line}=seat(d),h=HEX_RING[Math.floor((d+90)%360/5.625)];
     return [{g:h.from+(line-.5)*LINE,r:10.36,w:.168,h:.3,color:new T.Color(c).multiplyScalar(.22)},...barOf(h,line,c,1.25),{g:d,r:10.3,w:.02,h:.5,color:c}]}));
@@ -620,7 +620,7 @@ const api={
       if(!o){const mesh=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:symbol(path,rx),color:small?"#c9d3d2":"#fff1d6",transparent:true,depthWrite:false,fog:false}));mesh.renderOrder=10;                             // above every line
         mesh.scale.setScalar(small?.86:1);wheel.add(mesh);signs15.set(name,o={name,mesh,rx,guest,size:small?.86:1});if(guest){mesh.material.opacity=0;mesh.scale.setScalar(.3)}}
       if(o.rx!==rx){o.rx=rx;o.mesh.material.map.dispose();o.mesh.material.map=symbol(path,rx)}
-      o.mesh.material.color.set(color?color:natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.deg=deg}
+      o.mesh.material.color.set(color?color:natal?small?"#d9b79c":"#ffcf9e":small?"#c9d3d2":"#fff1d6");o.color=color;o.deg=deg}
     if(!gua)engrave();relight();seatSky();for(const o of signs15.values())if(o.g===undefined){o.g=o.deg;o.r=o.goal}upright();moveSky(0);now()},
   pattern(p){weave(p);now()},
   glow(list){shine(list);now()},

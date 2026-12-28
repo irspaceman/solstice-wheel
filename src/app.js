@@ -134,9 +134,9 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
       signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown?.bodies&&!shown.bodies.includes(n)?" dim":""}"${given&&tint[leans(given[n])]?` style="stroke:${tint[leans(given[n])]}"`:""} transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/>${rx.has(n)?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g>`}
-    for(const {name,deg,rx} of dial==="natal"&&shown?.guests||[]){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(deg,r)[0],y-p(deg,r)[1])<11))r-=9;
+    for(const {name,deg,rx,lot,color,path=GLYPHS[name]} of dial==="natal"&&shown?.guests||[]){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(deg,r)[0],y-p(deg,r)[1])<11))r-=9;
       const [x,y]=p(deg,r),[u,w]=p(deg,88),[s,t]=p(deg,r<70?r+6:77);seats.push([x,y]);
-      signs+=`<g class="guest"><path class="lead" d="M${u} ${w}L${s} ${t}"/><g data-hit="guest:${name}" data-at="${x} ${y}" class="body" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${name} in the sky, at ${fmt(deg)}</title><path class="edge" d="${GLYPHS[name]}"/><path d="${GLYPHS[name]}"/>${rx?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g></g>`}
+      signs+=`<g class="guest"${lot?` style="--guest:${color}"`:""}><path class="lead" d="M${u} ${w}L${s} ${t}"/><g data-hit="guest:${name}" data-at="${x} ${y}" class="body" transform="translate(${x-5} ${y-5}) scale(.42)"><title>${lot?`Your ${name}`:`${name} in the sky`}, at ${fmt(deg)}</title><path class="edge" d="${path}"/><path d="${path}"/>${rx?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g></g>`}
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.turns?`var(--${e.turns==="yin"?"moon":"sun"})`:e.hard?"#e08a6a":e.minor?"#e6cf8a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
@@ -173,6 +173,10 @@ $("phrasesfile").onclick=()=>$("phrasesin").click();
 $("phrasesin").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>4e6)return $("phrasesmsg").textContent="That file is too large to be a list of phrases.";addPhrases(await f.text())};
 $("phrasesclear").onclick=()=>{if(confirm("Remove every degree symbol from this device?")){keepPhrases({});$("phrasesmsg").textContent="Removed."}};
 $("out").addEventListener("change",e=>{
+  if(e.target.id==="lotorb"){
+    const v=e.target.value.trim(), n=v===""?null:Math.min(10,Math.max(.1,+v||.1));remember("wheelLotOrb",n===null?"":String(n));
+    pins=pins.filter(p=>!p.key.startsWith("Lot@"));showChart();dress();return $("lotorb").focus({preventScroll:true});
+  }
   if(e.target.id!=="patorb")return;
   const v=e.target.value.trim(), n=v===""?null:Math.min(10,Math.max(.1,+v||.1));
   remember("wheelPatternOrb",n===null?"":String(n));
@@ -258,6 +262,7 @@ function natalShown(who,i){
   const map=natalMap(), sums=who.startsWith("Transit")?transitSums():null, now=sums&&sky(stamp), rx=sums&&retrogrades(stamp), guest=name=>({name,deg:now[name],rx:rx.has(name)});
   if(who==="Chart@"){const f=chartPatterns(map,patternOrb())[i];return f?{edges:f.edges,bodies:f.who,text:`Your birth chart: ${f.name} ${f.text}`}:null}
   if(who==="Stellium@"){const g=stelliums(map)[i];return g?{edges:[],bodies:g.who,text:`Your birth chart: ${stelliumWords(g)}`}:null}
+  if(who==="Lot@")return lotShown(i);
   if(who==="Transit@"){const x=sums.list[i];return x?{edges:[{from:now[x.body],to:map[x.natal],hard:x.aspect==="square"||x.aspect==="opposite"}],bodies:[x.natal],guests:[guest(x.body)],text:`${capital(theBody(x.body))} in the sky at ${fmt(now[x.body])}, ${x.aspect} your ${x.natal} at ${fmt(map[x.natal])}.`}:null}
   const p=(who==="TransitChart@"?sums?.shapes.chart:sums?.shapes.sky)?.[i];
   return p?{edges:p.edges,bodies:(p.natal||[]).flat(),guests:(p.body?[p.body]:p.who).map(guest),text:`${p.name} ${p.text}`}:null;
@@ -287,10 +292,11 @@ function drawnAlone(){
     const p=d==null?null:patternsAt(d,now)[shape.i];
     return p&&{edges:patternEdges(d,now,p),bodies:p.at.flat().map(x=>x.body),text:`${shape.who} cast: ${patternLines(d,now)[shape.i]}`};
   }
-  if(leaning){const all=gives(onWheel());return {edges:[],bodies:Object.keys(all).filter(n=>leans(all[n])),text:leanSaid(all)}}
+  if(leaning){const all=gives(onWheel());return {edges:[],bodies:Object.keys(all).filter(n=>leans(all[n])),guests:dial==="natal"&&!looking&&brought?.page==="lots"?lotGuests():[],text:leanSaid(all)}}
   if(dial!=="natal"||looking||brought?.kind!=="natal")return null;
   const map=natalMap(), own=brought.natal;
   if(own){const c=contacts(map[own],without(map,own),chartOrb());return {edges:c.filter(x=>x.corner).map(x=>({from:map[own],to:map[x.body],hard:x.aspect==="square"||x.aspect==="opposite"})),bodies:[own,...c.map(x=>x.body)],text:`Natal ${own} at ${fmt(map[own])}, with its aspects in your chart.`}}
+  if(brought.page==="lots"){const guests=lotGuests();return guests.length?{edges:[],bodies:[],guests,text:"Your seven Hermetic lots, in green among your placements.".replace("seven",guests.length===7?"seven":guests.length)}:null}
   if(brought.page==="path")return map[nodes[0]]==null?null:{edges:[{from:map["South Node"],to:map["North Node"],hard:false}],bodies:nodes,text:`Your Nodal Path, from ${fmt(map["South Node"])} to ${fmt(map["North Node"])}.`};
   const here=brought.sign==null?[]:Object.keys(map).filter(n=>Math.floor(map[n]/30)===brought.sign);
   return here.length?{edges:[],bodies:here,text:`${join(here)} in ${signs[brought.sign]}, in your birth chart.`}:null;
@@ -316,7 +322,7 @@ function dress(){
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
   document.querySelectorAll("#out [data-pin]").forEach(b=>{const on=pins.some(x=>x.key===b.dataset.key);b.setAttribute("aria-pressed",on);b.textContent=on?"Unpin":"Pin"});
   document.querySelectorAll(".pins").forEach(e=>{e.hidden=!pins.length;e.innerHTML=pins.length?`<span>Pinned</span>${pins.map(x=>`<button type="button" class="quiet little" data-pin="" data-key="${esc(x.key)}" data-label="" aria-label="Unpin ${esc(x.label)}">${esc(x.label)} ×</button>`).join("")}`:""});
-  if(window.World)World.sky([...everyPoint.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),...(dial==="natal"&&p?.guests||[]).map(g=>({name:"~"+g.name,deg:g.deg,path:GLYPHS[g.name],small:minor.includes(g.name),color:GUEST,rx:g.rx,guest:true}))],dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
+  if(window.World)World.sky([...everyPoint.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),...(dial==="natal"&&p?.guests||[]).map(g=>({name:"~"+g.name,deg:g.deg,path:g.path??GLYPHS[g.name],small:!!g.lot||minor.includes(g.name),color:g.color??GUEST,rx:g.rx,guest:true}))],dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
   drawLines(p);
   for(const b of document.querySelectorAll(".leaning"))b.setAttribute("aria-pressed",leaning);
   document.body.classList.toggle("leans",leaning);
@@ -527,7 +533,7 @@ $("ob").onclick=async()=>{
 };
 
 /* a copy of the setup, to a note and back */
-const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),houses:houseSystem(),opposites:$("opposites").checked,latitude:natalLat,hemisphere:hemisphere(),rulers:$("rulers").value,
+const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),lotOrb:lotOrb(),houses:houseSystem(),opposites:$("opposites").checked,latitude:natalLat,hemisphere:hemisphere(),rulers:$("rulers").value,
   vault:$("vault").value.trim(),folder:vaultFolder(),months:$("months").value,phrases:PHRASES});
 const setupSay=t=>$("setupsaid").textContent=t, setupName=()=>`Solstice Wheel setup ${localTime(new Date()).slice(0,10)}`;
 $("setupob").onclick=async()=>{
@@ -554,6 +560,7 @@ function loadSetup(s){
   if(s.opposites!==undefined){$("opposites").checked=s.opposites;remember("wheelOpposites",s.opposites?"1":"0");pins=[]}
   if(s.orb!==undefined)$("orb").value=s.orb;
   if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
+  if(s.lotOrb!==undefined)remember("wheelLotOrb",s.lotOrb===null?"":String(s.lotOrb));
   if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}
   if(s.rulers){$("rulers").value=s.rulers;remember("wheelRulers",s.rulers);rulersState()}
   if(s.months){$("months").value=s.months;remember("wheelMonths",s.months)}

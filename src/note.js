@@ -217,7 +217,7 @@ function readOldNote(text,day,local=localTime){
 // A copy of what was entered under Setup, to carry to another browser or keep safe. Never the birth date and time.
 // s: {day, places: {Sun: "10 Aquarius 00"}, orb, patternOrb (null for the usual), hemisphere, vault, folder, months, phrases: {0: "…"}}
 function writeSetup(s){
-  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,planet_rulers:s.rulers??"traditional",conjunction_orb:s.orb,pattern_orb:s.patternOrb,house_system:s.houses??"placidus",descendant_and_ic:!!s.opposites,...(s.latitude==null?{}:{birth_latitude:s.latitude}),obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
+  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,planet_rulers:s.rulers??"traditional",conjunction_orb:s.orb,pattern_orb:s.patternOrb,lot_transit_orb:s.lotOrb??null,house_system:s.houses??"placidus",descendant_and_ic:!!s.opposites,...(s.latitude==null?{}:{birth_latitude:s.latitude}),obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
   const places=points.filter(n=>s.places[n]&&parse(s.places[n])!=null).map(n=>`- ${n}: ${s.places[n]}`), said=Object.keys(s.phrases).map(Number).sort((a,b)=>a-b).map(d=>`- ${signs[Math.floor(d/30)]} ${d%30+1}: ${s.phrases[d]}`);
   return `${yaml(props)}\n# Solstice Wheel setup\n\nTo use this, open Setup on the wheel and choose “Load my setup”. You can edit it here first.\n${places.length?`\n## Birth chart\n\n${places.join("\n")}\n`:""}${said.length?`\n## Degree symbols\n\n${said.join("\n")}\n`:""}`;
 }
@@ -239,7 +239,7 @@ function readSetup(text){
   }
   if(said!==null){const p=readPhrases(said);if(Object.keys(p).length)out.phrases=p}
   const number=(k,lo,hi)=>typeof props[k]==="number"&&props[k]>=lo&&props[k]<=hi?props[k]:undefined, words=k=>props[k]==null?undefined:String(props[k]).slice(0,300);
-  out.orb=number("conjunction_orb",0,15);out.patternOrb=props.pattern_orb===null?null:number("pattern_orb",.1,10);
+  out.orb=number("conjunction_orb",0,15);out.patternOrb=props.pattern_orb===null?null:number("pattern_orb",.1,10);out.lotOrb=props.lot_transit_orb===null?null:number("lot_transit_orb",.1,10);
   if(Object.hasOwn(HOUSES,props.house_system??""))out.houses=props.house_system;if(typeof props.descendant_and_ic==="boolean")out.opposites=props.descendant_and_ic;out.latitude=number("birth_latitude",-90,90);
   if(["north","south"].includes(props.hemisphere))out.hemisphere=props.hemisphere;
   if(["traditional","modern"].includes(props.planet_rulers))out.rulers=props.planet_rulers;

@@ -40,6 +40,10 @@ const follow=(kind,v)=>leave(()=>{look.symbol=[kind,v];look.tab="thread";lookAt(
 // what a tap would do here: [words for it, the act]. The act may return a sentence to show.
 function deed(hit){
   if(!hit||busy)return null;
+  if(hit.guest?.startsWith("Lot of ")){
+    const open=()=>document.querySelector(`#out [data-open="lots ${hit.guest.slice(7)}"]`)?.click();
+    return brought?.page==="lots"&&!looking?["Read this lot",leave(open)]:free()?["Read this lot",leave(()=>{reviewNatal("lots");open()})]:null;
+  }
   if(hit.guest)return brought?.page==="transits"?["Go to its transits",leave(()=>{const e=document.querySelector(`.transit[data-who="${hit.guest}"]`);e?.scrollIntoView({block:"center",behavior:calm()?"auto":"smooth"});e?.querySelector("summary").focus({preventScroll:true})})]
     :free()?["Read your transits",leave(()=>reviewNatal("transits"))]:null;
   if(leaning&&hit.body)return ["See what it gives",()=>{peek(hit)}];
@@ -171,7 +175,7 @@ function tip(text,x=0,y=0){
   t.textContent=text;const {width,height}=t.getBoundingClientRect();
   t.style.left=`${Math.max(8,Math.min(x+16,innerWidth-width-8))}px`;t.style.top=`${y+22+height>innerHeight?y-height-12:y+22}px`;
 }
-const called=hit=>hit.guest?(g=>`${hit.guest} in the sky${g?`, ${fmt(g.deg)}${g.rx?" Rx":""}`:""}`)(drawn()?.guests?.find(g=>g.name===hit.guest)):hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length} to yin, ${g.yang.length} to yang`:"gives nothing"}`)(gives(onWheel())[hit.body]):hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}${retroOn().has(hit.body)?" Rx":""}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
+const called=hit=>hit.guest?.startsWith("Lot of ")?`Your ${hit.guest}${(g=>g?`, ${fmt(g.deg)}`:"")(drawn()?.guests?.find(g=>g.name===hit.guest))}`:hit.guest?(g=>`${hit.guest} in the sky${g?`, ${fmt(g.deg)}${g.rx?" Rx":""}`:""}`)(drawn()?.guests?.find(g=>g.name===hit.guest)):hit.body&&leaning?(g=>`${hit.body}: ${leans(g)?`${g.yin.length} to yin, ${g.yang.length} to yang`:"gives nothing"}`)(gives(onWheel())[hit.body]):hit.body?(r=>`${dial==="natal"?"Natal ":""}${hit.body}, ${fmt(onWheel()[hit.body])}${retroOn().has(hit.body)?" Rx":""}. Hexagram ${r.now.n}${r.next?`, becoming ${r.next.n}`:", still"}`)(ownReading(onWheel(),hit.body)):hit.cast?`${hit.cast} cast`:hit.sign!=null?degreeSaid(hit.deg):`Hexagram ${HEX_RING[hit.ring].n}, ${names[HEX_RING[hit.ring].n-1]}`;
 // what is under a point of the page when the wheel is not in its close view; undefined where the wheel cannot be reached
 function underPointer(e){
   if(document.body.classList.contains("close")||!(e.target instanceof Element))return;

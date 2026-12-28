@@ -160,7 +160,7 @@ Once your chart is entered, open the cube and choose "Review your birth chart" t
 | Part | Pages |
 |---|---|
 | **Your chart** | Placements, Houses, Nodal Path, Dispositors |
-| **How it moves** | Hexagrams, Yin and yang, Patterns |
+| **How it moves** | Hexagrams, Yin and yang, Patterns, Lots |
 | **The sky now** | Contacts, which lists the sky's closest contacts with your chart, and Transits |
 
 A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
@@ -206,6 +206,26 @@ Each placement answers to the planet that rules its sign, called its dispositor.
 | A ruler not entered | The chain cannot be followed further |
 
 A chart can have several trees, and each is drawn and described in turn. Below them, the rulers are listed by how many placements lead to them, directly and through others. "Yin and yang" colours the trees and the wheel by [what each planet does in your chart](#yin-and-yang-as-modalities), and "Asteroids, nodes and angles" adds the other placements. The trees follow the rulers chosen in Setup, and the two choices can give quite different ones.
+
+### Hermetic lots
+
+The lots are seven degrees worked out from your chart. Each takes the distance between two points and lays it off from the Ascendant. They follow Paulus of Alexandria, and need your Ascendant, Sun and Moon. The formulas below are for a day chart, with the Sun above the horizon. In a night chart the two points change places.
+
+| Lot | Planet | The Ascendant + | − |
+|---|---|---|---|
+| Fortune | Moon | Moon | Sun |
+| Spirit | Sun | Sun | Moon |
+| Eros | Venus | Venus | Spirit |
+| Necessity | Mercury | Fortune | Mercury |
+| Courage | Mars | Fortune | Mars |
+| Victory | Jupiter | Jupiter | Spirit |
+| Nemesis | Saturn | Fortune | Saturn |
+
+The Lots page marks them on the wheel in green. Open one for its degree, your own degree symbol for it, its cards, and its hexagram with the lines that your chart moves and those that the sky moves now, each with how far it is from exact. A table counts the yin and yang lines before and after.
+
+"Transit orb in degrees" sets how close the sky must be to move a lot's line. Left empty, it is the distance used in casts. It affects the lots alone, and your chart's own lines always use the usual distances.
+
+A lot is a place and not a body, so it never moves a line. Its yin or yang state is therefore what it *receives*, where a planet's is [what it gives](#yin-and-yang). Only Fortune has a widely used symbol. The other six on the wheel are its own.
 
 ### The Descendant and IC
 
