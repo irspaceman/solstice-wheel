@@ -89,6 +89,7 @@ function middlePart(s,m){
 }
 $("out").onclick=e=>{
   const word=e.target.closest("[data-rephrase]");if(word){const b=word.closest("[data-phrase]"), h=document.createElement("div");h.innerHTML=phrasePart(+b.dataset.phrase,true);const n=h.firstElementChild;b.replaceWith(n);n.querySelector("input").focus();return}
+  if(e.target.id==="everyone"){everyone=!everyone;showChart();dress();return $("everyone").focus({preventScroll:true})}
   const lean=e.target.closest(".leaning");if(lean)return toggleLeaning();
   const open=e.target.closest("[data-open]");if(open){const f=document.querySelector(`[data-fold="${open.dataset.open}"]`);f.open=true;goTo(f);return f.querySelector("summary").focus({preventScroll:true})}
   const born=e.target.closest("[data-natal]");if(born&&!busy)return mayLeave()&&reviewNatal(born.dataset.natal);
@@ -316,6 +317,7 @@ function dress(){
   if(window.World)World.sky([...points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),...(dial==="natal"&&p?.guests||[]).map(g=>({name:"~"+g.name,deg:g.deg,path:GLYPHS[g.name],small:minor.includes(g.name),color:GUEST,rx:g.rx,guest:true}))],dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
   drawLines(p);
   for(const b of document.querySelectorAll(".leaning"))b.setAttribute("aria-pressed",leaning);
+  document.body.classList.toggle("leans",leaning);
   document.querySelector(".quiet.leaning").textContent=leaning?"Hide yin and yang":"Show yin and yang";
   $("leansaid").hidden=!leaning;$("leansaid").textContent=leaning?leanSaid(all):"";
   for(const b of document.querySelectorAll(".dial")){b.hidden=!natalChart().chart.length;b.textContent=dial==="natal"?"Show the sky":"Show my birth chart"}

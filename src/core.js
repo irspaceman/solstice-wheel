@@ -410,6 +410,25 @@ function yinYang(map,orb=LINE_ORB){
       links:links.sort((a,b)=>a.off-b.off),r,received:r.moved.map(m=>({...m,turns:isYang(r.now.v,m.line)?"yin":"yang"}))};
   });
 }
+/* Dispositors: each placement answers to the planet that rules its sign, that one to the ruler of its own, and so on.
+   Every chain ends in a planet in its own sign ("final"), two in each other's ("mutual"), a longer "loop", or a ruler not entered ("open").
+   All that end in the same place are one tree. names: which placements to follow; their rulers are followed whatever they are.
+   Gives {to: {name: ruler}, trees: [{kind, heads, members}], rank: [{name, direct, reach}]}. heads: where the tree ends, each ruled by the next. */
+function dispositors(map,names=Object.keys(map)){
+  const to={}, trees=[], follow=n=>{if(map[n]!=null&&!to[n]){to[n]=rulerOf(Math.floor(map[n]/30));follow(to[n])}};
+  names.forEach(follow);
+  const all=points.filter(n=>to[n]);
+  const chain=n=>{const seen=[n];for(let x=to[n];x&&!seen.includes(x);x=to[x])seen.push(x);return seen};
+  for(const n of all){
+    const path=chain(n), last=path.at(-1), heads=to[last]?path.slice(path.indexOf(to[last])):[last];
+    let tree=trees.find(t=>t.heads.includes(last));
+    if(!tree)trees.push(tree={kind:!to[last]?"open":["final","mutual"][heads.length-1]??"loop",heads,members:[]});
+    tree.members.push(n);
+  }
+  const rank=[...new Set(Object.values(to))].map(name=>({name,direct:all.filter(n=>n!==name&&to[n]===name),reach:all.filter(n=>n!==name&&chain(n).includes(name)).length}))
+    .filter(x=>x.direct.length).sort((a,b)=>b.reach-a.reach||b.direct.length-a.direct.length);
+  return {to,trees:trees.sort((a,b)=>b.members.length-a.members.length),rank};
+}
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){
   const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);

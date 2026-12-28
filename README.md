@@ -159,7 +159,7 @@ Once your chart is entered, open the cube and choose "Review your birth chart" t
 
 | Part | Pages |
 |---|---|
-| **Your chart** | Placements, Houses, Nodal Path |
+| **Your chart** | Placements, Houses, Nodal Path, Dispositors |
 | **How it moves** | Hexagrams, Yin and yang, Patterns |
 | **The sky now** | Contacts, which lists the sky's closest contacts with your chart, and Transits |
 
@@ -193,6 +193,19 @@ Your Ascendant stands at the left of the wheel whenever it shows your birth char
 The Houses tab lists each house, where it begins, what it is about and the placements in it. Choose the house system where you enter your placements: Placidus (used until you change it), Whole sign, Equal, Koch, Porphyry or Regiomontanus.
 
 Houses are worked out from your Ascendant and Midheaven, so if you have entered both, nothing more is needed. If you do not know them, add your birthplace's latitude and longitude beside your birth date and time in UTC, and "Fill planets" works them out. The birth time and place are not kept, apart from the latitude, which makes the houses more exact when the Ascendant is near 0° Aries or Libra. Close to the poles Placidus and Koch do not work, and Porphyry houses are shown instead.
+
+### Dispositors
+
+Each placement answers to the planet that rules its sign, called its dispositor. That planet answers to the ruler of its own sign, and so on. The Dispositors page draws these chains as trees, with an arrow from each placement to its ruler. A chain can end in four ways:
+
+| It ends in | Meaning |
+|---|---|
+| A final dispositor | A planet in a sign it rules, which answers to no other |
+| A mutual reception | Two planets, each in a sign the other rules |
+| A loop | Three or more planets, each answering to the next and the last to the first |
+| A ruler not entered | The chain cannot be followed further |
+
+A chart can have several trees, and each is drawn and described in turn. Below them, the rulers are listed by how many placements lead to them, directly and through others. "Yin and yang" colours the trees and the wheel by [what each planet does in your chart](#yin-and-yang-as-modalities), and "Asteroids, nodes and angles" adds the other placements. The trees follow the rulers chosen in Setup, and the two choices can give quite different ones.
 
 ### Transits
 

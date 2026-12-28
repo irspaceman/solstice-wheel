@@ -8,8 +8,8 @@ const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
 // the pages of the review, and the three groups they stand in
-const PAGES=[["all","Placements"],["houses","Houses"],["path","Nodal Path"],["hexagrams","Hexagrams"],["yinyang","Yin and yang"],["patterns","Patterns"],["sky","Contacts"],["transits","Transits"]];
-const PARTS=[["Your chart",["all","houses","path"]],["How it moves",["hexagrams","yinyang","patterns"]],["The sky now",["sky","transits"]]];
+const PAGES=[["all","Placements"],["houses","Houses"],["path","Nodal Path"],["rulers","Dispositors"],["hexagrams","Hexagrams"],["yinyang","Yin and yang"],["patterns","Patterns"],["sky","Contacts"],["transits","Transits"]];
+const PARTS=[["Your chart",["all","houses","path","rulers"]],["How it moves",["hexagrams","yinyang","patterns"]],["The sky now",["sky","transits"]]];
 // the groups in one row, and under them the pages of the group that is open. A single placement or sign is in none of them
 function natalTabs(on){
   const open=PARTS.find(p=>p[1].includes(on)), tab=(k,t,here)=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${here}">${t}</button>`;
@@ -177,6 +177,54 @@ function yinYangPage(map){
     <section class="yinyang"><h2>Aspects and hexagrams</h2><p>Open one to see which aspects make it yin or yang, and what its own hexagram becomes.</p>${all.map(x=>modeFold(x,rx)).join("")}
     <p><small>Reading yin as mutable, yang as cardinal and the rest as fixed belongs to this wheel, and is not a traditional method. Nor is it the traditional nature of each planet, which its own page names. It does not change which lines move.</small></p></section>`;
 }
+/* Dispositors: which planet each placement answers to, drawn as trees */
+let everyone=false;                                     // whether the asteroids, nodes and angles are in the trees too
+const signOf=d=>signs[Math.floor(d/30)];
+// One tree, from where it ends at the left to the placements that lead there. Arrows point to the ruler.
+function treeDrawing(t,to,map,states,rx){
+  const STEP=80, ROW=62, R=15, left=t.heads.length>1?48:36, spots={}, lines=[];let rows=0, deep=0;
+  const under=n=>t.members.filter(m=>to[m]===n&&!t.heads.includes(m)), size=n=>1+under(n).reduce((s,m)=>s+size(m),0);
+  const put=(n,depth)=>{
+    const kids=under(n).sort((a,b)=>size(b)-size(a));deep=Math.max(deep,depth);kids.forEach(k=>put(k,depth+1));
+    const ys=kids.map(k=>spots[k][1]), x=left+depth*STEP, y=kids.length?(ys[0]+ys.at(-1))/2:24+rows++*ROW;spots[n]=[x,y];
+    for(const k of kids){const [a,b]=spots[k], m=x+STEP*.52;lines.push(`M${a-R-2} ${b}C${m} ${b} ${m} ${y} ${x+R+6} ${y}`)}
+  };
+  t.heads.forEach((h,i)=>{if(i)rows+=.6;put(h,0)});      // room for the arrow from one head to the next
+  if(t.heads.length>1){                                   // round the loop: down from each to the next, and back up from the last
+    const at=t.heads.map(h=>spots[h]);
+    at.slice(1).forEach(([x,y],i)=>lines.push(`M${x} ${at[i][1]+R+31}V${y-R-6}`));
+    const [x,a]=at[0], b=at.at(-1)[1];lines.push(`M${x-R-2} ${b}C${x-46} ${b} ${x-46} ${a} ${x-R-6} ${a}`);
+  }
+  const wide=left+deep*STEP+44, high=24+(rows-1)*ROW+R+36;
+  const node=([n,[x,y]])=>{const s=states[n];return `<g class="node ${s||"missing"}${t.heads.includes(n)?" head":""}"${s?` data-natal="point:${n}"`:""}><title>${n}${s?` in ${signOf(map[n])}, ruled by ${to[n]===n?"itself":theName(to[n])}. In your chart: ${STATES[s].join(", ").toLowerCase()}`:", not entered"}</title><circle cx="${x}" cy="${y}" r="${R}"/><path d="${GLYPHS[n]}" transform="translate(${x-9} ${y-9}) scale(.75)"/><text x="${x}" y="${y+R+13}">${n}${rx.has(n)?" Rx":""}</text><text class="less sign" x="${x}" y="${y+R+26}">${s?signOf(map[n]):"not entered"}</text>${s?`<text class="less state" x="${x}" y="${y+R+26}">${STATES[s][0]}</text>`:""}</g>`};
+  return `<div class="scroll"><svg class="tree" role="img" aria-label="${esc(treeTitle(t))}. The chains are given in words below." viewBox="0 0 ${wide} ${high}" style="width:${wide}px;min-width:min(${wide}px,${Math.round(wide*.8)}px)"><defs><marker id="arrow" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z"/></marker></defs>${lines.map(d=>`<path class="branch" d="${d}" marker-end="url(#arrow)"/>`).join("")}${Object.entries(spots).map(node).join("")}</svg></div>`;
+}
+const treeTitle=t=>({final:`${t.heads[0]}, the final dispositor`,mutual:`${join(t.heads)}, in mutual reception`,loop:`A loop of ${t.heads.length}: ${join(t.heads)}`,open:`Leading to ${theName(t.heads[0])}, not entered`})[t.kind];
+function treeWords(t,to,map){
+  const [a,b]=t.heads, A=capital(theName(a)), others=t.members.length-t.heads.length, more=`${others} other ${others===1?"placement leads":"placements lead"}`;
+  if(t.kind==="open")return `${t.members.length===1?"One placement leads":`${t.members.length} placements lead`} to ${theName(a)}, which is not entered, so the chain cannot be followed further.`;
+  if(t.kind==="final")return `${A} is in ${signOf(map[a])}, a sign it rules, so it answers to no other planet. ${others?`${capital(more)} back to it, and it has the last word among them.`:"No other placement leads to it, so it stands by itself."}`;
+  const round=t.kind==="mutual"?`${A} is in ${signOf(map[a])}, ruled by ${theName(b)}, and ${theName(b)} is in ${signOf(map[b])}, ruled by ${theName(a)}. Each answers to the other, so they share the last word.`
+    :`${join(t.heads.map((h,i)=>`${i?theName(h):A} answers to ${theName(to[h])}`))}. The chain goes round without an end, so none of them has the last word.`;
+  return round+(others?` ${capital(more)} into it.`:" No other placement leads into it.");
+}
+function rulerPage(map){
+  const names=Object.keys(map).filter(n=>everyone||planets.includes(n)||ruledBy(n).length), {to,trees,rank}=dispositors(map,names), rx=natalRetro(), states=Object.fromEntries(yinYang(map).map(x=>[x.name,x.state]));
+  const total=Object.keys(to).length, first=trees[0], kinds={final:"a single final dispositor",mutual:"a mutual reception",loop:"a loop",open:"a ruler that is not entered"};
+  const state=n=>states[n]?` <small class="said to${states[n]}">${STATES[states[n]].join(", ").toLowerCase()}</small>`:"";
+  const summary=trees.length===1?`All ${total} placements here belong to one tree, which ends in ${kinds[first.kind]}: ${join(first.heads.map(theName))}.`
+    :`The ${total} placements here form ${trees.length} separate trees${first.members.length>trees[1].members.length?`. The largest holds ${first.members.length} of them and ends in ${kinds[first.kind]}: ${join(first.heads.map(theName))}`:""}. No one planet or group stands over the whole chart.`;
+  // a chain in words, as far as the place where it ends or begins to repeat
+  const chain=n=>{const seen=[n];let x=to[n];while(x&&!seen.includes(x)){seen.push(x);x=to[x]}const last=seen.at(-1);return seen.map(s=>map[s]==null?`${s} (not entered)`:`${s} in ${signOf(map[s])}`).join(" → ")+(to[last]?to[last]===last?" (its own sign)":` → back to ${theName(to[last])}`:"")};
+  return `<section class="rulers"><h2>Dispositors</h2><p>Each placement answers to the planet that rules its sign, called its dispositor. That planet answers to the ruler of its own sign, and so on, until the chain ends or goes round.</p><p>${summary}</p>
+    <p class="row"><button type="button" class="quiet little leaning" aria-pressed="${leaning}">Yin and yang</button><button type="button" class="quiet little" id="everyone" aria-pressed="${everyone}">Asteroids, nodes and angles</button></p>
+    <p class="said"><small><b class="toyin">Blue</b> is yin, <b class="toyang">gold</b> is yang, cream is balanced and a dashed ring is unchanging, by what each does in your chart. The wheel is coloured the same way.</small></p></section>
+    ${trees.map((t,i)=>`<section class="rulers"><h2>${trees.length>1?`Tree ${i+1}: `:""}${treeTitle(t)}</h2><p>${treeWords(t,to,map)}</p>${treeDrawing(t,to,map,states,rx)}</section>`).join("")}
+    <section class="rulers"><h2>Most influential rulers</h2><p>In order of how many placements lead to each, directly or through others. Planets in the same loop share that number, so there the direct count tells them apart.</p>
+    ${rank.length?`<ol class="plain">${rank.map(x=>`<li class="with">${icon(x.name)}<span>${map[x.name]==null?`${x.name} (not entered)`:placeLink(x.name)}${rxTag(rx.has(x.name))}: ${x.reach} in all, ${x.direct.length} directly (${join(x.direct)})${state(x.name)}</span></li>`).join("")}</ol>`:"<p>No placement here rules another.</p>"}
+    ${fold("chains","The chains in words",`${total}`,`<ul class="plain">${Object.keys(to).map(n=>`<li>${chain(n)}</li>`).join("")}</ul>`)}
+    <p><small>By ${rulership} rulers, which you can change in Setup. The others can give quite different trees. An arrow points from each placement to its ruler. This does not change which lines move.</small></p></section>`;
+}
 function skyPage(map){
   const now=sky(stamp), rx=retrogrades(stamp);
   // each contact with one node is also one with the other, so only the north node is listed
@@ -185,6 +233,6 @@ function skyPage(map){
 }
 function showChart(){
   const map=natalMap(), page=brought.page, any=Object.keys(map).length;
-  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,yinyang:yinYangPage,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
+  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,yinyang:yinYangPage,rulers:rulerPage,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
   $("journalbox").hidden=page!=="transits"||!any;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");if(page==="transits"&&any)refreshFile();
 }
