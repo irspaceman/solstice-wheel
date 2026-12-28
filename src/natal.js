@@ -107,7 +107,7 @@ function housePage(map){
   const open="Open “Enter your placements” from the cube", need=map.Ascendant==null?`Houses are counted from the Ascendant, which is not entered yet. ${open} and add your birth date, time and birthplace, or type the Ascendant and Midheaven if you know them.`:`${HOUSES[on][0]} houses also need the Midheaven. ${open} to add it, or to choose Whole sign or Equal.`;
   if(!h)return `<section id="houses"><h2>Houses</h2>${choose}<p>${need}</p></section>`;
   const stood=h.system===h.asked?"":`<p>${HOUSES[h.asked][0]} houses cannot be worked out for this chart${h.lat===null?", as its Ascendant and Midheaven alone do not tell how far north it was drawn for. Entering the birthplace may help":": so near a pole, some degrees never rise"}. These are ${HOUSES[h.system][0]} houses instead.</p>`;
-  const corner={0:", the Ascendant",3:", the lowest point",6:", the Descendant",9:", the Midheaven"}, rx=natalRetro(), who=Object.keys(map).filter(n=>n!=="Ascendant"&&n!=="Midheaven");
+  const corner={0:", the Ascendant",3:", the lowest point (IC)",6:", the Descendant",9:", the Midheaven"}, rx=natalRetro(), who=Object.keys(map).filter(n=>!angleNames.includes(n));
   return `<section id="houses"><h2>Houses</h2>${choose}${stood}<p>On the wheel, the Ascendant stands at the left. Lines mark where each house begins, and the numbers near the middle name them.</p>
     ${h.cusps.map((c,i)=>{const here=who.filter(n=>houseOf(map[n],h.cusps)===i+1).sort((a,b)=>mod(map[a]-c)-mod(map[b]-c));return `<div class="house"><h3>${nth(i+1)} house${["whole","equal"].includes(h.system)?"":corner[i]||""}</h3><p><small>From ${fmt(c)}. ${THEMES[i][0].toUpperCase()+THEMES[i].slice(1)}.</small></p>${here.length?`<ul class="plain">${here.map(n=>`<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(map[n])}${rxTag(rx.has(n))}</span></li>`).join("")}</ul>`:""}</div>`}).join("")}
     <p><small>An empty house is not a gap in your life. Look to the sign it begins in, and the planet that rules that sign.</small></p></section>`;
@@ -136,9 +136,9 @@ function transitPage(){
     <div class="transits">${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}</div>
     <section><p><small>Transits are within ${TRANSIT_ORB}°, and patterns within ${TRANSIT_SHAPE_ORB}°. Dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest. If you save this, the note will include these parts of your birth chart.</small></p></section>`;
 }
-const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
+const GROUPS=[["Planets",planets],["Angles",angleNames],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){
-  const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&n!=="Ascendant"&&n!=="Midheaven"?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
+  const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&!angleNames.includes(n)?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
   return `<section><h2>Placements</h2><p>Choose one to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p>${GROUPS.map(([t,who])=>[t,who.filter(n=>map[n]!=null)]).filter(g=>g[1].length).map(([t,who])=>`<h3>${t}</h3><ul class="plain">${who.map(row).join("")}</ul>`).join("")}</section>`;
 }
 /* Yin and yang: what each placement does in the chart, read as a modality beside those of the signs it is tied to */
@@ -228,7 +228,7 @@ function rulerPage(map){
 function skyPage(map){
   const now=sky(stamp), rx=retrogrades(stamp);
   // each contact with one node is also one with the other, so only the north node is listed
-  const near=Object.entries(map).flatMap(([n,d])=>contacts(d,now).filter(c=>c.off<=1&&c.body!=="South Node"&&n!=="South Node").map(c=>({...c,n}))).sort((a,b)=>a.off-b.off);
+  const near=Object.entries(map).flatMap(([n,d])=>contacts(d,now).filter(c=>c.off<=1&&c.body!=="South Node"&&n!=="South Node"&&toldHere(map,n,c.aspect)).map(c=>({...c,n}))).sort((a,b)=>a.off-b.off);
   return `<section><h2>The sky’s contacts with your chart now</h2>${near.length?`<p>Within 1°, closest first.</p><ul class="plain">${near.map(c=>`<li class="with">${icon(c.body)}<span>${theBody(c.body).replace(/^t/,"T")} at ${fmt(now[c.body])}${rxTag(rx.has(c.body))}, ${c.aspect} your natal ${placeLink(c.n)} (${c.off.toFixed(1)}° off)</span></li>`).join("")}</ul>`:"<p>None within 1°.</p>"}</section>`;
 }
 function showChart(){

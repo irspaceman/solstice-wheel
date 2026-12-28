@@ -104,7 +104,7 @@ function beside(p){
 }
 function peek(hit){
   const map=onWheel(), st=stage(), natal=dial==="natal", links=natal&&free(), acts=[];
-  const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...points.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
+  const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...everyPoint.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
   const within=s=>all.filter(x=>inside(x[1],s)), called=([n,,link])=>link?placeLink(n):map[n]!=null?`<button type="button" class="link" data-peek="${n}">${n}</button>`:n;
   const wasTied=tied;tied=null;
   let html="";

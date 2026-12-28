@@ -207,6 +207,12 @@ Each placement answers to the planet that rules its sign, called its dispositor.
 
 A chart can have several trees, and each is drawn and described in turn. Below them, the rulers are listed by how many placements lead to them, directly and through others. "Yin and yang" colours the trees and the wheel by [what each planet does in your chart](#yin-and-yang-as-modalities), and "Asteroids, nodes and angles" adds the other placements. The trees follow the rulers chosen in Setup, and the two choices can give quite different ones.
 
+### The Descendant and IC
+
+Tick "Include the Descendant and IC" where you enter your placements to add these two angles to your chart, and untick it to take them away. The Descendant is exactly opposite the Ascendant, and the IC, the lowest point, opposite the Midheaven. Both are worked out from those, so there is nothing to type.
+
+They then stand on the wheel and appear in your placements, hexagrams, stelliums, the yin and yang page and the dispositor trees, and a cast can meet them. Each can be read in full. Opposite degrees always rest on the same line number and share their aspects, so these two never move a line, are not counted again, and are left out of patterns. A contact with the sky is named once: "opposite your Ascendant" becomes "conjunct your Descendant".
+
 ### Transits
 
 The Transits tab sums up what the sky touches in your chart now, how long each contact lasts, how much of it is left and when it is exact. **Short-term** ones last under a month and **long-term** ones a month or more. A planet that turns retrograde can leave and come back, and those passes are counted as one transit. Each part also lists the patterns a planet in the sky completes with your placements, and those the planets make among themselves.

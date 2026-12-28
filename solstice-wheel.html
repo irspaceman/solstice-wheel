@@ -424,6 +424,7 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .leans .node:not(.missing) circle{stroke:var(--of);fill:color-mix(in srgb,var(--of) 24%,var(--panel))}
 .leans .node:not(.missing)>path{stroke:var(--of)}.leans .node .state{fill:var(--of)}
 .leans .node.none circle{stroke-dasharray:3 3;fill:none}
+.tick{display:flex;gap:.7rem;align-items:flex-start;cursor:pointer}.tick input{flex:none;width:1.3rem;min-height:1.6rem;accent-color:var(--accent)}.tick small{display:block}
 </style>
 <body>
 <canvas id="world" role="img"></canvas>
@@ -556,6 +557,7 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
     <button id="fill" type="button">Fill planets</button>
     <p id="birthsaid" role="status"></p>
     <label>House system<select id="system"></select><small id="systemis"></small></label>
+    <label class="tick"><input id="opposites" type="checkbox"><span>Include the Descendant and IC<small>They stand across from the Ascendant and Midheaven, so both are worked out from those.</small></span></label>
     <div class="grid" id="natal"></div>
     <label>Conjunction orb in degrees<input id="orb" type="number" value="5" min="0" max="15" step="0.5"></label>
   </details>
@@ -5890,7 +5892,7 @@ const lineOrb=body=>minor.includes(body)?MINOR_ORB:LINE_ORB;
 // Every body in aspect to a degree. corner: which way round the wheel it stands from there, 0 to 300; exact: where the aspect would be perfect.
 // now: the sky, or a birth chart, which can also hold the Ascendant and Midheaven. orb: one for every body, in place of those that move lines
 function contacts(d,now,orb=null){
-  return points.flatMap(body=>{
+  return everyPoint.flatMap(body=>{
     const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=(orb??lineOrb(body)));
     if(!hit)return [];
     const corner=hit[0]%180&&mod(now[body]-d)>180?360-hit[0]:hit[0];
@@ -5898,7 +5900,7 @@ function contacts(d,now,orb=null){
   });
 }
 function movers(d,now){
-  const all=contacts(d,now);
+  const all=contacts(d,now).filter(m=>!OPPOSITE[m.body]);      // the Ascendant or Midheaven already speaks for the angle across from it
   // of the goddesses, only the one closest to exact speaks
   const voice=all.filter(m=>goddesses.includes(m.body)).sort((a,b)=>a.off-b.off)[0];
   return all.filter(m=>m===voice||!goddesses.includes(m.body)).sort((a,b)=>a.line-b.line||a.off-b.off);
@@ -5916,6 +5918,14 @@ const degName=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}° (wheel degr
 const planets="Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn,Uranus,Neptune,Pluto".split(",");
 const goddesses=["Ceres","Pallas","Juno","Vesta"], nodes=["North Node","South Node"], minor=["Chiron",...goddesses,"Lilith",...nodes], bodies=[...planets,...minor];
 const points=[...planets,"Ascendant","Midheaven",...minor];
+// The angles across from those two, which a birth chart can show or leave out. They are worked out, never entered. Opposite degrees rest on
+// the same line number and share their aspects, so these two are read like any placement but move no line and are counted nowhere twice.
+const OPPOSITE={Descendant:"Ascendant",IC:"Midheaven"}, opposites=Object.keys(OPPOSITE), angleNames=["Ascendant","Descendant","Midheaven","IC"];
+const everyPoint=[...planets,...angleNames,...minor];
+const withOpposites=chart=>Object.fromEntries(everyPoint.map(n=>[n,OPPOSITE[n]?chart[OPPOSITE[n]]==null?null:mod(chart[OPPOSITE[n]]+180):chart[n]]).filter(x=>x[1]!=null));
+const withoutOpposites=chart=>Object.fromEntries(Object.entries(chart).filter(([n])=>!OPPOSITE[n]));
+// A contact with one end of an axis is also one with the other, so it is told once: as a conjunction with the near end where the chart shows it
+const toldHere=(chart,natal,aspect)=>OPPOSITE[natal]?aspect==="conjunct":!(aspect==="opposite"&&opposites.some(n=>OPPOSITE[n]===natal&&chart[n]!=null));
 const outer=["Jupiter","Saturn","Uranus","Neptune","Pluto","Chiron"];
 // JPL approximate elements (1800-2050): a,e,I,L,peri,node, then change per century
 const el={
@@ -6034,12 +6044,12 @@ const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.li
 
 /* ---------- aspects to the sky, and the patterns they make ---------- */
 
-const theName=b=>["Sun","Moon","Ascendant","Midheaven",...nodes].includes(b)?"the "+b:b;
+const theName=b=>["Sun","Moon",...angleNames,...nodes].includes(b)?"the "+b:b;
 // one line for each body in aspect, closest first
 const aspectLines=(d,now,orb)=>aspectList(d,now,orb).map(x=>x.text);
 function aspectList(d,now,orb=null){
   const moving=movers(d,now).map(m=>m.body), voice=moving.find(b=>goddesses.includes(b));
-  return contacts(d,now,orb).sort((a,b)=>a.off-b.off).map(c=>({body:c.body,text:`${c.aspect[0].toUpperCase()+c.aspect.slice(1)} ${theName(c.body)} at ${fmt(now[c.body])}: exact at ${fmt(c.exact)}, ${c.off.toFixed(1)}° off. ${moving.includes(c.body)?`Moves line ${c.line}.`:c.off>lineOrb(c.body)?"Too wide to move a line.":`Moves no line, as ${voice} is closer.`}`}));
+  return contacts(d,now,orb).sort((a,b)=>a.off-b.off).map(c=>({body:c.body,text:`${c.aspect[0].toUpperCase()+c.aspect.slice(1)} ${theName(c.body)} at ${fmt(now[c.body])}: exact at ${fmt(c.exact)}, ${c.off.toFixed(1)}° off. ${moving.includes(c.body)?`Moves line ${c.line}.`:c.off>lineOrb(c.body)?"Too wide to move a line.":OPPOSITE[c.body]?`Counted with ${theName(OPPOSITE[c.body])}, across from it.`:`Moves no line, as ${voice} is closer.`}`}));
 }
 // The corners that must be filled for each pattern, counted round the wheel from the cast, which is itself a corner.
 const PATTERNS=[
@@ -6077,7 +6087,7 @@ function patternsAt(d,now){
 const patternLines=(d,now)=>patternsAt(d,now).map(p=>p.words??`${p.name} with ${join(p.at.map(g=>g.map(x=>theName(x.body)).join(" or ")))}, ${p.lines.length>1?`on lines ${join(p.lines)}`:`all on line ${p.lines[0]}`}: ${p.meaning}.${p.open===null?"":` The open corner, which would make it a grand cross, is ${fmt(p.open)}.`}${bothNodes(p.name,p.at.flat().map(x=>x.body))}`);
 // Every pattern in a birth chart, once each. orb: how close every aspect in it must be, for all placements alike; without one, 3.5°.
 // Placements that could stand in for each other at one corner share it: [["Sun","Mercury"],["Mars"],["Pluto"]].
-const chartPatterns=(chart,orb=null)=>shapesIn(chart,PATTERNS,orb);
+const chartPatterns=(chart,orb=null)=>shapesIn(withoutOpposites(chart),PATTERNS,orb);
 // large and small: which patterns to look for, of PATTERNS and of the minor ones. must: a placement every pattern has to include
 function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   const all=Object.keys(chart), seen=new Set;
@@ -6114,8 +6124,8 @@ function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   }).sort((x,y)=>y.slots.length-x.slots.length);
 }
 const bothNodes=(name,who)=>name==="T-square"&&nodes.every(n=>who.includes(n))?" The two nodes are always opposite, so this is a square to both ends of the nodal path.":"";
-// a placement is not in aspect to itself, nor one node to the other, as they are opposite in every chart
-const itself=(n,own)=>n===own||nodes.includes(n)&&nodes.includes(own);
+// a placement is not in aspect to itself, nor one node or angle to the one across from it, as they are opposite in every chart
+const itself=(n,own)=>n===own||nodes.includes(n)&&nodes.includes(own)||OPPOSITE[n]===own||OPPOSITE[own]===n;
 const without=(map,name)=>Object.fromEntries(Object.entries(map).filter(([n])=>!itself(n,name)));
 // a body's own hexagram, with the lines the rest of its map moves: the rest of the sky, or the rest of a birth chart
 const ownReading=(map,name)=>reading(map[name],without(map,name));
@@ -6148,6 +6158,7 @@ function overall(list){
 function gives(map){
   const out=Object.fromEntries(points.filter(n=>map[n]!=null).map(n=>[n,{line:seat(map[n]).line,yin:[],yang:[]}]));
   for(const n of Object.keys(out)){const {v}=seat(map[n]);for(const m of movers(map[n],without(map,n)))out[m.body][isYang(v,m.line)?"yin":"yang"].push(n)}
+  for(const n of opposites)if(map[n]!=null&&out[OPPOSITE[n]])out[n]=out[OPPOSITE[n]];      // the same lines, by the same aspects seen from across
   return out;
 }
 // which way one leans: "yin", "yang", "even", or null where it gives nothing
@@ -6155,7 +6166,7 @@ const leans=g=>g.yin.length+g.yang.length?g.yin.length===g.yang.length?"even":g.
 // All of it together. The nodes act as one, so what both give is counted once.
 function givenIn(all){
   const sum={yin:0,yang:0}, both=nodes.every(n=>all[n]);
-  for(const [n,g] of Object.entries(all))if(!(both&&n===nodes[1]))for(const k of ["yin","yang"])sum[k]+=g[k].length;
+  for(const [n,g] of Object.entries(all))if(!(both&&n===nodes[1])&&!OPPOSITE[n])for(const k of ["yin","yang"])sum[k]+=g[k].length;
   return sum;
 }
 // How astrology has traditionally spoken of each, after Ptolemy. It has no part in any calculation.
@@ -6201,7 +6212,7 @@ function yinYang(map,orb=LINE_ORB){
   const all=gives(map);
   return Object.entries(all).map(([name,g])=>{
     const sign=Math.floor(map[name]/30), ruler=rulerOf(sign), at=map[ruler], state=leans(g)??"none", r=ownReading(map,name);
-    const links=Object.keys(all).filter(n=>!itself(n,name)).flatMap(to=>contacts(map[to],{[name]:map[name]},Math.max(orb,lineOrb(name))).map(c=>({to,aspect:c.aspect,off:c.off,turns:g.yin.includes(to)?"yin":g.yang.includes(to)?"yang":null})));
+    const links=Object.keys(all).filter(n=>!itself(n,name)&&!OPPOSITE[n]).flatMap(to=>contacts(map[to],{[name]:map[name]},Math.max(orb,lineOrb(name))).map(c=>({to,aspect:c.aspect,off:c.off,turns:g.yin.includes(to)?"yin":g.yang.includes(to)?"yang":null})));
     return {name,sign,state,mode:STATES[state][1],line:g.line,yin:g.yin.length,yang:g.yang.length,rules:ruledBy(name),ruler,rulerSign:at==null?null:Math.floor(at/30),
       links:links.sort((a,b)=>a.off-b.off),r,received:r.moved.map(m=>({...m,turns:isYang(r.now.v,m.line)?"yin":"yang"}))};
   });
@@ -6213,7 +6224,7 @@ function yinYang(map,orb=LINE_ORB){
 function dispositors(map,names=Object.keys(map)){
   const to={}, trees=[], follow=n=>{if(map[n]!=null&&!to[n]){to[n]=rulerOf(Math.floor(map[n]/30));follow(to[n])}};
   names.forEach(follow);
-  const all=points.filter(n=>to[n]);
+  const all=everyPoint.filter(n=>to[n]);
   const chain=n=>{const seen=[n];for(let x=to[n];x&&!seen.includes(x);x=to[x])seen.push(x);return seen};
   for(const n of all){
     const path=chain(n), last=path.at(-1), heads=to[last]?path.slice(path.indexOf(to[last])):[last];
@@ -6259,7 +6270,8 @@ const GLYPHS={Sun:dot(12,12,8.5)+dot(12,12,.9),Moon:"M16 3.5A8.7 8.7 0 1 0 16 20
   Juno:"M12 2"+cross+"M6.5 8H17.5M8 4L16 12M16 4L8 12",Vesta:"M4.5 11H8L12 20.5L16 11H19.5M12 13.5C8.5 10.5 11.5 7 12 3C12.5 7 15.5 10.5 12 13.5Z",
   Lilith:"M14.5 2A6.3 6.3 0 1 0 14.5 13.4A7.4 7.4 0 0 1 14.5 2ZM12 14"+cross,
   "North Node":dot(6.5,18,2.7)+dot(17.5,18,2.7)+"M7.6 15.5C2.5 11 4 3.5 12 3.5C20 3.5 21.5 11 16.4 15.5","South Node":dot(6.5,6,2.7)+dot(17.5,6,2.7)+"M7.6 8.5C2.5 13 4 20.5 12 20.5C20 20.5 21.5 13 16.4 8.5",
-  Ascendant:"M2.5 18L6.5 6L10.5 18M4 14H9M21 8.6A4.6 5.8 0 1 0 21 15.4",Midheaven:"M2.5 18V6L6.8 12.5L11 6V18M21.5 8.6A4 5.8 0 1 0 21.5 15.4"};
+  Ascendant:"M2.5 18L6.5 6L10.5 18M4 14H9M21 8.6A4.6 5.8 0 1 0 21 15.4",Midheaven:"M2.5 18V6L6.8 12.5L11 6V18M21.5 8.6A4 5.8 0 1 0 21.5 15.4",
+  Descendant:"M3 6V18H5.5A5 6 0 0 0 5.5 6ZM21.5 8.6A4.3 5.8 0 1 0 21.5 15.4",IC:"M6 6V18M19 8.6A4.6 5.8 0 1 0 19 15.4"};
 // the retrograde sign, small at the lower right of a symbol
 const RX="M19.8 26.2V17.7H23A2.4 2.4 0 0 1 23 22.5H19.8M22.4 22.5L26.8 27M26.8 22.8L22.6 27";
 const noAspects="No aspects to the sky at the time.";
@@ -6738,7 +6750,7 @@ function readOldNote(text,day,local=localTime){
 // A copy of what was entered under Setup, to carry to another browser or keep safe. Never the birth date and time.
 // s: {day, places: {Sun: "10 Aquarius 00"}, orb, patternOrb (null for the usual), hemisphere, vault, folder, months, phrases: {0: "…"}}
 function writeSetup(s){
-  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,planet_rulers:s.rulers??"traditional",conjunction_orb:s.orb,pattern_orb:s.patternOrb,house_system:s.houses??"placidus",...(s.latitude==null?{}:{birth_latitude:s.latitude}),obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
+  const props={type:"solstice-wheel-setup",schema_version:1,saved_on:s.day,hemisphere:s.hemisphere,planet_rulers:s.rulers??"traditional",conjunction_orb:s.orb,pattern_orb:s.patternOrb,house_system:s.houses??"placidus",descendant_and_ic:!!s.opposites,...(s.latitude==null?{}:{birth_latitude:s.latitude}),obsidian_vault:s.vault,obsidian_folder:s.folder,date_folders:s.months,tags:["solstice-wheel"]};
   const places=points.filter(n=>s.places[n]&&parse(s.places[n])!=null).map(n=>`- ${n}: ${s.places[n]}`), said=Object.keys(s.phrases).map(Number).sort((a,b)=>a-b).map(d=>`- ${signs[Math.floor(d/30)]} ${d%30+1}: ${s.phrases[d]}`);
   return `${yaml(props)}\n# Solstice Wheel setup\n\nTo use this, open Setup on the wheel and choose “Load my setup”. You can edit it here first.\n${places.length?`\n## Birth chart\n\n${places.join("\n")}\n`:""}${said.length?`\n## Degree symbols\n\n${said.join("\n")}\n`:""}`;
 }
@@ -6761,7 +6773,7 @@ function readSetup(text){
   if(said!==null){const p=readPhrases(said);if(Object.keys(p).length)out.phrases=p}
   const number=(k,lo,hi)=>typeof props[k]==="number"&&props[k]>=lo&&props[k]<=hi?props[k]:undefined, words=k=>props[k]==null?undefined:String(props[k]).slice(0,300);
   out.orb=number("conjunction_orb",0,15);out.patternOrb=props.pattern_orb===null?null:number("pattern_orb",.1,10);
-  if(Object.hasOwn(HOUSES,props.house_system??""))out.houses=props.house_system;out.latitude=number("birth_latitude",-90,90);
+  if(Object.hasOwn(HOUSES,props.house_system??""))out.houses=props.house_system;if(typeof props.descendant_and_ic==="boolean")out.opposites=props.descendant_and_ic;out.latitude=number("birth_latitude",-90,90);
   if(["north","south"].includes(props.hemisphere))out.hemisphere=props.hemisphere;
   if(["traditional","modern"].includes(props.planet_rulers))out.rulers=props.planet_rulers;
   if(["name","number","both","none"].includes(props.date_folders))out.months=props.date_folders;
@@ -6962,7 +6974,7 @@ const isLong=x=>x.from===null||x.to===null||x.to-x.from>=LONG;
 function transitsOf(chart,date){
   const now=sky(date), at=+date, only=n=>n!=="South Node";
   return Object.keys(now).filter(only).flatMap(body=>Object.keys(chart).filter(only).flatMap(natal=>{
-    const apart=gap(now[body],chart[natal]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=TRANSIT_ORB);if(!hit)return [];
+    const apart=gap(now[body],chart[natal]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=TRANSIT_ORB);if(!hit||!toldHere(chart,natal,hit[1]))return [];
     const target=[mod(chart[natal]+hit[0]),mod(chart[natal]-hit[0])].sort((a,b)=>gap(now[body],a)-gap(now[body],b))[0], list=passes(body,target,at);
     return [{body,natal,aspect:hit[1],off:Math.abs(apart-hit[0]),...spanned(list),exact:exactly(body,target,list)}];
   })).sort(endsFirst);
@@ -6971,6 +6983,7 @@ const endsFirst=(a,b)=>(a.to??Infinity)-(b.to??Infinity);
 // The patterns the planets make now. sky: among themselves. chart: one planet of the sky that completes a pattern with two or more placements.
 // Each lasts while every corner of it is held.
 function transitPatterns(chart,date){
+  chart=withoutOpposites(chart);
   const now=sky(date,planets), at=+date;
   const inSky=shapesIn(now,PATTERNS,TRANSIT_SHAPE_ORB,null,[]).map(p=>{
     const who=p.who, corners=p.slots.map(s=>now[s[0]]), want=p.slots.map((s,i)=>p.slots.map((q,j)=>ASPECTS.map(x=>x[0]).sort((a,b)=>Math.abs(a-gap(corners[i],corners[j]))-Math.abs(b-gap(corners[i],corners[j])))[0]));
@@ -7038,7 +7051,8 @@ addEventListener("DOMContentLoaded",()=>{
     menu("close");goTo($("sheet"));
   };
 });
-const natalChart=()=>({chart:fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null),orb:+$("orb").value||0});
+// with the Descendant and IC, worked out from the angles across from them, when they are asked for
+const natalChart=()=>({chart:(all=>$("opposites").checked?Object.entries(withOpposites(Object.fromEntries(all))):all)(fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null)),orb:+$("orb").value||0});
 const expansion=()=>({...brought,hemisphere:hemisphere(),...chartFor(brought),natalLines:natalAspects(brought),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
 
 function spanWheel(x,chosen){
@@ -7062,7 +7076,7 @@ function showBrought(){
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${dignityWords(b.natal,x.point)?`<p><small>${dignityWords(b.natal,x.point)}</small></p>`:""}${b.natal&&!/^(Asc|Mid)/.test(b.natal)&&natalHouses()?(n=>`<p><small>In your ${nth(n)} house (${HOUSES[natalHouses().system][0]}): ${THEMES[n-1]}.</small></p>`)(houseOf(x.point,natalHouses().cusps)):""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${dignityWords(b.natal,x.point)?`<p><small>${dignityWords(b.natal,x.point)}</small></p>`:""}${b.natal&&!angleNames.includes(b.natal)&&natalHouses()?(n=>`<p><small>In your ${nth(n)} house (${HOUSES[natalHouses().system][0]}): ${THEMES[n-1]}.</small></p>`)(houseOf(x.point,natalHouses().cusps)):""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
       ${box("Tarot","the cards here, with their planets",`<p><b>Sign cards:</b> ${x.majors.map(withPlanet).join(", ")}</p><p><b>Decan cards:</b> ${x.cards.map(withPlanet).join(", ")}</p>`)}${box("Season","",`<p>${seasonsIn(x.spans,hemisphere()).join(", ")}</p>`)}
       <details class="box"${x.hexagrams.length<9?" open":""}><summary>Yijing <small>${x.hexagrams.length} ${x.hexagrams.length>1?"hexagrams":"hexagram"} here</small></summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;
@@ -7201,7 +7215,7 @@ function housePage(map){
   const open="Open “Enter your placements” from the cube", need=map.Ascendant==null?`Houses are counted from the Ascendant, which is not entered yet. ${open} and add your birth date, time and birthplace, or type the Ascendant and Midheaven if you know them.`:`${HOUSES[on][0]} houses also need the Midheaven. ${open} to add it, or to choose Whole sign or Equal.`;
   if(!h)return `<section id="houses"><h2>Houses</h2>${choose}<p>${need}</p></section>`;
   const stood=h.system===h.asked?"":`<p>${HOUSES[h.asked][0]} houses cannot be worked out for this chart${h.lat===null?", as its Ascendant and Midheaven alone do not tell how far north it was drawn for. Entering the birthplace may help":": so near a pole, some degrees never rise"}. These are ${HOUSES[h.system][0]} houses instead.</p>`;
-  const corner={0:", the Ascendant",3:", the lowest point",6:", the Descendant",9:", the Midheaven"}, rx=natalRetro(), who=Object.keys(map).filter(n=>n!=="Ascendant"&&n!=="Midheaven");
+  const corner={0:", the Ascendant",3:", the lowest point (IC)",6:", the Descendant",9:", the Midheaven"}, rx=natalRetro(), who=Object.keys(map).filter(n=>!angleNames.includes(n));
   return `<section id="houses"><h2>Houses</h2>${choose}${stood}<p>On the wheel, the Ascendant stands at the left. Lines mark where each house begins, and the numbers near the middle name them.</p>
     ${h.cusps.map((c,i)=>{const here=who.filter(n=>houseOf(map[n],h.cusps)===i+1).sort((a,b)=>mod(map[a]-c)-mod(map[b]-c));return `<div class="house"><h3>${nth(i+1)} house${["whole","equal"].includes(h.system)?"":corner[i]||""}</h3><p><small>From ${fmt(c)}. ${THEMES[i][0].toUpperCase()+THEMES[i].slice(1)}.</small></p>${here.length?`<ul class="plain">${here.map(n=>`<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(map[n])}${rxTag(rx.has(n))}</span></li>`).join("")}</ul>`:""}</div>`}).join("")}
     <p><small>An empty house is not a gap in your life. Look to the sign it begins in, and the planet that rules that sign.</small></p></section>`;
@@ -7230,9 +7244,9 @@ function transitPage(){
     <div class="transits">${part("Short-term","Under a month from beginning to end.",false)}${part("Long-term","A month or more. A planet that turns back can leave and return, and all its passes are counted as one.",true)}</div>
     <section><p><small>Transits are within ${TRANSIT_ORB}°, and patterns within ${TRANSIT_SHAPE_ORB}°. Dates are approximate: a few hours either way for quick planets, and up to a week or two for the slowest. If you save this, the note will include these parts of your birth chart.</small></p></section>`;
 }
-const GROUPS=[["Planets",planets],["Angles",["Ascendant","Midheaven"]],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
+const GROUPS=[["Planets",planets],["Angles",angleNames],["Chiron, asteroids and Lilith",["Chiron",...goddesses,"Lilith"]],["Lunar nodes",["South Node","North Node"]]];
 function placementPage(map){
-  const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&n!=="Ascendant"&&n!=="Midheaven"?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
+  const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&!angleNames.includes(n)?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
   return `<section><h2>Placements</h2><p>Choose one to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p>${GROUPS.map(([t,who])=>[t,who.filter(n=>map[n]!=null)]).filter(g=>g[1].length).map(([t,who])=>`<h3>${t}</h3><ul class="plain">${who.map(row).join("")}</ul>`).join("")}</section>`;
 }
 /* Yin and yang: what each placement does in the chart, read as a modality beside those of the signs it is tied to */
@@ -7322,7 +7336,7 @@ function rulerPage(map){
 function skyPage(map){
   const now=sky(stamp), rx=retrogrades(stamp);
   // each contact with one node is also one with the other, so only the north node is listed
-  const near=Object.entries(map).flatMap(([n,d])=>contacts(d,now).filter(c=>c.off<=1&&c.body!=="South Node"&&n!=="South Node").map(c=>({...c,n}))).sort((a,b)=>a.off-b.off);
+  const near=Object.entries(map).flatMap(([n,d])=>contacts(d,now).filter(c=>c.off<=1&&c.body!=="South Node"&&n!=="South Node"&&toldHere(map,n,c.aspect)).map(c=>({...c,n}))).sort((a,b)=>a.off-b.off);
   return `<section><h2>The sky’s contacts with your chart now</h2>${near.length?`<p>Within 1°, closest first.</p><ul class="plain">${near.map(c=>`<li class="with">${icon(c.body)}<span>${theBody(c.body).replace(/^t/,"T")} at ${fmt(now[c.body])}${rxTag(rx.has(c.body))}, ${c.aspect} your natal ${placeLink(c.n)} (${c.off.toFixed(1)}° off)</span></li>`).join("")}</ul>`:"<p>None within 1°.</p>"}</section>`;
 }
 function showChart(){
@@ -7647,7 +7661,7 @@ function beside(p){
 }
 function peek(hit){
   const map=onWheel(), st=stage(), natal=dial==="natal", links=natal&&free(), acts=[];
-  const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...points.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
+  const casts=[["Yin",st.moon],["Yang",st.sun]].filter(x=>x[1]!=null), all=[...everyPoint.filter(n=>map[n]!=null).map(n=>[n,map[n],links]),...casts.map(([w,d])=>[w+" cast",d])];
   const within=s=>all.filter(x=>inside(x[1],s)), called=([n,,link])=>link?placeLink(n):map[n]!=null?`<button type="button" class="link" data-peek="${n}">${n}</button>`:n;
   const wasTied=tied;tied=null;
   let html="";
@@ -7909,7 +7923,7 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
   if(rooms)rooms.cusps.forEach((c,i)=>{const [x,y]=p(c,88),[u,w]=p(c,24),[s,t]=p(c+mod(rooms.cusps[(i+1)%12]-c)/2,19);g+=`<path class="cusp${i%3?"":" angle"}" d="M${x} ${y}L${u} ${w}"/><text class="room" x="${s}" y="${t+1.8}">${i+1}</text>`});
   if(now){
     const seats=[], rx=retroOn(), given=leaning?gives(now):null, tint={yin:"var(--moon)",yang:"var(--sun)"};
-    for(const n of points.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
+    for(const n of everyPoint.filter(n=>now[n]!=null)){let r=70;while(r>25&&seats.some(([x,y])=>Math.hypot(x-p(now[n],r)[0],y-p(now[n],r)[1])<11))r-=10;
       const [x,y]=p(now[n],r),[u,w]=p(now[n],88),[s,t]=p(now[n],r<70?r+6:77);seats.push([x,y]);
       g+=`<path class="lead" d="M${u} ${w}L${s} ${t}"/>`;
       signs+=`<g data-hit="body:${n}" data-at="${x} ${y}" class="body${shown?.bodies&&!shown.bodies.includes(n)?" dim":""}"${given&&tint[leans(given[n])]?` style="stroke:${tint[leans(given[n])]}"`:""} transform="translate(${x-5} ${y-5}) scale(.42)"><title>${n} at ${fmt(now[n])}, on ${restsOn(now[n]).text}</title><path class="edge" d="${GLYPHS[n]}"/><path d="${GLYPHS[n]}"/>${rx.has(n)?`<g class="rx"><path class="edge" d="${RX}"/><path d="${RX}"/></g>`:""}</g>`}
@@ -7919,7 +7933,7 @@ function flatWheel(a,b,now=null,shown=null,fine=false){
     for(const e of shown?.edges||[]){const [x,y]=p(e.from,76),[u,w]=p(e.to,76);g+=`<path d="M${x} ${y}L${u} ${w}" stroke="${e.turns?`var(--${e.turns==="yin"?"moon":"sun"})`:e.hard?"#e08a6a":e.minor?"#e6cf8a":"#8fd0c8"}" stroke-width="1.6"/>`}
   }
   const dot=(d,c,who)=>{if(d==null)return "";const [x,y]=p(d,now?82:66);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}"/><circle data-hit="cast:${who}" data-at="${x} ${y}" cx="${x}" cy="${y}" r="${now?5:8}" fill="${c}"><title>${who} cast at ${fmt(d)}, on ${restsOn(d).text}</title></circle>`};
-  const resting=[...points.filter(n=>now?.[n]!=null).map(n=>({name:n,d:now[n],color:"#fff1d6"})),...[["Yang",a,"var(--sun)"],["Yin",b,"var(--moon)"]].filter(x=>x[1]!=null).map(([w,d,color])=>({name:w+" cast",d,color}))];
+  const resting=[...everyPoint.filter(n=>now?.[n]!=null).map(n=>({name:n,d:now[n],color:"#fff1d6"})),...[["Yang",a,"var(--sun)"],["Yin",b,"var(--moon)"]].filter(x=>x[1]!=null).map(([w,d,color])=>({name:w+" cast",d,color}))];
   return `<svg class="flat" id="flat" data-left="${left}" viewBox="-22 -22 244 244" role="img" aria-label="${esc(`Wheel ringed by the 64 hexagrams${a==null?"":`. Yang cast on ${restsOn(a).text}`}${b==null?"":`. Yin cast on ${restsOn(b).text}`}`)}">${hexRing(p,resting)}<circle cx="100" cy="100" r="99" fill="none" stroke="currentColor"/><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor"/>${g}${dot(a,"var(--sun)","Yang")}${dot(b,"var(--moon)","Yin")}${signs}${fine?hexNames(p,left):""}</svg>`;
 }
 
@@ -7973,6 +7987,8 @@ const systemState=()=>{$("system").value=houseSystem();$("systemis").textContent
 $("system").innerHTML=Object.entries(HOUSES).map(([k,[name]])=>`<option value="${k}">${name}</option>`).join("");
 $("system").onchange=()=>{remember("wheelHouses",$("system").value);systemState();again();dress()};
 systemState();
+$("opposites").checked=recall("wheelOpposites")==="1";
+$("opposites").onchange=()=>{remember("wheelOpposites",$("opposites").checked?"1":"0");pins=[];fitNatal();again();dress()};
 let natalLat=null;                                      // how far north the birthplace is, once given. It only makes the houses finer: see houses.js
 const saveChart=()=>{remember("wheelChart",JSON.stringify({places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value])),orb:$("orb").value,lat:natalLat,rx:1}));chartState()};
 // A chart from before retrogrades were marked: its placements fit only one moment, and that tells which they were. The moment itself is not kept.
@@ -8093,7 +8109,7 @@ function dress(){
   document.querySelectorAll("[data-shape]").forEach(b=>{const on=!!shape&&b.dataset.shape===`${shape.who}:${shape.i}`;b.setAttribute("aria-pressed",on);b.textContent=on?"Clear from the wheel":"Show on the wheel"});
   document.querySelectorAll("#out [data-pin]").forEach(b=>{const on=pins.some(x=>x.key===b.dataset.key);b.setAttribute("aria-pressed",on);b.textContent=on?"Unpin":"Pin"});
   document.querySelectorAll(".pins").forEach(e=>{e.hidden=!pins.length;e.innerHTML=pins.length?`<span>Pinned</span>${pins.map(x=>`<button type="button" class="quiet little" data-pin="" data-key="${esc(x.key)}" data-label="" aria-label="Unpin ${esc(x.label)}">${esc(x.label)} ×</button>`).join("")}`:""});
-  if(window.World)World.sky([...points.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),...(dial==="natal"&&p?.guests||[]).map(g=>({name:"~"+g.name,deg:g.deg,path:GLYPHS[g.name],small:minor.includes(g.name),color:GUEST,rx:g.rx,guest:true}))],dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
+  if(window.World)World.sky([...everyPoint.filter(n=>map[n]!=null).map(name=>({name,deg:map[name],path:GLYPHS[name],small:minor.includes(name),color:leanColor(name,all),rx:rx.has(name)})),...(dial==="natal"&&p?.guests||[]).map(g=>({name:"~"+g.name,deg:g.deg,path:GLYPHS[g.name],small:minor.includes(g.name),color:GUEST,rx:g.rx,guest:true}))],dial==="natal",leftmost(),dial==="natal"?natalHouses()?.cusps:null);
   drawLines(p);
   for(const b of document.querySelectorAll(".leaning"))b.setAttribute("aria-pressed",leaning);
   document.body.classList.toggle("leans",leaning);
@@ -8110,7 +8126,7 @@ function pointed(hit){
   const casts=[["Yang cast",st.sun],["Yin cast",st.moon]].filter(x=>x[1]!=null);
   if(hit.cast){const c=casts.find(x=>x[0].startsWith(hit.cast));return c?at(...c):""}
   if(hit.sign!=null)return `${degreeSaid(hit.deg)}.`;
-  const h=HEX_RING[hit.ring], all=[...points.filter(n=>map[n]!=null).map(n=>[own+n,map[n]]),...casts], where=hit.line?span(h.from+(hit.line-1)*.9375,.9375):span(h.from,5.625), here=all.filter(x=>inside(x[1],where));
+  const h=HEX_RING[hit.ring], all=[...everyPoint.filter(n=>map[n]!=null).map(n=>[own+n,map[n]]),...casts], where=hit.line?span(h.from+(hit.line-1)*.9375,.9375):span(h.from,5.625), here=all.filter(x=>inside(x[1],where));
   return `${hit.line?`Line ${hit.line} of hexagram`:"Hexagram"} ${h.n}, ${names[h.n-1]} ${zh[h.n-1][0]}${hit.line?`, ${isYang(h.v,hit.line)?"yang":"yin"}`:""}: ${spanWords(where)}.${here.length?` Here: ${here.map(([n,d])=>hit.line?n:`${n} (line ${seat(d).line})`).join(", ")}.`:""}`;
 }
 const caption=hit=>{const p=drawn(), said=hit&&pointed(hit);
@@ -8167,7 +8183,7 @@ function aspectsPart(who,d,now,heading=`${who} cast, aspects to the sky`,natal=f
 // what else touches the cast. Each line has a kind, which decides where it goes in the saved note.
 function consider(){
   const orb=+$("orb").value||0, now=sky(stamp), lines=[], add=(kind,text,who)=>lines.push({kind,text,who});
-  const chart=fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null);
+  const {chart}=natalChart();
   const bad=fields.filter(f=>f.value&&parse(f.value)==null).map(f=>f.dataset.p);
   if(bad.length)add("page",`Could not read: ${bad.join(", ")}.`);
   for(const [who,d] of [["Yin",moon],["Yang",sun]]){
@@ -8304,7 +8320,7 @@ $("ob").onclick=async()=>{
 };
 
 /* a copy of the setup, to a note and back */
-const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),houses:houseSystem(),latitude:natalLat,hemisphere:hemisphere(),rulers:$("rulers").value,
+const setupNow=()=>({day:localTime(new Date()).slice(0,10),places:Object.fromEntries(fields.map(f=>[f.dataset.p,f.value.trim()])),orb:+$("orb").value||0,patternOrb:patternOrb(),houses:houseSystem(),opposites:$("opposites").checked,latitude:natalLat,hemisphere:hemisphere(),rulers:$("rulers").value,
   vault:$("vault").value.trim(),folder:vaultFolder(),months:$("months").value,phrases:PHRASES});
 const setupSay=t=>$("setupsaid").textContent=t, setupName=()=>`Solstice Wheel setup ${localTime(new Date()).slice(0,10)}`;
 $("setupob").onclick=async()=>{
@@ -8328,6 +8344,7 @@ function loadSetup(s){
   if(lost.length&&!confirm(`This replaces the ${join(lost)} you have here with those in the note. Continue?`))return setupSay("Nothing was changed.");
   if(s.places){for(const f of fields)f.value=s.places[f.dataset.p]||"";natalLat=s.latitude??null;pins=[];markRetro()}
   if(s.houses){remember("wheelHouses",s.houses);systemState()}
+  if(s.opposites!==undefined){$("opposites").checked=s.opposites;remember("wheelOpposites",s.opposites?"1":"0");pins=[]}
   if(s.orb!==undefined)$("orb").value=s.orb;
   if(s.patternOrb!==undefined)remember("wheelPatternOrb",s.patternOrb===null?"":String(s.patternOrb));
   if(s.hemisphere){$("hemi").value=s.hemisphere;remember("wheelHemisphere",s.hemisphere);hemiState()}

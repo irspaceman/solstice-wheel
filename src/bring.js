@@ -30,7 +30,8 @@ addEventListener("DOMContentLoaded",()=>{
     menu("close");goTo($("sheet"));
   };
 });
-const natalChart=()=>({chart:fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null),orb:+$("orb").value||0});
+// with the Descendant and IC, worked out from the angles across from them, when they are asked for
+const natalChart=()=>({chart:(all=>$("opposites").checked?Object.entries(withOpposites(Object.fromEntries(all))):all)(fields.map(f=>[f.dataset.p,parse(f.value)]).filter(x=>x[1]!=null)),orb:+$("orb").value||0});
 const expansion=()=>({...brought,hemisphere:hemisphere(),...chartFor(brought),natalLines:natalAspects(brought),id,castAt:localTime(stamp),question:$("q").value.trim(),sky:sky(stamp),journal:$("note").value});
 
 function spanWheel(x,chosen){
@@ -54,7 +55,7 @@ function showBrought(){
   if(x.point==null&&!x.spans.length)parts.push(`<section><h2>On the wheel</h2><p>Unplaced. This card has no place on the wheel, so nothing is claimed for it. You can still write about it and save it.</p></section>`);
   else{
     let here;
-    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${dignityWords(b.natal,x.point)?`<p><small>${dignityWords(b.natal,x.point)}</small></p>`:""}${b.natal&&!/^(Asc|Mid)/.test(b.natal)&&natalHouses()?(n=>`<p><small>In your ${nth(n)} house (${HOUSES[natalHouses().system][0]}): ${THEMES[n-1]}.</small></p>`)(houseOf(x.point,natalHouses().cusps)):""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
+    if(x.point!=null){const r=derived(x.point);here=`<p class="degree">${signs[r.s]} ${Math.floor(r.inSign)+1}° <small>wheel degree ${Math.floor(r.d)+1}</small></p>${natalRetro().has(b.natal)?`<p><small>${RETRO}</small></p>`:""}${dignityWords(b.natal,x.point)?`<p><small>${dignityWords(b.natal,x.point)}</small></p>`:""}${b.natal&&!angleNames.includes(b.natal)&&natalHouses()?(n=>`<p><small>In your ${nth(n)} house (${HOUSES[natalHouses().system][0]}): ${THEMES[n-1]}.</small></p>`)(houseOf(x.point,natalHouses().cusps)):""}${NATURES[b.natal]?`<p><small>${NATURES[b.natal]}</small></p>`:""}${tarotPart(r)}${yijingPart(x.point,`<ul class="hexes">${becomings(x.point,now,b.natal)}</ul>`)}${phrasePart(x.point)}${seasonPart(x.point)}`}
     else here=`${list(x.spans.map(spanWords))}<p>This is ${shareWords(x.share)}, not one exact degree.${x.share>.2?" With so much of the wheel, expect many matches and read them lightly.":""}</p>
       ${box("Tarot","the cards here, with their planets",`<p><b>Sign cards:</b> ${x.majors.map(withPlanet).join(", ")}</p><p><b>Decan cards:</b> ${x.cards.map(withPlanet).join(", ")}</p>`)}${box("Season","",`<p>${seasonsIn(x.spans,hemisphere()).join(", ")}</p>`)}
       <details class="box"${x.hexagrams.length<9?" open":""}><summary>Yijing <small>${x.hexagrams.length} ${x.hexagrams.length>1?"hexagrams":"hexagram"} here</small></summary>${list(x.hexagrams.map(k=>`${k.n}, ${names[k.n-1]} ${zh[k.n-1][0]}${k.whole?"":" (partly)"}`))}</details>`;

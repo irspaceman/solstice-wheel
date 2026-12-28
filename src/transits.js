@@ -33,7 +33,7 @@ const isLong=x=>x.from===null||x.to===null||x.to-x.from>=LONG;
 function transitsOf(chart,date){
   const now=sky(date), at=+date, only=n=>n!=="South Node";
   return Object.keys(now).filter(only).flatMap(body=>Object.keys(chart).filter(only).flatMap(natal=>{
-    const apart=gap(now[body],chart[natal]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=TRANSIT_ORB);if(!hit)return [];
+    const apart=gap(now[body],chart[natal]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=TRANSIT_ORB);if(!hit||!toldHere(chart,natal,hit[1]))return [];
     const target=[mod(chart[natal]+hit[0]),mod(chart[natal]-hit[0])].sort((a,b)=>gap(now[body],a)-gap(now[body],b))[0], list=passes(body,target,at);
     return [{body,natal,aspect:hit[1],off:Math.abs(apart-hit[0]),...spanned(list),exact:exactly(body,target,list)}];
   })).sort(endsFirst);
@@ -42,6 +42,7 @@ const endsFirst=(a,b)=>(a.to??Infinity)-(b.to??Infinity);
 // The patterns the planets make now. sky: among themselves. chart: one planet of the sky that completes a pattern with two or more placements.
 // Each lasts while every corner of it is held.
 function transitPatterns(chart,date){
+  chart=withoutOpposites(chart);
   const now=sky(date,planets), at=+date;
   const inSky=shapesIn(now,PATTERNS,TRANSIT_SHAPE_ORB,null,[]).map(p=>{
     const who=p.who, corners=p.slots.map(s=>now[s[0]]), want=p.slots.map((s,i)=>p.slots.map((q,j)=>ASPECTS.map(x=>x[0]).sort((a,b)=>Math.abs(a-gap(corners[i],corners[j]))-Math.abs(b-gap(corners[i],corners[j])))[0]));

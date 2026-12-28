@@ -94,7 +94,7 @@ const lineOrb=body=>minor.includes(body)?MINOR_ORB:LINE_ORB;
 // Every body in aspect to a degree. corner: which way round the wheel it stands from there, 0 to 300; exact: where the aspect would be perfect.
 // now: the sky, or a birth chart, which can also hold the Ascendant and Midheaven. orb: one for every body, in place of those that move lines
 function contacts(d,now,orb=null){
-  return points.flatMap(body=>{
+  return everyPoint.flatMap(body=>{
     const apart=gap(d,now[body]), hit=ASPECTS.find(([a])=>Math.abs(apart-a)<=(orb??lineOrb(body)));
     if(!hit)return [];
     const corner=hit[0]%180&&mod(now[body]-d)>180?360-hit[0]:hit[0];
@@ -102,7 +102,7 @@ function contacts(d,now,orb=null){
   });
 }
 function movers(d,now){
-  const all=contacts(d,now);
+  const all=contacts(d,now).filter(m=>!OPPOSITE[m.body]);      // the Ascendant or Midheaven already speaks for the angle across from it
   // of the goddesses, only the one closest to exact speaks
   const voice=all.filter(m=>goddesses.includes(m.body)).sort((a,b)=>a.off-b.off)[0];
   return all.filter(m=>m===voice||!goddesses.includes(m.body)).sort((a,b)=>a.line-b.line||a.off-b.off);
@@ -120,6 +120,14 @@ const degName=d=>`${signs[Math.floor(d/30)]} ${Math.floor(d%30)+1}° (wheel degr
 const planets="Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn,Uranus,Neptune,Pluto".split(",");
 const goddesses=["Ceres","Pallas","Juno","Vesta"], nodes=["North Node","South Node"], minor=["Chiron",...goddesses,"Lilith",...nodes], bodies=[...planets,...minor];
 const points=[...planets,"Ascendant","Midheaven",...minor];
+// The angles across from those two, which a birth chart can show or leave out. They are worked out, never entered. Opposite degrees rest on
+// the same line number and share their aspects, so these two are read like any placement but move no line and are counted nowhere twice.
+const OPPOSITE={Descendant:"Ascendant",IC:"Midheaven"}, opposites=Object.keys(OPPOSITE), angleNames=["Ascendant","Descendant","Midheaven","IC"];
+const everyPoint=[...planets,...angleNames,...minor];
+const withOpposites=chart=>Object.fromEntries(everyPoint.map(n=>[n,OPPOSITE[n]?chart[OPPOSITE[n]]==null?null:mod(chart[OPPOSITE[n]]+180):chart[n]]).filter(x=>x[1]!=null));
+const withoutOpposites=chart=>Object.fromEntries(Object.entries(chart).filter(([n])=>!OPPOSITE[n]));
+// A contact with one end of an axis is also one with the other, so it is told once: as a conjunction with the near end where the chart shows it
+const toldHere=(chart,natal,aspect)=>OPPOSITE[natal]?aspect==="conjunct":!(aspect==="opposite"&&opposites.some(n=>OPPOSITE[n]===natal&&chart[n]!=null));
 const outer=["Jupiter","Saturn","Uranus","Neptune","Pluto","Chiron"];
 // JPL approximate elements (1800-2050): a,e,I,L,peri,node, then change per century
 const el={
@@ -238,12 +246,12 @@ const changes=r=>r.lines.map(line=>`Line ${line} moves: ${r.moved.filter(m=>m.li
 
 /* ---------- aspects to the sky, and the patterns they make ---------- */
 
-const theName=b=>["Sun","Moon","Ascendant","Midheaven",...nodes].includes(b)?"the "+b:b;
+const theName=b=>["Sun","Moon",...angleNames,...nodes].includes(b)?"the "+b:b;
 // one line for each body in aspect, closest first
 const aspectLines=(d,now,orb)=>aspectList(d,now,orb).map(x=>x.text);
 function aspectList(d,now,orb=null){
   const moving=movers(d,now).map(m=>m.body), voice=moving.find(b=>goddesses.includes(b));
-  return contacts(d,now,orb).sort((a,b)=>a.off-b.off).map(c=>({body:c.body,text:`${c.aspect[0].toUpperCase()+c.aspect.slice(1)} ${theName(c.body)} at ${fmt(now[c.body])}: exact at ${fmt(c.exact)}, ${c.off.toFixed(1)}° off. ${moving.includes(c.body)?`Moves line ${c.line}.`:c.off>lineOrb(c.body)?"Too wide to move a line.":`Moves no line, as ${voice} is closer.`}`}));
+  return contacts(d,now,orb).sort((a,b)=>a.off-b.off).map(c=>({body:c.body,text:`${c.aspect[0].toUpperCase()+c.aspect.slice(1)} ${theName(c.body)} at ${fmt(now[c.body])}: exact at ${fmt(c.exact)}, ${c.off.toFixed(1)}° off. ${moving.includes(c.body)?`Moves line ${c.line}.`:c.off>lineOrb(c.body)?"Too wide to move a line.":OPPOSITE[c.body]?`Counted with ${theName(OPPOSITE[c.body])}, across from it.`:`Moves no line, as ${voice} is closer.`}`}));
 }
 // The corners that must be filled for each pattern, counted round the wheel from the cast, which is itself a corner.
 const PATTERNS=[
@@ -281,7 +289,7 @@ function patternsAt(d,now){
 const patternLines=(d,now)=>patternsAt(d,now).map(p=>p.words??`${p.name} with ${join(p.at.map(g=>g.map(x=>theName(x.body)).join(" or ")))}, ${p.lines.length>1?`on lines ${join(p.lines)}`:`all on line ${p.lines[0]}`}: ${p.meaning}.${p.open===null?"":` The open corner, which would make it a grand cross, is ${fmt(p.open)}.`}${bothNodes(p.name,p.at.flat().map(x=>x.body))}`);
 // Every pattern in a birth chart, once each. orb: how close every aspect in it must be, for all placements alike; without one, 3.5°.
 // Placements that could stand in for each other at one corner share it: [["Sun","Mercury"],["Mars"],["Pluto"]].
-const chartPatterns=(chart,orb=null)=>shapesIn(chart,PATTERNS,orb);
+const chartPatterns=(chart,orb=null)=>shapesIn(withoutOpposites(chart),PATTERNS,orb);
 // large and small: which patterns to look for, of PATTERNS and of the minor ones. must: a placement every pattern has to include
 function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   const all=Object.keys(chart), seen=new Set;
@@ -318,8 +326,8 @@ function shapesIn(chart,large,orb=null,must=null,small=MINOR_PATTERNS){
   }).sort((x,y)=>y.slots.length-x.slots.length);
 }
 const bothNodes=(name,who)=>name==="T-square"&&nodes.every(n=>who.includes(n))?" The two nodes are always opposite, so this is a square to both ends of the nodal path.":"";
-// a placement is not in aspect to itself, nor one node to the other, as they are opposite in every chart
-const itself=(n,own)=>n===own||nodes.includes(n)&&nodes.includes(own);
+// a placement is not in aspect to itself, nor one node or angle to the one across from it, as they are opposite in every chart
+const itself=(n,own)=>n===own||nodes.includes(n)&&nodes.includes(own)||OPPOSITE[n]===own||OPPOSITE[own]===n;
 const without=(map,name)=>Object.fromEntries(Object.entries(map).filter(([n])=>!itself(n,name)));
 // a body's own hexagram, with the lines the rest of its map moves: the rest of the sky, or the rest of a birth chart
 const ownReading=(map,name)=>reading(map[name],without(map,name));
@@ -352,6 +360,7 @@ function overall(list){
 function gives(map){
   const out=Object.fromEntries(points.filter(n=>map[n]!=null).map(n=>[n,{line:seat(map[n]).line,yin:[],yang:[]}]));
   for(const n of Object.keys(out)){const {v}=seat(map[n]);for(const m of movers(map[n],without(map,n)))out[m.body][isYang(v,m.line)?"yin":"yang"].push(n)}
+  for(const n of opposites)if(map[n]!=null&&out[OPPOSITE[n]])out[n]=out[OPPOSITE[n]];      // the same lines, by the same aspects seen from across
   return out;
 }
 // which way one leans: "yin", "yang", "even", or null where it gives nothing
@@ -359,7 +368,7 @@ const leans=g=>g.yin.length+g.yang.length?g.yin.length===g.yang.length?"even":g.
 // All of it together. The nodes act as one, so what both give is counted once.
 function givenIn(all){
   const sum={yin:0,yang:0}, both=nodes.every(n=>all[n]);
-  for(const [n,g] of Object.entries(all))if(!(both&&n===nodes[1]))for(const k of ["yin","yang"])sum[k]+=g[k].length;
+  for(const [n,g] of Object.entries(all))if(!(both&&n===nodes[1])&&!OPPOSITE[n])for(const k of ["yin","yang"])sum[k]+=g[k].length;
   return sum;
 }
 // How astrology has traditionally spoken of each, after Ptolemy. It has no part in any calculation.
@@ -405,7 +414,7 @@ function yinYang(map,orb=LINE_ORB){
   const all=gives(map);
   return Object.entries(all).map(([name,g])=>{
     const sign=Math.floor(map[name]/30), ruler=rulerOf(sign), at=map[ruler], state=leans(g)??"none", r=ownReading(map,name);
-    const links=Object.keys(all).filter(n=>!itself(n,name)).flatMap(to=>contacts(map[to],{[name]:map[name]},Math.max(orb,lineOrb(name))).map(c=>({to,aspect:c.aspect,off:c.off,turns:g.yin.includes(to)?"yin":g.yang.includes(to)?"yang":null})));
+    const links=Object.keys(all).filter(n=>!itself(n,name)&&!OPPOSITE[n]).flatMap(to=>contacts(map[to],{[name]:map[name]},Math.max(orb,lineOrb(name))).map(c=>({to,aspect:c.aspect,off:c.off,turns:g.yin.includes(to)?"yin":g.yang.includes(to)?"yang":null})));
     return {name,sign,state,mode:STATES[state][1],line:g.line,yin:g.yin.length,yang:g.yang.length,rules:ruledBy(name),ruler,rulerSign:at==null?null:Math.floor(at/30),
       links:links.sort((a,b)=>a.off-b.off),r,received:r.moved.map(m=>({...m,turns:isYang(r.now.v,m.line)?"yin":"yang"}))};
   });
@@ -417,7 +426,7 @@ function yinYang(map,orb=LINE_ORB){
 function dispositors(map,names=Object.keys(map)){
   const to={}, trees=[], follow=n=>{if(map[n]!=null&&!to[n]){to[n]=rulerOf(Math.floor(map[n]/30));follow(to[n])}};
   names.forEach(follow);
-  const all=points.filter(n=>to[n]);
+  const all=everyPoint.filter(n=>to[n]);
   const chain=n=>{const seen=[n];for(let x=to[n];x&&!seen.includes(x);x=to[x])seen.push(x);return seen};
   for(const n of all){
     const path=chain(n), last=path.at(-1), heads=to[last]?path.slice(path.indexOf(to[last])):[last];
@@ -463,7 +472,8 @@ const GLYPHS={Sun:dot(12,12,8.5)+dot(12,12,.9),Moon:"M16 3.5A8.7 8.7 0 1 0 16 20
   Juno:"M12 2"+cross+"M6.5 8H17.5M8 4L16 12M16 4L8 12",Vesta:"M4.5 11H8L12 20.5L16 11H19.5M12 13.5C8.5 10.5 11.5 7 12 3C12.5 7 15.5 10.5 12 13.5Z",
   Lilith:"M14.5 2A6.3 6.3 0 1 0 14.5 13.4A7.4 7.4 0 0 1 14.5 2ZM12 14"+cross,
   "North Node":dot(6.5,18,2.7)+dot(17.5,18,2.7)+"M7.6 15.5C2.5 11 4 3.5 12 3.5C20 3.5 21.5 11 16.4 15.5","South Node":dot(6.5,6,2.7)+dot(17.5,6,2.7)+"M7.6 8.5C2.5 13 4 20.5 12 20.5C20 20.5 21.5 13 16.4 8.5",
-  Ascendant:"M2.5 18L6.5 6L10.5 18M4 14H9M21 8.6A4.6 5.8 0 1 0 21 15.4",Midheaven:"M2.5 18V6L6.8 12.5L11 6V18M21.5 8.6A4 5.8 0 1 0 21.5 15.4"};
+  Ascendant:"M2.5 18L6.5 6L10.5 18M4 14H9M21 8.6A4.6 5.8 0 1 0 21 15.4",Midheaven:"M2.5 18V6L6.8 12.5L11 6V18M21.5 8.6A4 5.8 0 1 0 21.5 15.4",
+  Descendant:"M3 6V18H5.5A5 6 0 0 0 5.5 6ZM21.5 8.6A4.3 5.8 0 1 0 21.5 15.4",IC:"M6 6V18M19 8.6A4.6 5.8 0 1 0 19 15.4"};
 // the retrograde sign, small at the lower right of a symbol
 const RX="M19.8 26.2V17.7H23A2.4 2.4 0 0 1 23 22.5H19.8M22.4 22.5L26.8 27M26.8 22.8L22.6 27";
 const noAspects="No aspects to the sky at the time.";

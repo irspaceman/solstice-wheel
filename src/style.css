@@ -406,3 +406,4 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .leans .node:not(.missing) circle{stroke:var(--of);fill:color-mix(in srgb,var(--of) 24%,var(--panel))}
 .leans .node:not(.missing)>path{stroke:var(--of)}.leans .node .state{fill:var(--of)}
 .leans .node.none circle{stroke-dasharray:3 3;fill:none}
+.tick{display:flex;gap:.7rem;align-items:flex-start;cursor:pointer}.tick input{flex:none;width:1.3rem;min-height:1.6rem;accent-color:var(--accent)}.tick small{display:block}
