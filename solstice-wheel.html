@@ -8126,7 +8126,7 @@ const rulersState=()=>{setRulers($("rulers").value);$("rulersis").textContent=$(
 if(recall("wheelRulers")==="modern")$("rulers").value="modern";
 rulersState();
 $("rulers").onchange=()=>{remember("wheelRulers",$("rulers").value);rulersState();again()};
-function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought)showBrought();else if(moon!=null)show();else dress()}
+function again(){if(looking)return;if(brought?.kind==="natal")reviewNatal(brought.pick,true);else if(brought){showBrought();dress()}else if(moon!=null)show();else dress()}
 
 const icon=b=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[b]}"/></svg>`;
 let shape=null;                                         // the pattern drawn on the wheel: {who, i}, its cast (or "Chart@" or "Stellium@" for the birth chart) and its place in the list
