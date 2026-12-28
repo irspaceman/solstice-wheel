@@ -7,9 +7,14 @@ const natalRetro=()=>new Set(fields.filter(f=>turners.includes(f.dataset.p)&&par
 const chartFor=b=>{const {chart,orb}=natalChart();return {chart:chart.filter(([n])=>!itself(n,b.natal)),orb}};
 const natalAspects=b=>b.natal?aspectLines(b.place.point,without(natalMap(),b.natal),chartOrb()).map(t=>`In your chart: ${t}`):[];
 
-// the pages of the review, in the order of their tabs
-const PAGES=[["all","Placements"],["hexagrams","Hexagrams"],["patterns","Patterns"],["houses","Houses"],["path","Nodal Path"],["sky","Sky now"],["transits","Transits"]];
-const natalTabs=on=>`<div class="tabs" role="group" aria-label="Parts of your birth chart">${PAGES.map(([k,t])=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${k===on}">${t}</button>`).join("")}</div><div class="pins" role="group" aria-label="Pinned to the wheel" hidden></div>`;
+// the pages of the review, and the three groups they stand in
+const PAGES=[["all","Placements"],["houses","Houses"],["path","Nodal Path"],["hexagrams","Hexagrams"],["yinyang","Yin and yang"],["patterns","Patterns"],["sky","Contacts"],["transits","Transits"]];
+const PARTS=[["Your chart",["all","houses","path"]],["How it moves",["hexagrams","yinyang","patterns"]],["The sky now",["sky","transits"]]];
+// the groups in one row, and under them the pages of the group that is open. A single placement or sign is in none of them
+function natalTabs(on){
+  const open=PARTS.find(p=>p[1].includes(on)), tab=(k,t,here)=>`<button type="button" class="quiet" data-natal="${k}" aria-pressed="${here}">${t}</button>`;
+  return `<div class="tabs parts" role="group" aria-label="Parts of your birth chart">${PARTS.map(p=>tab(p[1][0],p[0],p===open)).join("")}</div>${open?`<div class="tabs pages" role="group" aria-label="${open[0]}">${open[1].map(k=>tab(k,PAGES.find(p=>p[0]===k)[1],k===on)).join("")}</div>`:""}<div class="pins" role="group" aria-label="Pinned to the wheel" hidden></div>`;
+}
 
 // keeps the choices in step with what has been entered
 function fitNatal(){
@@ -136,6 +141,42 @@ function placementPage(map){
   const rx=natalRetro(), rooms=natalHouses(), row=n=>{const d=map[n], r=reading(d,without(map,n));return `<li class="with">${icon(n)}<span>${placeLink(n)} at ${fmt(d)}${rxTag(rx.has(n))}${rooms&&n!=="Ascendant"&&n!=="Midheaven"?`, ${nth(houseOf(d,rooms.cusps))} house`:""}${dignityShort(n,d)?`, ${dignityShort(n,d)}`:""}: ${withPlanet(r.card)}, hexagram ${r.now.n}, ${names[r.now.n-1]}${r.next?`, becoming ${r.next.n}, ${names[r.next.n-1]}`:""}${phraseAt(d)?`. “${esc(phraseAt(d))}”`:""}</span></li>`};
   return `<section><h2>Placements</h2><p>Choose one to read its degree in full. “Becoming” is where the rest of your chart moves its lines.</p>${GROUPS.map(([t,who])=>[t,who.filter(n=>map[n]!=null)]).filter(g=>g[1].length).map(([t,who])=>`<h3>${t}</h3><ul class="plain">${who.map(row).join("")}</ul>`).join("")}</section>`;
 }
+/* Yin and yang: what each placement does in the chart, read as a modality beside those of the signs it is tied to */
+const signMode=(s,note="")=>`<span class="mode">${modeOf(s)}</span><small>${note}${signs[s]}</small>`;
+function modeTable(list,rx,map){
+  const cell=(mode,html)=>x=>`<div${mode===x.mode?' class="same"':""}>${html}</div>`;
+  const row=x=>{const own=x.ruler===x.name, dignity=dignities(x.name,map[x.name]).join(", ");
+    return `<tr><th scope="row"><span class="with">${icon(x.name)}<span><button type="button" class="link" data-open="yinyang ${x.name}" aria-label="${x.name}: its aspects and hexagram">${x.name}</button>${rxTag(rx.has(x.name))}</span></span></th>
+      <td>${x.rules.length?x.rules.map(s=>cell(modeOf(s),signMode(s))(x)).join(""):"<small>No sign</small>"}</td>
+      <td>${cell(modeOf(x.sign),signMode(x.sign)+(dignity?`<small>${dignity}</small>`:""))(x)}</td>
+      <td>${x.rulerSign==null?`<small>${x.ruler}, not entered</small>`:cell(modeOf(x.rulerSign),signMode(x.rulerSign,own?"Itself, ":`${x.ruler}, `))(x)}</td>
+      <td class="state ${x.state}"><span class="mode">${x.mode}</span><small>${STATES[x.state][0]}</small></td></tr>`};
+  return `<div class="scroll" tabindex="0" role="region" aria-label="Modalities compared"><table class="modes"><thead><tr><th scope="col">Placement</th><th scope="col">Sign it rules</th><th scope="col">Sign it is in</th><th scope="col">Where that sign’s ruler is</th><th scope="col">In your chart</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>`;
+}
+// one placement: the aspects that make its state on one side, its hexagram and what that becomes on the other
+function modeFold(x,rx){
+  const [state,mode]=STATES[x.state], who=capital(theName(x.name)), on=x.links.filter(l=>l.turns), off=x.links.filter(l=>!l.turns), {now,next,lines}=x.r;
+  const sum=x.state==="none"?`${who} turns no other placement’s lines, so it is unchanging: fixed.`:`${x.yin} to yin and ${x.yang} to yang, so ${theName(x.name)} is ${state.toLowerCase()} here: ${mode.toLowerCase()}.`;
+  const ruler=x.ruler===x.name?`It rules ${signs[x.sign]}, the sign it is in.`:`${signs[x.sign]} is ruled by ${theName(x.ruler)}${x.rulerSign==null?", which is not entered":`, in ${signs[x.rulerSign]}`}.`;
+  const lineWords=l=>{const by=x.received.filter(m=>m.line===l);return `<small class="change">Line ${l} turns to <b class="to${by[0].turns}">${by[0].turns}</b>, by ${join(by.map(m=>`${theName(m.body)} (${m.aspect})`))}</small>`};
+  return fold(`yinyang ${x.name}`,`${icon(x.name)} ${x.name}`,`${rx.has(x.name)?"Rx, ":""}${state.toLowerCase()}, ${mode.toLowerCase()}. Hexagram ${now.n}${next?` to ${next.n}`:", still"}`,`<p>${ruler}${rx.has(x.name)?` <small>${RETRO}</small>`:""}</p>
+    <div class="modal"><div><h4>What makes its state</h4>${on.length?`<p><small>It rests on a line ${x.line}, so it turns line ${x.line} in each of these:</small></p><ul class="plain">${on.map(l=>`<li class="with">${icon(l.to)}<span>${capital(l.aspect)} ${theName(l.to)}, ${l.off.toFixed(1)}° off: <b class="to${l.turns}">to ${l.turns}</b></span></li>`).join("")}</ul>`:""}<p>${sum}</p>
+      ${off.length?`<p><small>Also in aspect, but not closely enough to turn a line: ${join(off.map(l=>`${theName(l.to)} (${l.aspect}, ${l.off.toFixed(1)}°)`))}.</small></p>`:""}</div>
+    <div><h4>Its hexagram</h4><div class="turning">${figure(now,lines,[x.line])}${next?`<span aria-hidden="true">→</span>${figure(next)}`:""}</div><p>${now.n}, ${names[now.n-1]}${next?`, becomes ${next.n}, ${names[next.n-1]}.`:". It is still: no line moves."}</p>${lines.map(lineWords).join("")}</div></div>
+    <p><button type="button" class="link" data-natal="point:${x.name}">Read ${theName(x.name)} in full</button></p>`);
+}
+function yinYangPage(map){
+  const all=yinYang(map,chartOrb()), rx=natalRetro(), sum=givenIn(gives(map)), main=all.filter(x=>planets.includes(x.name)||x.rules.length), rest=all.filter(x=>!main.includes(x));
+  const count=n=>`${n} ${n===1?"line":"lines"}`, whole=sum.yin===sum.yang?sum.yin?"your chart is balanced as a whole":"your chart is unchanging as a whole":`your chart leans to ${sum.yin>sum.yang?"yin":"yang"} as a whole`;
+  const kinds=[["yin","Mutable","yin: turns more lines to yin"],["yang","Cardinal","yang: turns more lines to yang"],["even","Fixed","balanced: turns as many to each"],["none","Fixed","unchanging: turns none"]];
+  return `<section class="yinyang"><h2>Yin and yang</h2><p>Your placements turn ${count(sum.yin)} to yin and ${count(sum.yang)} to yang, so ${whole}.</p>
+    <dl class="kinds">${kinds.map(([k,mode,text])=>{const here=all.filter(x=>x.state===k);return `<div><dt><b class="to${k}">${mode}</b> <small>${text}</small></dt><dd>${here.length?here.map(x=>x.name).join(", "):"None"}</dd></div>`}).join("")}</dl>
+    <p><button type="button" class="quiet little leaning" aria-pressed="${leaning}">Colour the wheel this way</button></p></section>
+    <section class="yinyang"><h2>Modalities compared</h2><p>The first three columns come from the signs, by ${rulership} rulers. The last is what the placement does in your chart. An outline marks a sign with that same modality.</p>
+    ${main.length?modeTable(main,rx,map):""}${rest.length?fold("yinyangrest","Other placements",`${rest.length}`,modeTable(rest,rx,map)):""}</section>
+    <section class="yinyang"><h2>Aspects and hexagrams</h2><p>Open one to see which aspects make it yin or yang, and what its own hexagram becomes.</p>${all.map(x=>modeFold(x,rx)).join("")}
+    <p><small>Reading yin as mutable, yang as cardinal and the rest as fixed belongs to this wheel, and is not a traditional method. Nor is it the traditional nature of each planet, which its own page names. It does not change which lines move.</small></p></section>`;
+}
 function skyPage(map){
   const now=sky(stamp), rx=retrogrades(stamp);
   // each contact with one node is also one with the other, so only the north node is listed
@@ -144,6 +185,6 @@ function skyPage(map){
 }
 function showChart(){
   const map=natalMap(), page=brought.page, any=Object.keys(map).length;
-  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
+  $("out").innerHTML=`<section class="brought"><h2>Your birth chart</h2>${any?natalTabs(page):"<p>No placements are entered.</p>"}${window.World?"":flatWheel(null,null,map)}</section>${any?{all:placementPage,hexagrams:hexagramPage,patterns:patternSection,yinyang:yinYangPage,path:pathPage,sky:skyPage,houses:housePage,transits:transitPage}[page](map):""}`;
   $("journalbox").hidden=page!=="transits"||!any;$("asked").hidden=true;$("status").textContent=`Your birth chart: ${PAGES.find(p=>p[0]===page)[1]}.`;$("sheet").hidden=false;document.body.classList.add("read");if(page==="transits"&&any)refreshFile();
 }

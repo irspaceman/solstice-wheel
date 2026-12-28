@@ -89,6 +89,8 @@ function middlePart(s,m){
 }
 $("out").onclick=e=>{
   const word=e.target.closest("[data-rephrase]");if(word){const b=word.closest("[data-phrase]"), h=document.createElement("div");h.innerHTML=phrasePart(+b.dataset.phrase,true);const n=h.firstElementChild;b.replaceWith(n);n.querySelector("input").focus();return}
+  const lean=e.target.closest(".leaning");if(lean)return toggleLeaning();
+  const open=e.target.closest("[data-open]");if(open){const f=document.querySelector(`[data-fold="${open.dataset.open}"]`);f.open=true;goTo(f);return f.querySelector("summary").focus({preventScroll:true})}
   const born=e.target.closest("[data-natal]");if(born&&!busy)return mayLeave()&&reviewNatal(born.dataset.natal);
   const pin=e.target.closest("[data-pin]");if(pin&&!busy)return togglePin(pin);
   const pick=e.target.closest("[data-shape]");if(pick&&!busy)return toggleShape(pick);
@@ -295,7 +297,8 @@ const GUEST="#6fc8ff";                                  // a planet of the sky a
 const LEAN={yin:"#74c7ee",yang:"#ffb733",even:"#fff1d6"};
 const leanColor=(n,all)=>leaning&&all?LEAN[leans(all[n])]??null:null;
 const leanSaid=all=>{const {yin,yang}=givenIn(all), lines=n=>`${n} ${n===1?"line":"lines"}`;return `${dial==="natal"?"In your birth chart":`In the sky ${stage().said}`}, the planets turn ${lines(yin)} to yin and ${lines(yang)} to yang. Blue gives more yin, gold more yang, and cream as much of each. The dim ones give nothing.`};
-for(const b of document.querySelectorAll(".leaning"))b.onclick=()=>{leaning=!leaning;shape=null;dress()};
+function toggleLeaning(){leaning=!leaning;shape=null;dress()}
+for(const b of document.querySelectorAll(".leaning"))b.onclick=toggleLeaning;
 // draws those lines: in 3D over what stands there already, and in the still view by drawing the wheel again
 function drawLines(p=drawn()){
   if(window.World)return World.pattern(p);

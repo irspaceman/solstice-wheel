@@ -155,11 +155,36 @@ You see the cards, hexagrams, planets and aspects found there, and can open any 
 
 ## Review your birth chart
 
-Once your chart is entered, open the cube and choose "Review your birth chart" to read your whole chart, one placement or one sign. The whole chart is in tabs: **Placements**, **Hexagrams**, **Patterns**, **Houses**, **Nodal Path**, **Sky now**, which lists the sky's closest contacts with your chart, and **Transits**. A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
+Once your chart is entered, open the cube and choose "Review your birth chart" to read your whole chart, one placement or one sign. The whole chart is in three parts, each with its own pages:
+
+| Part | Pages |
+|---|---|
+| **Your chart** | Placements, Houses, Nodal Path |
+| **How it moves** | Hexagrams, Yin and yang, Patterns |
+| **The sky now** | Contacts, which lists the sky's closest contacts with your chart, and Transits |
+
+A single placement or sign is read as you would a cast: its cards, hexagram, season, aspects within the chart and contacts with the sky now. A placement shows what its hexagram becomes twice: moved by the rest of your chart, which stays the same for life, and moved by the sky now. On the first hexagram, an amber dot at the left marks a line your chart moves and a blue diamond at the right marks a line the sky moves. A line moved by both has both. The wheel changes to your natal positions, and "Show the sky" changes it back. Aspects within your chart use one orb for every placement, which you can set under Patterns. Lines still move only within the distances used in casts.
 
 ### Hexagrams
 
 Every hexagram your placements rest in, with the line each one rests on. Those shared by several placements come first. Below them are the hexagrams they become when the rest of your chart moves their lines.
+
+### Yin and yang as modalities
+
+This page reads what each placement does in your chart as a modality. It uses the same counts as ["Show yin and yang"](#yin-and-yang):
+
+| In your chart, it turns | State | Read as |
+|---|---|---|
+| More lines to yin | Yin | Mutable |
+| More lines to yang | Yang | Cardinal |
+| As many to each | Balanced | Fixed |
+| None | Unchanging | Fixed |
+
+A grid sets that beside three modalities that come from the signs: those of the signs the planet rules, of the sign it is in, with any dignity, and of the sign that its sign's ruler is in. Mars in Cancer, for example, rules Aries (cardinal) and Scorpio (fixed), is in a cardinal sign, and looks to wherever the Moon is. An outline marks each one that matches what the planet does in your chart. The rulers are those chosen in Setup, and Rx marks a retrograde planet.
+
+Below the grid, each placement opens to show the aspects that make its state, with what each one turns to yin or yang, beside its own hexagram and what that becomes.
+
+This pairing of yin and yang with the modalities belongs to this wheel and is not a traditional method. It does not change which lines move.
 
 ### Houses
 

@@ -371,3 +371,24 @@ html:not([data-sky]):not([data-art=horizon]) .spokes button:hover{text-decoratio
 .flat .guest .body{stroke:#6fc8ff}.flat .guest .lead{stroke:#6fc8ff}.flat .guest{animation:arrive .9s ease-out}@keyframes arrive{from{opacity:0}}
 :is([data-art=fold],[data-art=gate],[data-art=stair]) :is(#stillwheel,#stillclose) .guest .body{stroke:#8ad3ff}
 @media(prefers-reduced-motion:reduce){.flat .guest{animation:none}}
+/* the birth chart's tabs: three parts, and under them the pages of the open one */
+.parts{display:grid;grid-template-columns:repeat(3,1fr)}.parts button{padding-inline:.3rem}
+.pages{margin-top:.5rem;gap:0 1.3rem}.pages button{min-height:44px;padding:.2rem 0;border:0;background:none}
+.pages button:hover:enabled{background:none;color:var(--accent)}
+.pages [aria-pressed=true]{background:none;color:var(--accent);font-weight:600;text-decoration-thickness:2px}
+/* yin and yang as modalities */
+.toeven{color:#fff1d6}
+.kinds{display:block}.kinds div{display:block;padding:.4rem 0}.kinds dt{display:block}
+.scroll{overflow-x:auto}
+.modes{min-width:29rem;font-size:.95rem;line-height:1.3}
+.modes :is(th,td){width:auto;text-align:left;vertical-align:top;padding:.45rem .5rem .45rem 0}
+.modes thead th{font-size:.85rem;vertical-align:bottom}
+.modes .with{gap:.4rem}.modes .with .ico{margin-top:.1em}
+.modes small,.modes .mode{display:block}.modes small{font-size:.8rem;opacity:.85}
+.modes td>div{padding:.1rem .35rem;border:1px solid transparent;border-radius:4px}.modes .same{border-color:var(--accent)}
+.modes .state .mode{font-weight:600}.modes .yin .mode{color:#8fd3ea}.modes .yang .mode{color:#f3bd5c}
+@media(max-width:599px){.modes{min-width:0;font-size:.82rem}.modes :is(th,td){padding-right:.2rem}.modes thead th,.modes small{font-size:.74rem}.modes td>div{padding-inline:.2rem}.modes .ico{display:none}}
+.plain :is(.toyin,.toyang){white-space:nowrap}
+.modal{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.4rem 1.6rem}.modal h4{margin:.6rem 0 .3rem;font-size:.95rem;font-weight:600}
+.modal .turning{justify-content:start;padding-left:14px}.modal .change{display:block;margin-top:.2rem}
+.yinyang .box{margin:.4rem 0;padding-block:.55rem}.yinyang .box>summary{margin-block:-.55rem;padding-block:.55rem}.yinyang summary .ico{vertical-align:-.25em;margin-right:.3rem}

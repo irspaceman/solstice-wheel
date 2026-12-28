@@ -382,13 +382,34 @@ const DIGNITIES={domicile:"it rules this sign, and is at home and acts freely",e
   detriment:"opposite a sign it rules, so it works on unfamiliar ground",fall:"opposite its exaltation, so it has to work harder to be heard"};
 // which of them a planet has at a degree. By the traditional rulers, Mercury has two at once in Virgo, and in Pisces.
 function dignities(name,d){
-  const homes=rulership==="modern"?MODERN:HOMES;if(!homes[name])return [];
+  const homes=homesNow();if(!homes[name])return [];
   const [rules,high]=homes[name], s=Math.floor(mod(d)/30), across=(s+6)%12;
   return [rules.includes(s)&&"domicile",high===s&&"exaltation",rules.includes(across)&&"detriment",high===across&&"fall"].filter(Boolean);
 }
 // in a few words for a list, and as a sentence for a card
 const dignityShort=(name,d)=>dignities(name,d).map(k=>`in ${k}`).join(" and ");
 const dignityWords=(name,d)=>dignities(name,d).map(k=>`In ${k} in ${signs[Math.floor(mod(d)/30)]}: ${DIGNITIES[k]}.`).join(" ");
+// which planet rules a sign (Aries is 0), and which signs a planet rules, by the rulers in use
+const homesNow=()=>rulership==="modern"?MODERN:HOMES;
+const rulerOf=s=>Object.keys(homesNow()).find(n=>homesNow()[n][0].includes(s));
+const ruledBy=name=>homesNow()[name]?.[0]??[];
+/* Yin and yang as modalities. What a planet does in a chart gives it a state, and each state is read as a modality:
+   more lines turned to yin is mutable, more to yang is cardinal, and fixed is either as many of each or none at all.
+   This pairing is the wheel's own, and has no part in which lines move. */
+const STATES={yin:["Yin","Mutable"],yang:["Yang","Cardinal"],even:["Balanced","Fixed"],none:["Unchanging","Fixed"]};
+const modeOf=s=>modes[s%3];
+// For each placement: its state, the modality of the signs it rules, of the sign it is in and of the sign that sign's ruler is in,
+// the aspects through which it turns others' lines (turns: "yin", "yang", or null where it turns none), and its own hexagram.
+// orb: how wide an aspect may be to be listed; the ones that turn a line always are
+function yinYang(map,orb=LINE_ORB){
+  const all=gives(map);
+  return Object.entries(all).map(([name,g])=>{
+    const sign=Math.floor(map[name]/30), ruler=rulerOf(sign), at=map[ruler], state=leans(g)??"none", r=ownReading(map,name);
+    const links=Object.keys(all).filter(n=>!itself(n,name)).flatMap(to=>contacts(map[to],{[name]:map[name]},Math.max(orb,lineOrb(name))).map(c=>({to,aspect:c.aspect,off:c.off,turns:g.yin.includes(to)?"yin":g.yang.includes(to)?"yang":null})));
+    return {name,sign,state,mode:STATES[state][1],line:g.line,yin:g.yin.length,yang:g.yang.length,rules:ruledBy(name),ruler,rulerSign:at==null?null:Math.floor(at/30),
+      links:links.sort((a,b)=>a.off-b.off),r,received:r.moved.map(m=>({...m,turns:isYang(r.now.v,m.line)?"yin":"yang"}))};
+  });
+}
 // Every hexagram a chart rests in, most shared first and then in order round the wheel; and those the placements become when the chart moves their lines.
 function chartHexagrams(chart){
   const rest=[], next=[], still=[], ring=n=>HEX_RING.findIndex(x=>x.n===n);
